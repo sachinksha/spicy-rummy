@@ -6,6 +6,7 @@ import type { ClientMessage, RoomInfo } from '@my-rummy/protocol';
 import { useEffect, useState } from 'react';
 import { lanAddresses, shareLink } from '../game/online.ts';
 import { describeSetup, GameSettings } from './GameSettings.tsx';
+import { RulesButton } from './Rules.tsx';
 
 type RoomMessage = Exclude<ClientMessage, { type: 'hello' | 'act' }>;
 
@@ -36,9 +37,12 @@ export function Lobby({ room, seat, error, onSend, onLeave }: { room: RoomInfo; 
         <h1>
           Room <span className="room-code">{room.code}</span>
         </h1>
-        <button type="button" onClick={onLeave}>
-          Leave
-        </button>
+        <div className="lobby-actions">
+          <RulesButton />
+          <button type="button" onClick={onLeave}>
+            Leave
+          </button>
+        </div>
       </div>
 
       <div className="share">

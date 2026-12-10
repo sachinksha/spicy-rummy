@@ -362,3 +362,25 @@ button.danger { border-color: var(--bad); color: #ffd7d7; }
 .game-subhead .presence { margin: 0; }
 .discard-note { margin: 0; color: var(--felt-quiet); font-size: 0.85rem; max-width: 60ch; }
 .result-double { outline: 1px dashed var(--accent); outline-offset: 2px; border-radius: 6px; }
+
+/* Rules (in-game rulebook) */
+.rules { width: min(760px, 100%); }
+.rules-head { display: flex; align-items: center; justify-content: space-between; position: sticky; top: -20px; margin: -20px -20px 0; padding: 16px 20px; background: inherit; z-index: 1; }
+.rules-head h2 { margin: 0; }
+.rules-body { line-height: 1.55; }
+.rules-body h1 { font-size: 1.3rem; margin: 0 0 4px; }
+.rules-body h2 { font-size: 1.1rem; margin: 24px 0 4px; color: var(--accent); }
+.rules-body p { margin: 8px 0; }
+.rules-body .rule { scroll-margin-top: 64px; border-radius: 6px; padding: 2px 6px; margin-left: -6px; margin-right: -6px; }
+.rules-body .rule-flash { animation: rule-flash 1.6s ease-out; }
+@keyframes rule-flash { from { background: rgb(242 193 78 / 0.35); } to { background: transparent; } }
+.rules-body a { color: var(--accent); }
+.rules-body table { border-collapse: collapse; margin: 8px 0; font-size: 0.9rem; display: block; overflow-x: auto; }
+.rules-body th, .rules-body td { border: 1px solid rgb(255 255 255 / 0.18); padding: 4px 8px; text-align: left; vertical-align: top; }
+.rules-body ul { margin: 6px 0; padding-left: 1.3em; }
+@media (prefers-reduced-motion: reduce) { .rules-body .rule-flash { animation: none; background: rgb(242 193 78 / 0.2); } }
+button.rule-link { padding: 0 2px; border: 0; background: none; color: inherit; text-decoration: underline; font: inherit; cursor: pointer; }
+.game-head .head-rules { margin-left: auto; margin-right: 8px; }
+.setup-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.setup-head h1 { margin: 0; }
+.lobby-actions { display: flex; gap: 8px; }

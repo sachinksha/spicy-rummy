@@ -1,6 +1,6 @@
 import { bestArrangement, formedMelds, solveDeclaration } from '@my-rummy/bots';
 import type { CardId, GameAction } from '@my-rummy/engine';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { GameClient } from '@my-rummy/protocol';
 import { SeatNamesContext } from '../game/names.ts';
 import { arrayMove } from '@dnd-kit/sortable';
@@ -10,6 +10,7 @@ import { CardFlights } from './CardFlights.tsx';
 import { DealResult } from './DealResult.tsx';
 import { DiscardPiles } from './DiscardPiles.tsx';
 import { Hand } from './Hand.tsx';
+import { RulesDialog } from './Rules.tsx';
 import { SidePanel } from './SidePanel.tsx';
 import { Table } from './Table.tsx';
 
@@ -35,7 +36,10 @@ export function GameScreen({ service, onNewGame, online, header }: GameScreenPro
   const groups = savedGroups.deal === dealKey ? savedGroups.groups : NO_GROUPS;
   const setGroups = (next: CardId[][]) => setSavedGroups({ deal: dealKey, groups: next });
   const [selected, setSelected] = useState<ReadonlySet<CardId>>(new Set());
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ message: string; rule: string } | null>(null);
+  // The rules dialog, optionally opened at one rule (from an error message).
+  const [rulesAt, setRulesAt] = useState<string | null | false>(false);
+  const closeRules = useCallback(() => setRulesAt(false), []);
 
   // Point 5: remember which card just arrived so the hand can highlight it until it leaves or the next draw.
   const [drawn, setDrawn] = useState<CardId | null>(null);
@@ -76,7 +80,7 @@ export function GameScreen({ service, onNewGame, online, header }: GameScreenPro
   // Offline the answer is immediate; online it comes back from the server.
   const send = async (action: GameAction) => {
     const result = await service.dispatch(action);
-    setError(result.ok ? null : `${result.error.message} (${result.error.rule})`);
+    setError(result.ok ? null : result.error);
     if (result.ok) setSelected(new Set());
   };
 
@@ -142,6 +146,9 @@ export function GameScreen({ service, onNewGame, online, header }: GameScreenPro
     <div className="game">
       <header className="game-head">
         <h1>My Rummy</h1>
+        <button type="button" className="head-rules" onClick={() => setRulesAt(null)}>
+          Rules
+        </button>
         <button
           type="button"
           onClick={() => {
@@ -277,9 +284,19 @@ export function GameScreen({ service, onNewGame, online, header }: GameScreenPro
         <DiscardPiles view={view} />
         {error && (
           <p className="error" role="alert">
-            {error}
+            {error.message}
+            {/^[RP]\d+$/.test(error.rule) ? (
+              <>
+                {' ('}
+                <button type="button" className="rule-link" onClick={() => setRulesAt(error.rule)}>
+                  {error.rule}
+                </button>
+                {')'}
+              </>
+            ) : null}
           </p>
         )}
+        {rulesAt !== false && <RulesDialog rule={rulesAt} onClose={closeRules} />}
       </main>
 
       <SidePanel view={view} log={log} startedAt={service.startedAt} {...(service.recordText ? { recordText: service.recordText } : {})} />

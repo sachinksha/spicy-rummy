@@ -15,6 +15,7 @@
     "@my-rummy/bots": "*",
     "@my-rummy/engine": "*",
     "@my-rummy/protocol": "*",
+    "marked": "^15.0.12",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

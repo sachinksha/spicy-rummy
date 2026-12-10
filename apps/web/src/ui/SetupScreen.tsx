@@ -5,6 +5,7 @@ import { GameService } from '../game/GameService.ts';
 import { parseRecord, type GameRecord } from '../game/record.ts';
 import { GameSettings } from './GameSettings.tsx';
 import { PlayOnline } from './PlayOnline.tsx';
+import { RulesButton } from './Rules.tsx';
 
 export type BotChoice = BotLevel | 'mixed';
 
@@ -70,7 +71,10 @@ export function SetupScreen({ onStart, saved: savedRecord = null, onResume, onOn
         onStart(setup, bots);
       }}
     >
-      <h1>My Rummy</h1>
+      <div className="setup-head">
+        <h1>My Rummy</h1>
+        <RulesButton />
+      </div>
       {saved && onResume && (
         <div className="resume">
           <div>
