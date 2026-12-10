@@ -6,6 +6,10 @@
 //   GET  /api/info         { addresses }: this machine's home-network IPv4 addresses
 //   WS   /ws               the game protocol (packages/protocol)
 //   GET  anything else     the built web app, if a static directory is given (one port for everything)
+//
+// Limits (8d): each socket may send a burst of 40 messages, then 10 a second; a socket that keeps
+// going past that is closed. Each IP address may create 5 rooms in a burst, then 1 a minute, and
+// the server holds at most `maxRooms`. People playing never come near these numbers.
 
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
@@ -13,6 +17,7 @@ import { networkInterfaces } from 'node:os';
 import { extname, join, normalize, sep } from 'node:path';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { parseClientMessage, type ServerMessage } from '@my-rummy/protocol';
+import { KeyedLimiter, TokenBucket } from './limits.ts';
 import type { Connection } from './room.ts';
 import type { RoomRegistry } from './rooms.ts';
 
@@ -24,13 +29,30 @@ export type ServerOptions = {
   readonly helloTimeoutMs?: number;
   /** Ping interval; a socket that misses a pong is dropped (dead Wi-Fi, sleeping laptop). */
   readonly heartbeatMs?: number;
+  /** Per socket: burst size and steady messages per second. */
+  readonly messageLimit?: { readonly capacity: number; readonly perSecond: number };
+  /** Per IP address: burst size and steady rooms per second. */
+  readonly roomLimit?: { readonly capacity: number; readonly perSecond: number };
+  readonly maxRooms?: number;
 };
+
+/** Messages dropped for going too fast before the socket is closed. */
+const MAX_DROPPED = 50;
 
 const MAX_MESSAGE_BYTES = 16 * 1024;
 const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json', '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2' };
 
-export function createGameServer({ registry, staticDir = null, helloTimeoutMs = 10_000, heartbeatMs = 30_000 }: ServerOptions): { http: Server; close: () => Promise<void> } {
-  const http = createServer((req, res) => handleHttp(req, res, registry, staticDir));
+export function createGameServer({
+  registry,
+  staticDir = null,
+  helloTimeoutMs = 10_000,
+  heartbeatMs = 30_000,
+  messageLimit = { capacity: 40, perSecond: 10 },
+  roomLimit = { capacity: 5, perSecond: 1 / 60 },
+  maxRooms = 1000,
+}: ServerOptions): { http: Server; close: () => Promise<void> } {
+  const roomLimiter = new KeyedLimiter(roomLimit.capacity, roomLimit.perSecond);
+  const http = createServer((req, res) => handleHttp(req, res, { registry, staticDir, roomLimiter, maxRooms }));
   const wss = new WebSocketServer({ server: http, path: '/ws', maxPayload: MAX_MESSAGE_BYTES });
   const alive = new WeakMap<WebSocket, boolean>();
 
@@ -44,11 +66,19 @@ export function createGameServer({ registry, staticDir = null, helloTimeoutMs = 
       close: () => socket.close(4000, 'replaced by a newer connection'),
     };
     let joined: { code: string; seat: number } | null = null;
+    const bucket = new TokenBucket(messageLimit.capacity, messageLimit.perSecond);
+    let dropped = 0;
     const helloTimer = setTimeout(() => {
       if (!joined) socket.close(4001, 'no hello');
     }, helloTimeoutMs);
 
     socket.on('message', (data, isBinary) => {
+      if (!bucket.take()) {
+        if (++dropped >= MAX_DROPPED) return socket.close(4008, 'too many messages');
+        if (dropped === 1) conn.send({ type: 'error', code: 'rate-limit', message: 'Too many messages at once; some were ignored.' });
+        return;
+      }
+      dropped = 0;
       if (isBinary) return conn.send({ type: 'error', code: 'bad-message', message: 'Text frames only.' });
       const parsed = parseClientMessage(data.toString());
       if (!parsed.ok) return conn.send({ type: 'error', code: 'bad-message', message: parsed.error });
@@ -96,7 +126,9 @@ export function createGameServer({ registry, staticDir = null, helloTimeoutMs = 
   };
 }
 
-function handleHttp(req: IncomingMessage, res: ServerResponse, registry: RoomRegistry, staticDir: string | null): void {
+type HttpDeps = { registry: RoomRegistry; staticDir: string | null; roomLimiter: KeyedLimiter; maxRooms: number };
+
+function handleHttp(req: IncomingMessage, res: ServerResponse, { registry, staticDir, roomLimiter, maxRooms }: HttpDeps): void {
   const url = new URL(req.url ?? '/', 'http://localhost');
   const json = (status: number, body: unknown) => {
     res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' });
@@ -112,6 +144,8 @@ function handleHttp(req: IncomingMessage, res: ServerResponse, registry: RoomReg
     return json(200, { addresses });
   }
   if (url.pathname === '/api/rooms' && req.method === 'POST') {
+    if (!roomLimiter.take(req.socket.remoteAddress ?? '?')) return json(429, { error: 'rate-limit', message: 'Too many new rooms from this device. Try again in a minute.' });
+    if (registry.size >= maxRooms) return json(503, { error: 'full', message: 'The server has too many rooms open. Try again later.' });
     const room = registry.create();
     return json(201, { code: room.code });
   }

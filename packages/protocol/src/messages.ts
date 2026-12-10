@@ -98,7 +98,7 @@ export type ServerMessage =
   /** Your move with this clientSeq was accepted (its update has been sent too). */
   | { readonly type: 'ack'; readonly clientSeq: number; readonly seq: number }
   /** Something about the request was wrong (bad message, unknown room, not the host). */
-  | { readonly type: 'error'; readonly code: 'bad-message' | 'bad-request' | 'no-room' | 'room-full' | 'not-host' | 'not-in-lobby' | 'bad-token' | 'version'; readonly message: string };
+  | { readonly type: 'error'; readonly code: 'bad-message' | 'bad-request' | 'no-room' | 'room-full' | 'not-host' | 'not-in-lobby' | 'bad-token' | 'version' | 'rate-limit' | 'name-taken'; readonly message: string };
 
 export type { DealCount, GameAction };
 

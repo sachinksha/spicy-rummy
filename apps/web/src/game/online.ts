@@ -24,7 +24,8 @@ async function call<T>(path: string, init?: RequestInit): Promise<{ status: numb
 }
 
 export async function createRoom(): Promise<string> {
-  const { body } = await call<{ code: string }>('/api/rooms', { method: 'POST' });
+  const { status, body } = await call<{ code?: string; message?: string }>('/api/rooms', { method: 'POST' });
+  if (status === 429 || status === 503) throw new Error(body?.message ?? 'The server is busy. Try again in a minute.');
   if (!body?.code) throw new ServerUnreachable();
   return body.code;
 }

@@ -19,6 +19,15 @@ const webDist = join(here, '..', '..', 'web', 'dist');
 const registry = new RoomRegistry({ store: new FileRoomStore(dataDir) });
 const server = createGameServer({ registry, staticDir: existsSync(webDist) ? webDist : null });
 
+// 8d: clear out rooms nobody has used for a while, now and then every hour.
+const sweep = () => {
+  const removed = registry.sweep();
+  if (removed.length) console.log(`Removed ${removed.length} idle room(s): ${removed.join(', ')}`);
+};
+sweep();
+const sweeper = setInterval(sweep, 60 * 60 * 1000);
+sweeper.unref();
+
 server.http.listen(port, host, () => {
   console.log(`My Rummy server: ${registry.size} room(s) restored from ${dataDir}`);
   if (!existsSync(webDist)) console.log('No web build found; run "npm run build" to serve the app from here too.');

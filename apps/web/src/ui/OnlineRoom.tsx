@@ -13,6 +13,7 @@ export function OnlineRoom({ code, onLeave }: { code: string; onLeave: () => voi
     const token = savedToken(code);
     return token ? connect(code, { token }) : null;
   });
+  const [nameError, setNameError] = useState<string | null>(null);
   // The socket follows this screen: open while it's shown, closed when you leave. (StrictMode's
   // extra mount/unmount in development just closes and reopens it.)
   useEffect(() => {
@@ -24,7 +25,9 @@ export function OnlineRoom({ code, onLeave }: { code: string; onLeave: () => voi
     return (
       <NameForm
         code={code}
+        error={nameError}
         onJoin={(name) => {
+          setNameError(null);
           saveName(name);
           setClient(connect(code, { name }));
         }}
@@ -41,6 +44,10 @@ export function OnlineRoom({ code, onLeave }: { code: string; onLeave: () => voi
         saveToken(code, null);
         setClient(null);
       }}
+      onNameTaken={(message) => {
+        setNameError(message);
+        setClient(null);
+      }}
     />
   );
 }
@@ -49,7 +56,7 @@ function connect(code: string, as: { token: string } | { name: string }): Remote
   return new RemoteGameService({ url: socketUrl(), room: code, ...as, onToken: (token) => saveToken(code, token) });
 }
 
-function Connected({ client, onLeave, onBadToken }: { client: RemoteGameService; onLeave: () => void; onBadToken: () => void }) {
+function Connected({ client, onLeave, onBadToken, onNameTaken }: { client: RemoteGameService; onLeave: () => void; onBadToken: () => void; onNameTaken: (message: string) => void }) {
   const status = useSyncExternalStore(client.subscribe, client.getStatus);
   const room = useSyncExternalStore(client.subscribe, client.getRoom);
   const error = useSyncExternalStore(client.subscribe, client.getError);
@@ -59,7 +66,8 @@ function Connected({ client, onLeave, onBadToken }: { client: RemoteGameService;
 
   useEffect(() => {
     if (failed && errorCode === 'bad-token') onBadToken();
-  }, [failed, errorCode, onBadToken]);
+    if (failed && errorCode === 'name-taken') onNameTaken(error ?? 'That name is taken.');
+  }, [failed, errorCode, error, onBadToken, onNameTaken]);
 
   if (failed || !room) {
     return (
@@ -98,7 +106,7 @@ function Connected({ client, onLeave, onBadToken }: { client: RemoteGameService;
   );
 }
 
-function NameForm({ code, onJoin, onLeave }: { code: string; onJoin: (name: string) => void; onLeave: () => void }) {
+function NameForm({ code, error, onJoin, onLeave }: { code: string; error: string | null; onJoin: (name: string) => void; onLeave: () => void }) {
   const [name, setName] = useState(savedName);
   const trimmed = name.trim();
   return (
@@ -116,6 +124,7 @@ function NameForm({ code, onJoin, onLeave }: { code: string; onJoin: (name: stri
         Your name
         <input value={name} onChange={(e) => setName(e.target.value)} maxLength={24} autoComplete="nickname" autoFocus />
       </label>
+      {error && <p role="alert">{error}</p>}
       <button type="submit" className="primary" disabled={!trimmed}>
         Join
       </button>

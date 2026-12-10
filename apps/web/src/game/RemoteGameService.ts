@@ -257,7 +257,7 @@ export class RemoteGameService implements GameClient {
         this.#error = message.message;
         this.#errorCode = message.code;
         // These won't fix themselves by retrying.
-        if (message.code === 'no-room' || message.code === 'room-full' || message.code === 'version' || message.code === 'bad-token') {
+        if (message.code === 'no-room' || message.code === 'room-full' || message.code === 'version' || message.code === 'bad-token' || message.code === 'name-taken') {
           this.#setStatus('failed');
           this.#socket?.close();
         } else {

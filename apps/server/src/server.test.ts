@@ -8,7 +8,7 @@ import { mediumBot } from '@my-rummy/bots';
 import type { GameAction, PlayerView } from '@my-rummy/engine';
 import { PROTOCOL_VERSION, type ClientMessage, type ServerMessage } from '@my-rummy/protocol';
 import { RoomRegistry } from './rooms.ts';
-import { createGameServer } from './server.ts';
+import { createGameServer, type ServerOptions } from './server.ts';
 import { FileRoomStore } from './store.ts';
 
 const cleanup: (() => Promise<void> | void)[] = [];
@@ -16,9 +16,10 @@ afterEach(async () => {
   for (const fn of cleanup.splice(0).reverse()) await fn();
 });
 
-async function startServer(dataDir = mkdtempSync(join(tmpdir(), 'rummy-')), staticDir: string | null = null) {
+async function startServer(dataDir = mkdtempSync(join(tmpdir(), 'rummy-')), staticDir: string | null = null, options: Partial<ServerOptions> = {}) {
   const registry = new RoomRegistry({ store: new FileRoomStore(dataDir), botDelayMs: 0, undoWindowMs: 0 });
-  const server = createGameServer({ registry, staticDir });
+  // The tests' clients play at machine speed, far past what the default limit allows a person.
+  const server = createGameServer({ registry, staticDir, messageLimit: { capacity: 10_000, perSecond: 10_000 }, ...options });
   await new Promise<void>((resolve) => server.http.listen(0, '127.0.0.1', resolve));
   const { port } = server.http.address() as AddressInfo;
   let closed = false;
@@ -179,6 +180,58 @@ describe('game server over real sockets', () => {
     expect(restored.view?.discards.length).toBeGreaterThanOrEqual(before.discards.length);
     await playUntil([again], (v) => v.status !== 'playing' || v.dealIndex > 0);
   }, 60_000);
+
+  it('picks up mid-turn after a drop: a move lost with the socket is resent and applied exactly once', async () => {
+    const { port, base } = await startServer();
+    const code = await createRoom(base);
+    const asha = await joinRoom(port, code, { name: 'Asha' });
+    asha.client.send({ type: 'setBot', seat: 1, level: 'easy' });
+    asha.client.send({ type: 'setBot', seat: 2, level: 'easy' });
+    asha.client.send({ type: 'start' });
+    await asha.client.waitFor(is('started'));
+    // Play until it is Asha's turn to draw, then draw.
+    await playUntil([asha.client], (v) => v.turn === 0 && v.phase === 'draw' && v.status === 'playing');
+    let seq = Math.max(0, ...asha.client.got.filter(is('ack')).map((m) => m.clientSeq)) + 1;
+    asha.client.send({ type: 'act', clientSeq: seq, action: { type: 'draw', player: 0, from: 'stock' } });
+    await asha.client.waitFor((m): m is ServerMessage => m.type === 'ack' && m.clientSeq === seq);
+    const drawn = await asha.client.waitFor((m): m is Extract<ServerMessage, { type: 'update' }> => m.type === 'update' && m.view.phase === 'discard' && m.view.turn === 0);
+    const myDiscards = (v: PlayerView) => v.discards.filter((d) => d.seat === 0).length;
+    const before = myDiscards(drawn.view);
+
+    // She discards and the Wi-Fi dies at once: she never hears back.
+    seq += 1;
+    const discard = { type: 'act', clientSeq: seq, action: { type: 'discard', player: 0, card: drawn.view.hand[0]!.id } } as const;
+    asha.client.send(discard);
+    asha.client.socket.terminate();
+
+    // Her browser reconnects with her token and resends what was unanswered.
+    const back = new Client(port);
+    await back.opened;
+    back.send(hello(code, { token: asha.welcome.token, lastSeq: drawn.entry.seq }));
+    await back.waitFor(is('welcome'));
+    back.send(discard);
+    await back.waitFor((m): m is ServerMessage => m.type === 'ack' && m.clientSeq === seq);
+    const view = back.latestView()!;
+    expect(myDiscards(view)).toBe(before + 1);
+    expect(view.hand).toHaveLength(13);
+  }, 30_000);
+
+  it('limits how fast a socket may send and how many rooms one device may create', async () => {
+    const { port, base } = await startServer(undefined, null, { messageLimit: { capacity: 5, perSecond: 1 }, roomLimit: { capacity: 2, perSecond: 0.001 } });
+    expect((await fetch(`${base}/api/rooms`, { method: 'POST' })).status).toBe(201);
+    expect((await fetch(`${base}/api/rooms`, { method: 'POST' })).status).toBe(201);
+    const third = await fetch(`${base}/api/rooms`, { method: 'POST' });
+    expect(third.status).toBe(429);
+    expect(await third.json()).toMatchObject({ error: 'rate-limit' });
+
+    const flood = new Client(port);
+    await flood.opened;
+    for (let i = 0; i < 80; i++) flood.socket.send('{}');
+    await flood.waitFor((m): m is ServerMessage => m.type === 'error' && m.code === 'rate-limit');
+    await flood.closed; // kept going: closed
+    expect(flood.socket.readyState).toBe(WebSocket.CLOSED);
+    expect(flood.got.filter((m) => m.type === 'error' && m.code === 'bad-message')).toHaveLength(5); // only the first 5 were read
+  });
 
   it('answers bad input with errors instead of falling over', async () => {
     const { port, base } = await startServer();

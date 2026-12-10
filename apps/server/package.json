@@ -6,7 +6,8 @@
   "description": "The My Rummy game server: rooms over WebSockets, the engine as the only source of truth, bots on the server, logs on disk.",
   "scripts": {
     "start": "node src/main.ts",
-    "dev": "node --watch src/main.ts"
+    "dev": "node --watch src/main.ts",
+    "loadtest": "node scripts/loadtest.ts"
   },
   "dependencies": {
     "@my-rummy/bots": "*",

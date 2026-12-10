@@ -4,6 +4,6 @@
     "types": ["node"],
     "outDir": "../../node_modules/.tsbuild/server"
   },
-  "include": ["src"],
+  "include": ["src", "scripts"],
   "references": [{ "path": "../../packages/engine" }, { "path": "../../packages/bots" }, { "path": "../../packages/protocol" }]
 }

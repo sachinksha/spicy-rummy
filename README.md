@@ -45,6 +45,12 @@ In development, `npm run dev` forwards `/api` and `/ws` to the server on port 87
 - The UI and bots only ever see a `PlayerView`, never the full game state. Online, the server is the only place the full state exists.
 - A game is its action log: saves, game records, reconnects and server restarts all replay it through the engine (ADR 0003).
 
+Server limits and cleanup: each socket may send 10 messages a second (bursts of 40), each device may create 1 room a minute (bursts of 5), and rooms nobody is in are removed after a day (a game left halfway: a week). Load test, many tables at once on one server process:
+
+```sh
+npm run loadtest -w @my-rummy/server -- 100 3 100 hard   # rooms, deals, bot delay ms, server bot level
+```
+
 Compare bot strength (seats rotate, seeded):
 
 ```sh

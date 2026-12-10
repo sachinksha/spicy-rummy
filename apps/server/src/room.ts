@@ -78,6 +78,8 @@ export class Room {
   #closed = false;
   /** True while the constructor replays stored moves: nothing is stored or sent again. */
   #restoring = false;
+  /** Last time anything happened here: a move, someone arriving or leaving. Drives cleanup. */
+  #lastActive: number;
   readonly #deps: RoomDeps;
 
   constructor(stored: RoomMeta, moves: readonly StoredMove[], deps: RoomDeps) {
@@ -85,6 +87,7 @@ export class Room {
     const meta = { ...stored, setup: withDefaultRules(stored.setup) };
     this.#meta = meta;
     this.#deps = deps;
+    this.#lastActive = Math.max(meta.createdAt, meta.startedAt ?? 0, moves.at(-1)?.at ?? 0);
     if (meta.phase === 'playing') {
       // Rebuild after a restart by replaying the log through the engine (ADR 0003).
       this.#game = newGame(meta.setup, meta.seed!);
@@ -126,13 +129,19 @@ export class Room {
     } else {
       if (!message.name) return this.#refuse(conn, 'bad-request', 'Give a name to join.');
       if (this.#meta.phase !== 'lobby') return this.#refuse(conn, 'room-full', 'This game has already started.');
-      const free = this.#meta.seats.findIndex((s) => s.kind === 'empty');
+      // The same name again (another browser, cleared storage) takes back that person's seat
+      // instead of a second one, if they're not here. Only in the lobby, where a seat holds no cards.
+      const name = message.name.trim();
+      const same = this.#meta.seats.findIndex((s) => s.kind === 'human' && s.name?.toLowerCase() === name.toLowerCase());
+      if (same >= 0 && this.#conns.has(same)) return this.#refuse(conn, 'name-taken', `Someone called ${this.#meta.seats[same]!.name} is already here. Pick another name.`);
+      const free = same >= 0 ? same : this.#meta.seats.findIndex((s) => s.kind === 'empty');
       if (free < 0) return this.#refuse(conn, 'room-full', 'Every seat is taken.');
       seat = free;
       token = this.#deps.newToken();
-      const host = !this.#meta.seats.some((s) => s.host);
-      this.#setSeat(seat, { name: message.name, kind: 'human', bot: null, tokenHash: hashToken(token), host });
+      const host = same >= 0 ? this.#meta.seats[same]!.host : !this.#meta.seats.some((s) => s.host);
+      this.#setSeat(seat, { name, kind: 'human', bot: null, tokenHash: hashToken(token), host });
     }
+    this.#lastActive = this.#deps.now();
 
     // One live connection per seat: a newer tab or a reconnect replaces the old one.
     const old = this.#conns.get(seat);
@@ -156,6 +165,7 @@ export class Room {
   disconnect(seat: Seat, conn: Connection): void {
     if (this.#conns.get(seat) !== conn) return; // already replaced by a newer connection
     this.#conns.delete(seat);
+    this.#lastActive = this.#deps.now();
     this.#broadcastRoom();
   }
 
@@ -229,6 +239,15 @@ export class Room {
     };
   }
 
+  /** When the room went quiet: null while anyone is connected. */
+  idleSince(): number | null {
+    return this.#conns.size > 0 ? null : this.#lastActive;
+  }
+
+  get finished(): boolean {
+    return this.#game?.status === 'finished';
+  }
+
   /** Stop timers (server shutdown, tests). */
   close(): void {
     this.#closed = true;
@@ -286,6 +305,7 @@ export class Room {
     }
 
     if (!this.#restoring) {
+      this.#lastActive = move.at;
       this.#deps.store.appendMove(this.#meta.code, move);
       for (const [s, c] of this.#conns) c.send({ type: 'update', entry: this.#entryFor(entry, s), view: viewFor(after, s) });
       this.#scheduleBots();

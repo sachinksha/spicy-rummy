@@ -4,6 +4,7 @@ import { mediumBot } from '@my-rummy/bots';
 import { PROTOCOL_VERSION, type ClientMessage, type ServerMessage } from '@my-rummy/protocol';
 import { Room, resizeSeats, type Connection, type RoomDeps } from './room.ts';
 import { MemoryRoomStore } from './store.ts';
+import { RoomRegistry } from './rooms.ts';
 
 type Hello = Extract<ClientMessage, { type: 'hello' }>;
 const hello = (extra: Partial<Hello>): Hello => ({ type: 'hello', version: PROTOCOL_VERSION, room: 'TEST', lastSeq: 0, ...extra });
@@ -125,6 +126,70 @@ describe('Room lobby', () => {
     room.handle(0, { type: 'configure', setup: { players: 2, deals: 3, rules: DEFAULT_HOUSE_RULES } });
     expect(friend.last('room')).toMatchObject({ seat: 1 });
     expect(room.info().seats.map((s) => s.name)).toEqual(['Asha', 'Ravi']);
+  });
+});
+
+describe('Room rejoin by name (lobby)', () => {
+  it('gives a returning person their own seat back instead of a second one, keeping host', () => {
+    const { room } = makeRoom();
+    const first = new FakeConn();
+    room.hello(first, hello({ name: 'Asha' }));
+    room.disconnect(0, first);
+    const again = new FakeConn(); // another browser: no token
+    expect(room.hello(again, hello({ name: ' asha ' }))).toBe(0);
+    expect(room.info().seats.filter((s) => s.kind === 'human')).toHaveLength(1);
+    expect(room.info().seats[0]).toMatchObject({ host: true, connected: true });
+    // The old link no longer opens the seat.
+    const old = new FakeConn();
+    expect(room.hello(old, hello({ token: 'token-1' }))).toBeNull();
+  });
+
+  it('refuses a name that someone connected is already using', () => {
+    const { room } = makeRoom();
+    room.hello(new FakeConn(), hello({ name: 'Asha' }));
+    const twin = new FakeConn();
+    expect(room.hello(twin, hello({ name: 'ASHA' }))).toBeNull();
+    expect(twin.last('error')).toMatchObject({ code: 'name-taken' });
+  });
+});
+
+describe('RoomRegistry cleanup', () => {
+  const HOUR = 3_600_000;
+  function registry() {
+    let now = 0;
+    const store = new MemoryRoomStore();
+    const reg = new RoomRegistry({ store, now: () => now, schedule: () => 0, cancel: () => {} });
+    return { reg, store, at: (t: number) => (now = t) };
+  }
+
+  it('removes empty lobbies after a day and keeps rooms with someone in them', () => {
+    const { reg, store, at } = registry();
+    const quiet = reg.create();
+    const busy = reg.create();
+    busy.hello(new FakeConn(), { type: 'hello', version: PROTOCOL_VERSION, room: busy.code, lastSeq: 0, name: 'Asha' });
+    at(23 * HOUR);
+    expect(reg.sweep()).toEqual([]);
+    at(25 * HOUR);
+    expect(reg.sweep()).toEqual([quiet.code]);
+    expect(reg.get(quiet.code)).toBeUndefined();
+    expect(store.metas.has(quiet.code)).toBe(false);
+    expect(reg.get(busy.code)).toBe(busy);
+  });
+
+  it('keeps a game left halfway for a week, counted from when the last person left', () => {
+    const { reg, at } = registry();
+    const room = reg.create();
+    const conn = new FakeConn();
+    room.hello(conn, { type: 'hello', version: PROTOCOL_VERSION, room: room.code, lastSeq: 0, name: 'Asha' });
+    room.handle(0, { type: 'setBot', seat: 1, level: 'easy' });
+    room.handle(0, { type: 'setBot', seat: 2, level: 'easy' });
+    room.handle(0, { type: 'start' });
+    at(10 * HOUR);
+    room.disconnect(0, conn);
+    at(10 * HOUR + 6 * 24 * HOUR);
+    expect(reg.sweep()).toEqual([]);
+    at(10 * HOUR + 7 * 24 * HOUR);
+    expect(reg.sweep()).toEqual([room.code]);
   });
 });
 

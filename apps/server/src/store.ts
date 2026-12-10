@@ -4,7 +4,7 @@
 // Rooms are rebuilt by replaying their moves through the engine (ADR 0003).
 // Synchronous writes keep moves in order and are fast enough for a few friends' tables.
 
-import { appendFileSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { RoomMeta, RoomStore, StoredMove } from './room.ts';
 
@@ -24,6 +24,11 @@ export class FileRoomStore implements RoomStore {
 
   appendMove(code: string, move: StoredMove): void {
     appendFileSync(join(this.#dir, `${code}.log`), `${JSON.stringify(move)}\n`);
+  }
+
+  deleteRoom(code: string): void {
+    rmSync(join(this.#dir, `${code}.json`), { force: true });
+    rmSync(join(this.#dir, `${code}.log`), { force: true });
   }
 
   /** Every saved room with its moves. A half-written last line (a crash mid-write) is ignored. */
@@ -63,6 +68,11 @@ export class MemoryRoomStore implements RoomStore {
 
   appendMove(code: string, move: StoredMove): void {
     this.moves.set(code, [...(this.moves.get(code) ?? []), structuredClone(move)]);
+  }
+
+  deleteRoom(code: string): void {
+    this.metas.delete(code);
+    this.moves.delete(code);
   }
 
   loadAll(): { meta: RoomMeta; moves: StoredMove[] }[] {
