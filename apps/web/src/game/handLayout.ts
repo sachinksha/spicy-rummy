@@ -68,6 +68,41 @@ export function moveToGroup(groups: readonly (readonly CardId[])[], ids: readonl
   return next.map((g, i) => (i === changed && order ? order(g) : g)).filter((g) => g.length > 0);
 }
 
+export type DropTarget =
+  | { readonly kind: 'group'; readonly index: number; /** Insert before this position; omitted = append and re-order. */ readonly position?: number }
+  | { readonly kind: 'ungrouped' }
+  | { readonly kind: 'new' };
+
+/**
+ * Point 3: drag and drop. Moves `ids` to a group (at a position, or appended and re-ordered
+ * with `order`), back to the ungrouped row, or into a new group. Moving within one group
+ * just re-arranges it.
+ */
+export function moveCards(
+  groups: readonly (readonly CardId[])[],
+  ids: readonly CardId[],
+  target: DropTarget,
+  order: (ids: CardId[]) => CardId[] = (x) => x,
+): CardId[][] {
+  const moving = new Set(ids);
+  if (target.kind === 'ungrouped') return removeFromGroups(groups, ids);
+  if (target.kind === 'new') return [...removeFromGroups(groups, ids), order([...ids])];
+
+  const dest = groups[target.index];
+  if (!dest) return [...removeFromGroups(groups, ids), order([...ids])];
+  // Position counted among the destination's cards that aren't moving.
+  const kept = dest.filter((id) => !moving.has(id));
+  let position = target.position;
+  if (position !== undefined) {
+    const before = dest.slice(0, position).filter((id) => !moving.has(id)).length;
+    position = before;
+  }
+  const placed = position === undefined ? order([...kept, ...ids]) : [...kept.slice(0, position), ...ids, ...kept.slice(position)];
+  return groups
+    .map((g, i) => (i === target.index ? placed : g.filter((id) => !moving.has(id))))
+    .filter((g) => g.length > 0);
+}
+
 /** Takes cards out of their groups; they go back to the ungrouped row. */
 export function removeFromGroups(groups: readonly (readonly CardId[])[], ids: readonly CardId[]): CardId[][] {
   const out = new Set(ids);

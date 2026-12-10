@@ -2,7 +2,7 @@ import { bestArrangement, formedMelds, solveDeclaration } from '@my-rummy/bots';
 import type { CardId, GameAction } from '@my-rummy/engine';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { GameService } from '../game/GameService.ts';
-import { cardsOf, declareStatus, moveToGroup, orderGroup, previewPoints, reconcile, removeFromGroups } from '../game/handLayout.ts';
+import { cardsOf, declareStatus, moveCards, moveToGroup, orderGroup, previewPoints, reconcile, removeFromGroups } from '../game/handLayout.ts';
 import { useGameLog, usePlayerView } from '../game/useGame.ts';
 import { DealResult } from './DealResult.tsx';
 import { DiscardPiles } from './DiscardPiles.tsx';
@@ -136,6 +136,10 @@ export function GameScreen({ service, onNewGame }: { service: GameService; onNew
           onToggle={toggle}
           onAddToGroup={groupSelected}
           onUngroup={(index) => setGroups(layout.groups.filter((_, i) => i !== index).map((g) => [...g]))}
+          onMove={(ids, target) => {
+            setGroups(moveCards(layout.groups, ids, target, ordered));
+            setSelected(new Set());
+          }}
         />
 
         <div className="actions" role="toolbar" aria-label="Actions">

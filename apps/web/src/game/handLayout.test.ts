@@ -1,6 +1,6 @@
 import { cardLabel, DEFAULT_HOUSE_RULES, newGame, parseCards, viewFor, type PlayerView } from '@my-rummy/engine';
 import { describe, expect, it } from 'vitest';
-import { declareStatus, labelGroup, moveToGroup, orderGroup, reconcile, removeFromGroups } from './handLayout.ts';
+import { declareStatus, labelGroup, moveCards, moveToGroup, orderGroup, reconcile, removeFromGroups } from './handLayout.ts';
 
 /** A view where seat 0 holds `hand` and is in `phase` on their own turn. */
 function viewWith(hand: string, phase: 'draw' | 'discard' = 'discard'): PlayerView {
@@ -83,4 +83,15 @@ describe('removeFromGroups', () => {
   it('takes one card out and drops empty groups', () => {
     expect(removeFromGroups([[1, 2, 3], [4]], [2, 4])).toEqual([[1, 3]]);
   });
+});
+
+describe('moveCards (drag and drop)', () => {
+  const groups = [[1, 2, 3], [4, 5]];
+  it('re-arranges within a group', () => expect(moveCards(groups, [3], { kind: 'group', index: 0, position: 0 })).toEqual([[3, 1, 2], [4, 5]]));
+  it('moves to a position in another group', () => expect(moveCards(groups, [1], { kind: 'group', index: 1, position: 1 })).toEqual([[2, 3], [4, 1, 5]]));
+  it('appends and re-orders when dropped on the group itself', () =>
+    expect(moveCards(groups, [1], { kind: 'group', index: 1 }, (ids) => [...ids].sort((a, b) => a - b))).toEqual([[2, 3], [1, 4, 5]]));
+  it('moves back to the ungrouped row', () => expect(moveCards(groups, [4, 5], { kind: 'ungrouped' })).toEqual([[1, 2, 3]]));
+  it('starts a new group', () => expect(moveCards(groups, [2, 6], { kind: 'new' })).toEqual([[1, 3], [4, 5], [2, 6]]));
+  it('moves several selected cards together', () => expect(moveCards(groups, [1, 4], { kind: 'group', index: 1, position: 2 })).toEqual([[2, 3], [5, 1, 4]]));
 });
