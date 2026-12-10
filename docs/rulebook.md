@@ -23,8 +23,6 @@ The base rules come from [Pagat](https://www.pagat.com/rummy/indian.html), [Octr
 | 2 | 1 | 2 | 54 |
 | 3–6 | 3 | 6 | 162 |
 
-No game uses 2 decks. Until December 2026, 2–3 players used 2 decks and 4–6 used 3; games saved then keep the decks they were dealt with, so they replay exactly.
-
 **R5. Card rank.** A, 2, 3 … 10, J, Q, K. The ace can be low or high: A-2-3 and Q-K-A are both sequences, but K-A-2 is not.
 
 **R6. Dealer and direction.** Players cut, and the lowest card deals first. The dealer deals 13 cards to each player, one at a time. Play passes clockwise, and the deal moves one seat clockwise each hand.

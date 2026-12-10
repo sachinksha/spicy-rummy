@@ -20,27 +20,14 @@ export const isPrintedJoker = (card: Card): card is PrintedJoker => card.kind ==
 export const sameFace = (a: Card, b: Card): boolean =>
   a.kind === 'normal' && b.kind === 'normal' && a.rank === b.rank && a.suit === b.suit;
 
-export type DeckCount = 1 | 2 | 3;
+export type DeckCount = 1 | 3;
 
-function checkPlayers(players: number): void {
+/** R4: 2 players use 1 deck, 3–6 players use 3. */
+export function decksFor(players: number): DeckCount {
   if (!Number.isInteger(players) || players < 2 || players > 6) {
     throw new RangeError(`R3: players must be 2 to 6, got ${players}`);
   }
-}
-
-/** R4: 2 players use 1 deck, 3–6 players use 3. */
-export function decksFor(players: number): 1 | 3 {
-  checkPlayers(players);
   return players === 2 ? 1 : 3;
-}
-
-/**
- * The deck counts before December 2026: 2 decks for 2–3 players, 3 for 4–6. Games saved
- * then have no `decks` in their setup, and must replay with the shoe they were dealt from.
- */
-export function legacyDecksFor(players: number): 2 | 3 {
-  checkPlayers(players);
-  return players <= 3 ? 2 : 3;
 }
 
 /** R4: standard 52-card decks, each with 2 printed jokers, in a fixed (unshuffled) order. */

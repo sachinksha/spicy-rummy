@@ -65,7 +65,7 @@ function finishedDeal(opts: {
   outcome?: DealOutcome;
 }): { deal: DealState; setup: { deals: DealCount; rules: HouseRules } } {
   const rules = { ...DEFAULT_HOUSE_RULES, ...opts.rules };
-  const deals = opts.deals ?? 2;
+  const deals = opts.deals ?? 3; // deal 2 of 3 by default: not a special deal
   const base = startDeal({ players: 3, deals, rules }, 'scoring', opts.dealIndex ?? 1, 0);
   const loserHand = (first: number) => parseCards(opts.loser, first);
   const hands = [loserHand(100), parseCards('2C 3C 4C 5C 6C 7C 8C 9C 10C JC QC KC AC', 200), loserHand(300)];

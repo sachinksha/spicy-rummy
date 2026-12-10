@@ -8,9 +8,10 @@ import { GameScreen } from './GameScreen.tsx';
 afterEach(cleanup);
 
 /** A service whose bots never move (the scheduler drops timers), starting on the human's turn. */
-function service(deals: 2 | 3 = 3): GameService {
+/** `jokerFreeEnds` false gives the first deal a hidden wild joker. */
+function service(jokerFreeEnds = true): GameService {
   for (let i = 0; i < 50; i++) {
-    const s = new GameService({ setup: { players: 3, deals, rules: DEFAULT_HOUSE_RULES }, seed: `ui-${i}`, schedule: () => null, cancel: () => {} });
+    const s = new GameService({ setup: { players: 3, deals: 3, rules: { ...DEFAULT_HOUSE_RULES, jokerFreeEnds } }, seed: `ui-${i}`, schedule: () => null, cancel: () => {} });
     if (s.getView(0).turn === 0) return s;
   }
   throw new Error('No seed found');
@@ -24,12 +25,12 @@ describe('GameScreen', () => {
   });
 
   it('shows no wild joker in the first deal of a 3-deal game (R7)', () => {
-    render(<GameScreen service={service(3)} onNewGame={() => {}} />);
+    render(<GameScreen service={service()} onNewGame={() => {}} />);
     expect(screen.getByLabelText('No wild joker this deal')).toBeTruthy();
   });
 
-  it('keeps the wild joker face down in a 2-deal game (R8)', () => {
-    render(<GameScreen service={service(2)} onNewGame={() => {}} />);
+  it('keeps the wild joker face down until you look (R8)', () => {
+    render(<GameScreen service={service(false)} onNewGame={() => {}} />);
     expect(screen.getByLabelText('Wild joker, face down')).toBeTruthy();
   });
 
@@ -74,7 +75,7 @@ describe('table feedback: grouping and drawn card', () => {
 describe('P3 hints after a declaration', () => {
   // Bot 1 has declared; you hold a hand whose best grouping leaves 26 points.
   function showing(hints = true): GameService {
-    const setup = { players: 3, deals: 2 as const, rules: { ...DEFAULT_HOUSE_RULES, hints } };
+    const setup = { players: 3, deals: 3 as const, rules: { ...DEFAULT_HOUSE_RULES, jokerFreeEnds: false, hints } };
     const g = newGame(setup, 'hint-test');
     const hand = parseCards('5H 6H 7H 8H 9H 10H JH QH KC 2D 3S 4C 7C', 5000);
     const game = {
@@ -111,7 +112,7 @@ describe('P3 hints after a declaration', () => {
 
 describe('GameScreen between deals', () => {
   it('starts every deal with an empty layout, not groups left over from the last deal', () => {
-    const s = service(2);
+    const s = service(false);
     render(<GameScreen service={s} onNewGame={() => {}} />);
     const cards = screen.getByText('Ungrouped (13)').closest('.group')!.querySelectorAll('[data-card-id]');
     for (const c of [...cards]) fireEvent.click(within(c as HTMLElement).getByRole('button'));
@@ -132,28 +133,5 @@ describe('GameScreen between deals', () => {
     // The bug needs card ids from the old groups to come back in the new hand; make sure they do.
     expect(s.getView(0).hand.some((c) => firstHand.has(c.id))).toBe(true);
     expect(screen.getByText('Ungrouped (13)')).toBeTruthy();
-  });
-});
-
-describe('R16 redeal note', () => {
-  // You hold three doubles at the start of your first turn.
-  function withDoubles(decks: 2 | 3): GameService {
-    const setup = { players: 3, deals: 3 as const, decks, rules: DEFAULT_HOUSE_RULES };
-    const g = newGame(setup, 'redeal-note');
-    const hand = parseCards('4H 4H 9C 9C KS KS 2D 5D 7S JC QH 3S 8D', 5000);
-    const game = { ...g, deal: { ...g.deal, turn: 0, phase: 'draw' as const, hands: [hand, g.deal.hands[1]!, g.deal.hands[2]!] } };
-    return new GameService({ setup, seed: 'redeal-note', game, schedule: () => null, cancel: () => {} });
-  }
-
-  it('offers the redeal with 3 decks', () => {
-    render(<GameScreen service={withDoubles(3)} onNewGame={() => {}} />);
-    expect(screen.getByText('Ask for redeal (three doubles)')).toBeTruthy();
-    expect(screen.queryByText(/a redeal needs 3 decks/)).toBeNull();
-  });
-
-  it('explains why there is no redeal with fewer decks (a game saved with 2 decks)', () => {
-    render(<GameScreen service={withDoubles(2)} onNewGame={() => {}} />);
-    expect(screen.queryByText('Ask for redeal (three doubles)')).toBeNull();
-    expect(screen.getByText(/a redeal needs 3 decks/)).toBeTruthy();
   });
 });

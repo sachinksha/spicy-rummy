@@ -2,8 +2,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { buildShoe, cardLabel, decksFor, isPrintedJoker, parseCards } from './cards.ts';
 import { allCards, HAND_SIZE, startDeal } from './deal.ts';
-import { DEFAULT_HOUSE_RULES, setupFromSave, type DealCount, type GameSetup } from './rules.ts';
-import { newGame } from './game.ts';
+import { DEFAULT_HOUSE_RULES, type DealCount, type GameSetup } from './rules.ts';
 
 const setup = (players: number, deals: DealCount = 5): GameSetup => ({ players, deals, rules: DEFAULT_HOUSE_RULES });
 
@@ -25,16 +24,6 @@ describe('R4 decks', () => {
     expect(shoe).toHaveLength(total);
     expect(shoe.filter(isPrintedJoker)).toHaveLength(jokers);
     expect(new Set(shoe.map((c) => c.id)).size).toBe(total);
-  });
-
-  it('a game keeps its deck count in the setup, and saves from before it replay with the old counts', () => {
-    expect(newGame(setup(2), 'decks').setup.decks).toBe(1);
-    expect(newGame(setup(3), 'decks').setup.decks).toBe(3);
-    expect(setupFromSave(setup(3)).decks).toBe(2); // saved before December 2026: 2 decks for 2–3 players
-    expect(setupFromSave(setup(2)).decks).toBe(2);
-    expect(setupFromSave(setup(5)).decks).toBe(3);
-    expect(setupFromSave({ ...setup(3), decks: 3 }).decks).toBe(3);
-    expect(newGame(setupFromSave(setup(3)), 'decks').deal.decks).toBe(2);
   });
 
   it('deals a 2-player game from one deck', () => {
@@ -65,11 +54,6 @@ describe('R7 wild joker', () => {
     expect(startDeal(setup(3, 5), 's', 0, 0).wildJoker).toBeNull();
     expect(startDeal(setup(3, 5), 's', 4, 0).wildJoker).toBeNull();
     expect(startDeal(setup(3, 5), 's', 2, 0).wildJoker).not.toBeNull();
-  });
-
-  it('is present in every deal of a 2-deal game', () => {
-    expect(startDeal(setup(3, 2), 's', 0, 0).wildJoker).not.toBeNull();
-    expect(startDeal(setup(3, 2), 's', 1, 0).wildJoker).not.toBeNull();
   });
 });
 

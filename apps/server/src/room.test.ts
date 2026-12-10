@@ -37,7 +37,7 @@ function makeRoom(players = 3) {
     botDelayMs: 0,
     undoWindowMs: 0,
   };
-  const room = Room.create('TEST', deps, { players, deals: 2, rules: DEFAULT_HOUSE_RULES });
+  const room = Room.create('TEST', deps, { players, deals: 3, rules: { ...DEFAULT_HOUSE_RULES, jokerFreeEnds: false } });
   /** Runs bot moves until no bot has anything to do. */
   const runBots = () => {
     for (let i = 0; i < 10_000 && timers.length > 0; i++) timers.shift()!();

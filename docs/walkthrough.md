@@ -16,7 +16,7 @@ This walkthrough follows one move, **you discard a card**, from the click to eve
 
 Dependencies only point down the table: the engine knows nothing about anything above it. That one rule is what lets the same engine run in the browser, on the server, in bots and in tests.
 
-To watch the move happen while you read: `npm run dev` for an offline game, or `npm run build && npm run server` and open two browsers for an online one. `npm test` runs all 287 tests in about 20 seconds.
+To watch the move happen while you read: `npm run dev` for an offline game, or `npm run build && npm run server` and open two browsers for an online one. `npm test` runs all 285 tests in about 20 seconds.
 
 ## The big idea: a move is data, a game is its log
 
@@ -210,12 +210,12 @@ The pattern to take away: **at-least-once delivery plus idempotent handling give
 
 ## How it is tested
 
-The 287 tests follow the architecture: most of the weight sits on the pure engine, where tests are fast and exact, and each layer above is tested through its own seam.
+The 285 tests follow the architecture: most of the weight sits on the pure engine, where tests are fast and exact, and each layer above is tested through its own seam.
 
 | Package | Tests | How |
 | --- | --- | --- |
-| `packages/engine` | 146 | Plain function calls on rigged states: a hand written as `'3H 4H 5H 6H 9C JK …'`, a deal forced into a phase. Named by rule ID. |
-| `apps/web` | 74 | `GameService` with fake timers; `RemoteGameService` against a fake socket (`SocketLike`); hint and layout logic as plain functions; a few screens rendered with Testing Library. |
+| `packages/engine` | 145 | Plain function calls on rigged states: a hand written as `'3H 4H 5H 6H 9C JK …'`, a deal forced into a phase. Named by rule ID. |
+| `apps/web` | 73 | `GameService` with fake timers; `RemoteGameService` against a fake socket (`SocketLike`); hint and layout logic as plain functions; a few screens rendered with Testing Library. |
 | `apps/server` | 29 | `Room` driven directly with fake connections and a fake clock; `server.test.ts` over real sockets: whole games, a mid-turn drop with a resend, a restart from disk, rate limits, bad input. |
 | `packages/bots` | 28 | Solver results on known hands, outs counts, each bot playing legal moves to the end of a game. |
 | `packages/protocol` | 10 | Schemas accept every engine action and reject malformed ones. |
@@ -246,7 +246,7 @@ A principal-level answer names the choice, what it cost, and when you'd change i
 | How do you test real-time code? | Inject clock, timers, sockets and storage; drive integration tests with bots over real sockets. | Fakes make tests fast and deterministic but can drift from reality, so a few tests use real sockets and a real disk. |
 | How do you draw module boundaries? | Workspace packages with one-way dependencies; the engine has no dependencies at all. | More packages mean more build config. Here the boundary paid for itself the day the engine moved to the server unchanged. |
 
-Four decisions that went the other way and why, worth telling as stories: bots stayed on the main thread (measured p99 5 ms, ADR 0002); discard hints stopped blocking and started informing (the game can't know your plan); classic declarations became the default (a product decision; the check is still one setting away); and 2-deal games were removed but still load (old saves must keep replaying).
+Four decisions that went the other way and why, worth telling as stories: bots stayed on the main thread (measured p99 5 ms, ADR 0002); discard hints stopped blocking and started informing (the game can't know your plan); classic declarations became the default (a product decision; the check is still one setting away); and saved games are never migrated: when a rule changes, older saves may stop replaying, a deliberate trade for an engine with no compatibility code.
 
 ## Exercises
 
@@ -254,7 +254,7 @@ Each one is small and touches several layers. Do them on a branch; `npm test` te
 
 - [ ] **Trace a reject.** Online, try to discard the card you just took from the open pile. Find where the button stops you, then write a test in server.test.ts that sends the move anyway and follow it to the server's `reject` with rule R19.
 - [ ] **Add a log line.** Make the game log say "Asha has 2 cards left" when a hand drops to 2. Decide where it belongs: `describeAction` (shared by offline and online) or the screen. Why does it matter?
-- [ ] **Add a house rule.** Add "draw two from the stock on the first turn" as an option. You'll touch `HouseRules`, `withDefaultRules`, `turn.ts`, the protocol schema (the compile-time check will remind you), `RULE_OPTIONS` and the rulebook. Count the layers it took.
+- [ ] **Add a house rule.** Add "draw two from the stock on the first turn" as an option. You'll touch `HouseRules`, `DEFAULT_HOUSE_RULES`, `turn.ts`, the protocol schema (the compile-time check will remind you), `RULE_OPTIONS` and the rulebook. Count the layers it took.
 - [ ] **Break replay on purpose.** Change how `startDeal` shuffles, then try to resume a saved game. Explain what failed and why changing the engine is a migration problem for event-sourced data.
 - [ ] **Optimistic discard.** In `RemoteGameService`, apply the discard to a local copy of the view before the ack and roll back on reject. What can the client compute without the full state, and what can't it?
 - [ ] **Move bots to a worker.** Put `Bot.choose` behind a `worker_threads` worker on the server and rerun `npm run loadtest -w @spicy-rummy/server -- 100 3 100 hard`. Compare event-loop delay before and after.

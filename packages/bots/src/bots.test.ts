@@ -2,7 +2,7 @@ import { applyGameAction, classifyGroup, newGame, NO_WILD, parseCards, pendingSh
 import { DEFAULT_HOUSE_RULES, type DealCount } from '@spicy-rummy/engine';
 import { describe, expect, it } from 'vitest';
 import { arrangeHand, findDeclaration } from './arrange.ts';
-import { easyBot, hardBot, mediumBot, simpleBot } from './bot.ts';
+import { easyBot, hardBot, mediumBot } from './bot.ts';
 import { playGame, runTournament } from './tournament.ts';
 
 describe('arrangeHand', () => {
@@ -33,7 +33,7 @@ describe('findDeclaration', () => {
   });
 });
 
-/** Plays a whole game with simpleBot in every seat. */
+/** Plays a whole game with mediumBot in every seat. */
 function botGame(players: number, deals: DealCount, seed: string, maxSteps = 20000): GameState {
   let game = newGame({ players, deals, rules: DEFAULT_HOUSE_RULES }, seed);
   for (let step = 0; step < maxSteps && game.status !== 'finished'; step++) {
@@ -42,7 +42,7 @@ function botGame(players: number, deals: DealCount, seed: string, maxSteps = 200
       continue;
     }
     const actor = game.deal.phase === 'showing' ? pendingShows(game)[0]! : game.deal.turn;
-    const action = simpleBot.choose(viewFor(game, actor));
+    const action = mediumBot.choose(viewFor(game, actor));
     if (!action) throw new Error(`Bot in seat ${actor} had no move in phase ${game.deal.phase}`);
     game = must(applyGameAction(game, action));
   }
@@ -54,7 +54,7 @@ function must<T>(result: { ok: true; value: T } | { ok: false; error: { rule: st
   return result.value;
 }
 
-describe('simpleBot', () => {
+describe('mediumBot', () => {
   it.each([
     [2, 'a'],
     [3, 'b'],

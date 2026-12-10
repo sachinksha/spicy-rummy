@@ -179,9 +179,6 @@ function completesPair(probe: NormalCard, loose: readonly Card[]): boolean {
 
 export const hardBot: Bot = makeHardBot();
 
-/** Kept for existing callers; the placeholder bot is now the medium bot. */
-export const simpleBot: Bot = mediumBot;
-
 export const BOTS = { easy: easyBot, medium: mediumBot, hard: hardBot } as const;
 export type BotLevel = keyof typeof BOTS;
 

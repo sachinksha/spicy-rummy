@@ -1,37 +1,26 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { GameService } from './GameService.ts';
 import { readStored, writeStored } from './localKeys.ts';
-import { savedName, savedToken } from './online.ts';
-import { soundEnabled } from './sound.ts';
+import { parseRecord } from './record.ts';
+import { DEFAULT_HOUSE_RULES } from '@spicy-rummy/engine';
 
-describe('localStorage after the rename to Spicy Rummy', () => {
+describe('localStorage', () => {
   beforeEach(() => localStorage.clear());
 
-  it('moves values saved under the old my-rummy: prefix the first time they are read', () => {
-    localStorage.setItem('my-rummy:name', 'Asha');
-    localStorage.setItem('my-rummy:seat:K7QX', 'tok');
-    localStorage.setItem('my-rummy:sound', 'off');
-    expect(savedName()).toBe('Asha');
-    expect(savedToken('K7QX')).toBe('tok');
-    expect(soundEnabled()).toBe(false);
-    expect(localStorage.getItem('spicy-rummy:name')).toBe('Asha');
-    expect(localStorage.getItem('my-rummy:name')).toBeNull();
-  });
-
-  it('prefers the new key and clears the old one on write', () => {
-    localStorage.setItem('my-rummy:x', 'old');
+  it('keeps values under the spicy-rummy: prefix', () => {
     writeStored('x', 'new');
+    expect(localStorage.getItem('spicy-rummy:x')).toBe('new');
     expect(readStored('x')).toBe('new');
-    expect(localStorage.getItem('my-rummy:x')).toBeNull();
+    writeStored('x', null);
+    expect(readStored('x')).toBeNull();
   });
 });
 
-describe('game records after the rename', () => {
-  it('still reads a record saved as my-rummy, and writes new ones as spicy-rummy', async () => {
-    const { GameService } = await import('./GameService.ts');
-    const { parseRecord } = await import('./record.ts');
-    const { DEFAULT_HOUSE_RULES } = await import('@spicy-rummy/engine');
+describe('game records', () => {
+  it('are written and read as spicy-rummy, and nothing else', () => {
     const record = new GameService({ setup: { players: 2, deals: 1, rules: DEFAULT_HOUSE_RULES }, seed: 's', schedule: () => 0 }).toRecord();
     expect(record.app).toBe('spicy-rummy');
-    expect(parseRecord(JSON.stringify({ ...record, app: 'my-rummy' })).ok).toBe(true);
+    expect(parseRecord(JSON.stringify(record)).ok).toBe(true);
+    expect(parseRecord(JSON.stringify({ ...record, app: 'my-rummy' })).ok).toBe(false);
   });
 });

@@ -9,7 +9,7 @@ import { applyDealAction, legalDealActions, type DealAction, type Result } from 
  * Seats 0 and 2 hold `others`. Cards are rigged, so card conservation doesn't hold here.
  */
 function rigged(hand: string, opts: { others?: string; rules?: Partial<HouseRules>; wild?: string; phase?: 'draw' | 'discard' } = {}): DealState {
-  const base = startDeal({ players: 3, deals: 2, rules: { ...DEFAULT_HOUSE_RULES, ...opts.rules } }, 'declare-tests', 1, 0);
+  const base = startDeal({ players: 3, deals: 3, rules: { ...DEFAULT_HOUSE_RULES, jokerFreeEnds: false, ...opts.rules } }, 'declare-tests', 1, 0);
   const others = opts.others ?? '2C 4D 6S 8H 10C QD KS 3H 5C 7D 9S JH AC';
   return {
     ...base,

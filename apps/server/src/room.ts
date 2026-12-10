@@ -7,7 +7,7 @@
 
 import { createHash } from 'node:crypto';
 import { BOTS, type BotLevel } from '@spicy-rummy/bots';
-import { applyGameAction, newGame, withDefaultRules, setupFromSave, pendingShows, viewFor, type GameAction, type GameSetup, type GameState, type Seat } from '@spicy-rummy/engine';
+import { applyGameAction, newGame, pendingShows, viewFor, type GameAction, type GameSetup, type GameState, type Seat } from '@spicy-rummy/engine';
 import { describeAction, type ClientMessage, type LogEntry, type RoomInfo, type SeatInfo, type ServerMessage } from '@spicy-rummy/protocol';
 
 export type SeatState = {
@@ -83,9 +83,7 @@ export class Room {
   readonly #deps: RoomDeps;
 
   constructor(stored: RoomMeta, moves: readonly StoredMove[], deps: RoomDeps) {
-    // Rooms saved before a house rule existed get its default; a game in progress keeps the
-    // deck count it was dealt with (a lobby gets today's count when it starts).
-    const meta = { ...stored, setup: stored.phase === 'playing' ? setupFromSave(stored.setup) : withDefaultRules(stored.setup) };
+    const meta = stored;
     this.#meta = meta;
     this.#deps = deps;
     this.#lastActive = Math.max(meta.createdAt, meta.startedAt ?? 0, moves.at(-1)?.at ?? 0);
@@ -206,8 +204,7 @@ export class Room {
         const seed = this.#deps.newSeed();
         const startedAt = this.#deps.now();
         this.#game = newGame(this.#meta.setup, seed);
-        // Save the setup newGame filled in (the deck count), so a restart replays the same shoe.
-        this.#saveMeta({ ...this.#meta, setup: this.#game.setup, phase: 'playing', seed, startedAt });
+        this.#saveMeta({ ...this.#meta, phase: 'playing', seed, startedAt });
         for (const [s, c] of this.#conns) c.send({ type: 'started', view: viewFor(this.#game, s), startedAt });
         this.#broadcastRoom();
         return this.#scheduleBots();

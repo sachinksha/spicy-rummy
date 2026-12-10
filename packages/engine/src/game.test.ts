@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parseCards } from './cards.ts';
 import type { Seat } from './deal.ts';
 import { applyGameAction, gameWinners, legalGameActions, newGame, type GameAction, type GameState } from './game.ts';
-import { DEFAULT_HOUSE_RULES, setupFromSave, type DealCount } from './rules.ts';
+import { DEFAULT_HOUSE_RULES, type DealCount } from './rules.ts';
 import type { Result } from './turn.ts';
 
 const game = (players = 3, deals: DealCount = 3) => newGame({ players, deals, rules: DEFAULT_HOUSE_RULES }, 'game-tests');
@@ -102,8 +102,8 @@ describe('R2, R7, R8, R28 one-deal games and the joker-free ends house rule', ()
   const withRules = (deals: DealCount, rules: Partial<typeof DEFAULT_HOUSE_RULES> = {}) => newGame({ players: 3, deals, rules: { ...DEFAULT_HOUSE_RULES, ...rules } }, 'flex');
   const reasons = (g: GameState, seat: Seat) => g.history.at(-1)!.score.seats[seat]!.multipliers.map((m) => m.reason);
 
-  it('plays 1, 3, 5 or 7 deals, and still finishes a 2-deal game saved before that change', () => {
-    for (const deals of [1, 2, 3, 5, 7] as const) {
+  it('plays 1, 3, 5 or 7 deals', () => {
+    for (const deals of [1, 3, 5, 7] as const) {
       let g = withRules(deals);
       for (let d = 0; d < deals; d++) g = d === deals - 1 ? winDeal(g, 0) : act(winDeal(g, 0), { type: 'nextDeal' });
       expect(g.status).toBe('finished');
@@ -127,13 +127,6 @@ describe('R2, R7, R8, R28 one-deal games and the joker-free ends house rule', ()
     expect(reasons(winDeal(g, 0), 1)).toEqual([]); // the winner never looked, but one-deal games don't double
   });
 
-  it('keeps saved 2-deal games as before: a hidden wild joker in both deals, no end-deal doubling', () => {
-    const g = withRules(2);
-    expect(g.deal.wildJoker).not.toBeNull();
-    expect(g.deal.sawWildJoker).toEqual([false, false, false]);
-    expect(reasons(winDeal(g, 0), 1)).toEqual(['winner-never-saw-joker']);
-  });
-
   it('with joker-free ends on (default), a 5-deal game has no joker and double points in deals 1 and 5 only', () => {
     let g = withRules(5);
     const jokers: boolean[] = [];
@@ -152,13 +145,6 @@ describe('R2, R7, R8, R28 one-deal games and the joker-free ends house rule', ()
     const g = withRules(3, { jokerFreeEnds: false });
     expect(g.deal.wildJoker).not.toBeNull();
     expect(reasons(winDeal(g, 0), 1)).toEqual(['winner-never-saw-joker']);
-  });
-
-  it('gives games saved before the rule existed today’s default', () => {
-    const { jokerFreeEnds: _, jokerFaceUp: __, ...oldRules } = DEFAULT_HOUSE_RULES;
-    const g = newGame({ players: 3, deals: 3, rules: oldRules as typeof DEFAULT_HOUSE_RULES }, 'old');
-    expect(g.setup.rules.jokerFreeEnds).toBe(true);
-    expect(g.deal.wildJoker).toBeNull();
   });
 });
 
@@ -179,10 +165,10 @@ describe('R20 void deals are replayed', () => {
   });
 
   it("doesn't finish the game on a void last deal", () => {
-    let g = act(winDeal(game(3, 2), 0), { type: 'nextDeal' });
+    let g = act(winDeal(act(winDeal(game(3, 3), 0), { type: 'nextDeal' }), 0), { type: 'nextDeal' });
     g = voidDeal(g);
     expect(g.status).toBe('between-deals');
-    expect(act(g, { type: 'nextDeal' }).dealIndex).toBe(1);
+    expect(act(g, { type: 'nextDeal' }).dealIndex).toBe(2);
   });
 });
 
@@ -213,11 +199,9 @@ describe('R16 redeal for three doubles', () => {
     expect(legalGameActions(g, g.deal.turn)).toContainEqual({ type: 'requestRedeal', player: g.deal.turn });
   });
 
-  it('is not possible with fewer than 3 decks: a 2-player game, or a 3-player game saved with 2 decks', () => {
+  it('is not possible in a 2-player game, which has one deck', () => {
     const two = withHand(game(2, 3), DOUBLES);
     expect(ruleOf(applyGameAction(two, { type: 'requestRedeal', player: two.deal.turn }))).toBe('R16');
-    const old = withHand(newGame(setupFromSave({ players: 3, deals: 3, rules: DEFAULT_HOUSE_RULES }), 'game-tests'), DOUBLES);
-    expect(ruleOf(applyGameAction(old, { type: 'requestRedeal', player: old.deal.turn }))).toBe('R16');
   });
 
   it('is not possible after the first draw', () => {

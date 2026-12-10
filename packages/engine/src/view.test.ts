@@ -4,7 +4,7 @@ import { parseCards, type NormalCard } from './cards.ts';
 import { DEFAULT_HOUSE_RULES } from './rules.ts';
 import { viewFor } from './view.ts';
 
-const start = (): GameState => newGame({ players: 3, deals: 2, rules: DEFAULT_HOUSE_RULES }, 'view-tests');
+const start = (): GameState => newGame({ players: 3, deals: 3, rules: { ...DEFAULT_HOUSE_RULES, jokerFreeEnds: false } }, 'view-tests');
 
 describe('hidden information', () => {
   it("never puts another player's cards in a view during play", () => {
@@ -56,7 +56,7 @@ describe('R8 the wild joker in views', () => {
 
 describe('R16 redeal reveals the requester hand', () => {
   it('shows that hand to everyone', () => {
-    const g = newGame({ players: 4, deals: 2, rules: DEFAULT_HOUSE_RULES }, 'view-redeal');
+    const g = newGame({ players: 4, deals: 3, rules: { ...DEFAULT_HOUSE_RULES, jokerFreeEnds: false } }, 'view-redeal');
     const seat = g.deal.turn;
     const hand = parseCards('4H 4H 9C 9C KS KS 2D 5D 7S JC QH 3S 8D', 2000);
     const rigged = { ...g, deal: { ...g.deal, hands: g.deal.hands.map((h, s) => (s === seat ? hand : h)) } };

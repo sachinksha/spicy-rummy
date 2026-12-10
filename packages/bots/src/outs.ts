@@ -2,7 +2,7 @@
 // discard choice and by the P3 discard hint, so the hint reasons the same way the
 // strongest bot does, and with only what this player can see.
 
-import { deckCount, RANKS, SUITS, type Card, type CardId, type PlayerView } from '@spicy-rummy/engine';
+import { decksFor, RANKS, SUITS, type Card, type CardId, type PlayerView } from '@spicy-rummy/engine';
 import { formedMelds } from './solver.ts';
 
 /** One card of every face, used to ask "would this card help?". Ids are far from real ones. */
@@ -13,7 +13,7 @@ export const PROBES: readonly Card[] = [
 
 /** How many copies of a face this player can't see: the shoe minus their hand, the open pile and known pickups. */
 export function unseenCopies(view: PlayerView): (probe: Card) => number {
-  const decks = deckCount(view.setup);
+  const decks = decksFor(view.setup.players);
   const seen = [...view.hand, ...view.openPile, ...view.openPickups.filter((p) => p.seat !== view.seat).map((p) => p.card)];
   const key = (c: Card) => (c.kind === 'joker' ? 'JK' : `${c.rank}${c.suit}`);
   const counts = new Map<string, number>();

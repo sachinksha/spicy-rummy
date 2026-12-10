@@ -31,7 +31,7 @@ describe('parseClientMessage', () => {
 
 describe('describeAction with player names', () => {
   it('uses the names it is given', () => {
-    const game = newGame({ players: 3, deals: 2, rules: DEFAULT_HOUSE_RULES }, 'names');
+    const game = newGame({ players: 3, deals: 3, rules: { ...DEFAULT_HOUSE_RULES, jokerFreeEnds: false } }, 'names');
     const seat = game.deal.turn;
     const action = viewFor(game, seat).legal.find((a) => a.type === 'draw' && a.from === 'stock')!;
     const after = applyGameAction(game, action);

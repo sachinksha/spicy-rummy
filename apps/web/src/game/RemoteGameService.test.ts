@@ -3,7 +3,7 @@ import type { ClientMessage, LogEntry, RoomInfo, ServerMessage } from '@spicy-ru
 import { describe, expect, it } from 'vitest';
 import { RemoteGameService, type SocketLike } from './RemoteGameService.ts';
 
-const setup = { players: 3, deals: 2 as const, rules: DEFAULT_HOUSE_RULES };
+const setup = { players: 3, deals: 3 as const, rules: { ...DEFAULT_HOUSE_RULES, jokerFreeEnds: false } };
 const view: PlayerView = viewFor(newGame(setup, 'remote'), 1);
 const room: RoomInfo = {
   code: 'K7QX',
