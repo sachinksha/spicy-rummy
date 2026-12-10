@@ -1,34 +1,49 @@
 # My Rummy
 
-A web version of my own 13-card Indian Rummy variant, played against bots first and with friends online later. Built in TypeScript and React as a system-design learning project.
+A web version of my own 13-card Indian Rummy variant, played against bots or with friends on the same Wi-Fi. Built in TypeScript and React as a system-design learning project.
 
-- **Rulebook (spec):** https://claude.ai/artifact/1pYrqxkTEuuSR8x9xYQWpb (rules R1–R30, player aids P1–P5)
+- **Rulebook (spec):** https://claude.ai/artifact/1pYrqxkTEuuSR8x9xYQWpb (rules R1–R30, player aids P1–P5). The player-facing part is bundled in the game as `apps/web/src/content/rules.md`; re-export it when the rulebook changes.
 - **Architecture:** https://claude.ai/artifact/EkrxxMv38S3hhAa6iJstaV
 
 ## Layout
 
 ```text
-packages/engine   pure rules engine: deals, turns, melds, scoring, game, per-player views (no React, no DOM)
-packages/bots     exact hand solver, easy/medium/hard bots, tournament; bots only see a PlayerView
-apps/web          Vite + React table: GameService (log, bot pacing) and the UI
-docs/decisions    short records of design trade-offs
+packages/engine    pure rules engine: deals, turns, melds, scoring, game, per-player views (no React, no DOM)
+packages/bots      exact hand solver, outs counting, easy/medium/hard bots, tournament; bots only see a PlayerView
+packages/protocol  what browser and server say to each other: message schemas, log lines, the GameClient interface
+apps/web           Vite + React: offline GameService, online RemoteGameService, the table, lobby and rules
+apps/server        Node + ws game server: rooms, seat tokens, bots, logs on disk
+docs/decisions     short records of design trade-offs (ADRs)
 ```
 
 ## Commands
 
 ```sh
 npm install
-npm run dev        # web app at http://localhost:5173
+npm run dev        # web app at http://localhost:5173 (against bots; online needs the server too)
+npm run server     # game server at http://localhost:8787, also serves the built app
 npm test           # all tests (Vitest)
 npm run typecheck  # tsc -b across the workspace
 npm run lint       # oxlint
+npm run build      # build the web app into apps/web/dist
 ```
+
+## Playing with friends on your Wi-Fi
+
+```sh
+npm run build && npm run server
+```
+
+Open the address the server prints (for example `http://192.168.1.5:8787`), press **Create a room**, and share the link or the 4-letter code. Friends on the same network join from their phones; bots can fill empty seats. Rooms are saved in `apps/server/data`, so a server restart loses nothing.
+
+In development, `npm run dev` forwards `/api` and `/ws` to the server on port 8787; start Vite with `--host` if phones should reach it.
 
 ## Conventions
 
 - Every rule in the rulebook has an ID. Code comments and test names cite it (`describe('R19 discard', …)`), so a failing test points at the rule.
-- The engine never calls `Math.random()` or reads the clock. Randomness comes from a seed; time is stamped by the game service.
-- The UI and bots only ever see a `PlayerView`, never the full game state.
+- The engine never calls `Math.random()` or reads the clock. Randomness comes from a seed; time is stamped by whoever applies the move (the game service offline, the room online).
+- The UI and bots only ever see a `PlayerView`, never the full game state. Online, the server is the only place the full state exists.
+- A game is its action log: saves, game records, reconnects and server restarts all replay it through the engine (ADR 0003).
 
 Compare bot strength (seats rotate, seeded):
 
