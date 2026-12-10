@@ -63,9 +63,9 @@ describe('R21 how to declare', () => {
     expect(deal.phase).toBe('discard');
   });
 
-  it("can't use the card just taken from the open pile as the finish card (R19)", () => {
+  it('allows the card just taken from the open pile as the finish card', () => {
     const deal = { ...rigged(WINNING), takenFromOpen: ids(rigged(WINNING), 1, 13)[0]! };
-    expect(ruleOf(applyDealAction(deal, declareWinning(deal)))).toBe('R19');
+    expect(ruleOf(applyDealAction(deal, declareWinning(deal)))).toBe('ok');
   });
 });
 

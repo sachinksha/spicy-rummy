@@ -198,7 +198,6 @@ function resolveGroups(hand: readonly Card[], groups: readonly (readonly CardId[
 function declare(deal: DealState, seat: Seat, finishId: CardId, groups: readonly (readonly CardId[])[]): Result<DealState> {
   if (deal.turn !== seat) return fail('R6', `It's seat ${deal.turn}'s turn`);
   if (deal.phase !== 'discard') return fail('R21', 'You can only declare after drawing');
-  if (finishId === deal.takenFromOpen) return fail('R19', "The card you just took from the open pile can't go on the finish slot");
 
   const hand = deal.hands[seat] ?? [];
   const finish = hand.find((c) => c.id === finishId);
