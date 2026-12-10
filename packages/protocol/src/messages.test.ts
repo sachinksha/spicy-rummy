@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyGameAction, DEFAULT_HOUSE_RULES, newGame, viewFor } from '@my-rummy/engine';
+import { applyGameAction, DEFAULT_HOUSE_RULES, newGame, viewFor } from '@spicy-rummy/engine';
 import { describeAction, parseClientMessage, PROTOCOL_VERSION } from './index.ts';
 
 const hello = { type: 'hello', version: PROTOCOL_VERSION, room: 'K7QX', name: 'Asha', lastSeq: 0 };

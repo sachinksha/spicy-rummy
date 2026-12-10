@@ -1,6 +1,6 @@
-import { DEFAULT_HOUSE_RULES } from '@my-rummy/engine';
-import type { BotLevel } from '@my-rummy/bots';
-import type { ClientMessage, RoomInfo } from '@my-rummy/protocol';
+import { DEFAULT_HOUSE_RULES } from '@spicy-rummy/engine';
+import type { BotLevel } from '@spicy-rummy/bots';
+import type { ClientMessage, RoomInfo } from '@spicy-rummy/protocol';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Lobby } from './Lobby.tsx';

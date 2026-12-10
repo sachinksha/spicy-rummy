@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_HOUSE_RULES, type GameAction } from '@my-rummy/engine';
-import { mediumBot } from '@my-rummy/bots';
-import { PROTOCOL_VERSION, type ClientMessage, type ServerMessage } from '@my-rummy/protocol';
+import { DEFAULT_HOUSE_RULES, type GameAction } from '@spicy-rummy/engine';
+import { mediumBot } from '@spicy-rummy/bots';
+import { PROTOCOL_VERSION, type ClientMessage, type ServerMessage } from '@spicy-rummy/protocol';
 import { Room, resizeSeats, type Connection, type RoomDeps } from './room.ts';
 import { MemoryRoomStore } from './store.ts';
 import { RoomRegistry } from './rooms.ts';

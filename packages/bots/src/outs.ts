@@ -2,7 +2,7 @@
 // discard choice and by the P3 discard hint, so the hint reasons the same way the
 // strongest bot does, and with only what this player can see.
 
-import { decksFor, RANKS, SUITS, type Card, type CardId, type PlayerView } from '@my-rummy/engine';
+import { decksFor, RANKS, SUITS, type Card, type CardId, type PlayerView } from '@spicy-rummy/engine';
 import { formedMelds } from './solver.ts';
 
 /** One card of every face, used to ask "would this card help?". Ids are far from real ones. */

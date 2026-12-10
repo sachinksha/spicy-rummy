@@ -1,5 +1,5 @@
 {
-  "name": "my-rummy",
+  "name": "spicy-rummy",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -8,13 +8,13 @@
     "apps/*"
   ],
   "scripts": {
-    "dev": "npm run dev -w @my-rummy/web",
-    "build": "npm run build -w @my-rummy/web",
+    "dev": "npm run dev -w @spicy-rummy/web",
+    "build": "npm run build -w @spicy-rummy/web",
     "typecheck": "tsc -b",
     "lint": "oxlint",
     "test": "vitest run",
     "test:watch": "vitest",
-    "server": "npm run start -w @my-rummy/server"
+    "server": "npm run start -w @spicy-rummy/server"
   },
   "devDependencies": {
     "fast-check": "^4.11.0",

@@ -1,4 +1,4 @@
-import { DEFAULT_HOUSE_RULES, type GameSetup } from '@my-rummy/engine';
+import { DEFAULT_HOUSE_RULES, type GameSetup } from '@spicy-rummy/engine';
 import { describe, expect, it } from 'vitest';
 import { GameService } from './GameService.ts';
 import { parseRecord, type GameRecord } from './record.ts';
@@ -117,7 +117,7 @@ describe('GameService', () => {
 
 describe('GameService bot levels', () => {
   it('uses a bot per seat and exposes their labels', async () => {
-    const { easyBot, hardBot } = await import('@my-rummy/bots');
+    const { easyBot, hardBot } = await import('@spicy-rummy/bots');
     const timers = fakeTimers();
     const service = new GameService({ setup: SETUP, seed: 'levels', bot: [easyBot, easyBot, hardBot], ...timers });
     expect(service.botLabels).toEqual([null, 'Easy', 'Hard']);
@@ -150,7 +150,7 @@ describe('game records (save/resume)', () => {
   });
 
   it('keeps each seat on the same bot level', async () => {
-    const { easyBot, hardBot } = await import('@my-rummy/bots');
+    const { easyBot, hardBot } = await import('@spicy-rummy/bots');
     const timers = fakeTimers();
     const original = new GameService({ setup: SETUP, seed: 'levels', bot: [easyBot, hardBot, easyBot], ...timers });
     expect(original.toRecord().bots).toEqual([null, 'hard', 'easy']);
@@ -169,6 +169,6 @@ describe('game records (save/resume)', () => {
   it('explains records it cannot read', () => {
     expect(parseRecord('nope')).toMatchObject({ ok: false, message: 'That is not valid JSON.' });
     expect(parseRecord('{"app":"other"}')).toMatchObject({ ok: false });
-    expect(parseRecord(JSON.stringify({ app: 'my-rummy', version: 99 }))).toMatchObject({ ok: false, message: expect.stringContaining('version 99') });
+    expect(parseRecord(JSON.stringify({ app: 'spicy-rummy', version: 99 }))).toMatchObject({ ok: false, message: expect.stringContaining('version 99') });
   });
 });

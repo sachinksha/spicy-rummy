@@ -1,6 +1,6 @@
 // Players, deals and house rules: used by the offline setup screen and by the host in an online lobby.
 
-import { DEAL_COUNTS, DEFAULT_HOUSE_RULES, type GameSetup, type HouseRules } from '@my-rummy/engine';
+import { DEAL_COUNTS, DEFAULT_HOUSE_RULES, type GameSetup, type HouseRules } from '@spicy-rummy/engine';
 
 export const RULE_OPTIONS: { key: keyof HouseRules; label: string; hint: string; minDeals?: number; maxDeals?: number }[] = [
   { key: 'jokerFaceUp', label: 'Wild joker face up', hint: 'R8: everyone sees it from the start; off: each player unlocks it (no doubling either way)', maxDeals: 1 },

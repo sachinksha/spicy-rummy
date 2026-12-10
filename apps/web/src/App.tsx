@@ -1,5 +1,5 @@
-import { BOTS, type BotLevel } from '@my-rummy/bots';
-import type { GameSetup } from '@my-rummy/engine';
+import { BOTS, type BotLevel } from '@spicy-rummy/bots';
+import type { GameSetup } from '@spicy-rummy/engine';
 import { useEffect, useState } from 'react';
 import { GameService } from './game/GameService.ts';
 import type { GameRecord } from './game/record.ts';

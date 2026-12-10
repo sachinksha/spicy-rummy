@@ -1,7 +1,7 @@
 // Bot-vs-bot games for measuring strength. Pure: the same seed gives the same result.
 // Seats rotate between games so no bot keeps a lucky position.
 
-import { applyGameAction, DEFAULT_HOUSE_RULES, newGame, pendingShows, viewFor, type DealCount, type GameState, type HouseRules, type Result } from '@my-rummy/engine';
+import { applyGameAction, DEFAULT_HOUSE_RULES, newGame, pendingShows, viewFor, type DealCount, type GameState, type HouseRules, type Result } from '@spicy-rummy/engine';
 import type { Bot } from './bot.ts';
 
 export type TournamentOptions = {

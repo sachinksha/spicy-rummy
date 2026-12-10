@@ -1,5 +1,5 @@
-import type { PlayerView } from '@my-rummy/engine';
-import type { GameClient, LogEntry } from '@my-rummy/protocol';
+import type { PlayerView } from '@spicy-rummy/engine';
+import type { GameClient, LogEntry } from '@spicy-rummy/protocol';
 import { useSyncExternalStore } from 'react';
 
 export function usePlayerView(client: GameClient): PlayerView {

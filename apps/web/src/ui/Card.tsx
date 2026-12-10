@@ -1,4 +1,4 @@
-import { actsAsJoker, type Card as CardData, type MeldContext } from '@my-rummy/engine';
+import { actsAsJoker, type Card as CardData, type MeldContext } from '@spicy-rummy/engine';
 import { CardFace } from './CardFace.tsx';
 
 const SUIT_NAME = { S: 'spades', H: 'hearts', D: 'diamonds', C: 'clubs' } as const;

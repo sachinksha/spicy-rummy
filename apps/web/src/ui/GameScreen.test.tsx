@@ -1,5 +1,5 @@
-import { DEFAULT_HOUSE_RULES, newGame, parseCards } from '@my-rummy/engine';
-import { mediumBot } from '@my-rummy/bots';
+import { DEFAULT_HOUSE_RULES, newGame, parseCards } from '@spicy-rummy/engine';
+import { mediumBot } from '@spicy-rummy/bots';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GameService } from '../game/GameService.ts';

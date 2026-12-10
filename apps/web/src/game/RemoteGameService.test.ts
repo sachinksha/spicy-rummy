@@ -1,5 +1,5 @@
-import { DEFAULT_HOUSE_RULES, newGame, viewFor, type GameAction, type PlayerView } from '@my-rummy/engine';
-import type { ClientMessage, LogEntry, RoomInfo, ServerMessage } from '@my-rummy/protocol';
+import { DEFAULT_HOUSE_RULES, newGame, viewFor, type GameAction, type PlayerView } from '@spicy-rummy/engine';
+import type { ClientMessage, LogEntry, RoomInfo, ServerMessage } from '@spicy-rummy/protocol';
 import { describe, expect, it } from 'vitest';
 import { RemoteGameService, type SocketLike } from './RemoteGameService.ts';
 

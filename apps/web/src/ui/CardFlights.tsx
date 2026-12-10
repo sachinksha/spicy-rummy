@@ -4,9 +4,9 @@
 // your hand, the open pile's top card, the discard row, or the stock's back), so it needs no
 // React state. Skipped when the system asks for reduced motion or can't animate (tests).
 
-import type { PlayerView } from '@my-rummy/engine';
+import type { PlayerView } from '@spicy-rummy/engine';
 import { useLayoutEffect, useRef } from 'react';
-import type { LogEntry } from '@my-rummy/protocol';
+import type { LogEntry } from '@spicy-rummy/protocol';
 
 const DURATION_MS = 380;
 

@@ -1,5 +1,5 @@
-import type { BotLevel } from '@my-rummy/bots';
-import { DEFAULT_HOUSE_RULES, type GameSetup } from '@my-rummy/engine';
+import type { BotLevel } from '@spicy-rummy/bots';
+import { DEFAULT_HOUSE_RULES, type GameSetup } from '@spicy-rummy/engine';
 import { useState } from 'react';
 import { GameService } from '../game/GameService.ts';
 import { parseRecord, type GameRecord } from '../game/record.ts';
@@ -72,7 +72,7 @@ export function SetupScreen({ onStart, saved: savedRecord = null, onResume, onOn
       }}
     >
       <div className="setup-head">
-        <h1>My Rummy</h1>
+        <h1>Spicy Rummy</h1>
         <RulesButton />
       </div>
       {saved && onResume && (

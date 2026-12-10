@@ -1,6 +1,8 @@
 // Talking to the game server outside the WebSocket: create or check a room, and what this
 // browser remembers (your name, and your seat token per room so a reload puts you back).
 
+import { readStored, writeStored } from './localKeys.ts';
+
 export const ROOM_PATH = /^\/r\/([A-Za-z0-9]{4,8})\/?$/;
 
 export const socketUrl = (): string => `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`;
@@ -54,12 +56,12 @@ export function shareLink(code: string, lan: readonly string[]): string {
 
 // ---- remembered in this browser ----
 
-const tokenKey = (code: string) => `my-rummy:seat:${code}`;
-const NAME_KEY = 'my-rummy:name';
+const tokenKey = (code: string) => `seat:${code}`;
+const NAME_KEY = 'name';
 
 function read(key: string): string | null {
   try {
-    return localStorage.getItem(key);
+    return readStored(key);
   } catch {
     return null;
   }
@@ -67,8 +69,7 @@ function read(key: string): string | null {
 
 function write(key: string, value: string | null): void {
   try {
-    if (value === null) localStorage.removeItem(key);
-    else localStorage.setItem(key, value);
+    writeStored(key, value);
   } catch {
     // private window or storage blocked: you'll be asked for your name again after a reload
   }

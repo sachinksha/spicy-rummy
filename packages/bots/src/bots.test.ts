@@ -1,5 +1,5 @@
-import { applyGameAction, classifyGroup, newGame, NO_WILD, parseCards, pendingShows, viewFor, type GameState } from '@my-rummy/engine';
-import { DEFAULT_HOUSE_RULES, type DealCount } from '@my-rummy/engine';
+import { applyGameAction, classifyGroup, newGame, NO_WILD, parseCards, pendingShows, viewFor, type GameState } from '@spicy-rummy/engine';
+import { DEFAULT_HOUSE_RULES, type DealCount } from '@spicy-rummy/engine';
 import { describe, expect, it } from 'vitest';
 import { arrangeHand, findDeclaration } from './arrange.ts';
 import { easyBot, hardBot, mediumBot, simpleBot } from './bot.ts';

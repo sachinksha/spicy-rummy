@@ -1,7 +1,7 @@
 // The offline game client: holds the game, the action log, and the bots, all in the
 // browser. RemoteGameService implements the same GameClient interface over a WebSocket.
 
-import { BOTS, mediumBot, type Bot, type BotLevel } from '@my-rummy/bots';
+import { BOTS, mediumBot, type Bot, type BotLevel } from '@spicy-rummy/bots';
 import {
   applyGameAction,
   newGame,
@@ -13,8 +13,8 @@ import {
   type PlayerView,
   type Result,
   type Seat,
-} from '@my-rummy/engine';
-import { describeAction, seatName, type GameClient, type LogEntry } from '@my-rummy/protocol';
+} from '@spicy-rummy/engine';
+import { describeAction, seatName, type GameClient, type LogEntry } from '@spicy-rummy/protocol';
 import { RECORD_VERSION, type GameRecord } from './record.ts';
 
 export type { LogEntry };
@@ -98,7 +98,7 @@ export class GameService implements GameClient {
   /** Everything needed to rebuild this game exactly (save/resume, "Copy game record"). */
   toRecord(): GameRecord {
     return {
-      app: 'my-rummy',
+      app: 'spicy-rummy',
       version: RECORD_VERSION,
       setup: this.#game.setup,
       seed: this.seed,

@@ -16,7 +16,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { networkInterfaces } from 'node:os';
 import { extname, join, normalize, sep } from 'node:path';
 import { WebSocketServer, type WebSocket } from 'ws';
-import { parseClientMessage, type ServerMessage } from '@my-rummy/protocol';
+import { parseClientMessage, type ServerMessage } from '@spicy-rummy/protocol';
 import { KeyedLimiter, TokenBucket } from './limits.ts';
 import type { Connection } from './room.ts';
 import type { RoomRegistry } from './rooms.ts';

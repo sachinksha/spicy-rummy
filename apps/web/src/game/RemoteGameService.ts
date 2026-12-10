@@ -8,8 +8,8 @@
 //   again with the last seq we have and get caught up.
 // - A dropped connection retries with growing pauses (0.5 s doubling to 8 s, with jitter).
 
-import type { GameAction, PlayerView, Result, Seat } from '@my-rummy/engine';
-import { PROTOCOL_VERSION, type ClientMessage, type GameClient, type LogEntry, type RoomInfo, type ServerMessage } from '@my-rummy/protocol';
+import type { GameAction, PlayerView, Result, Seat } from '@spicy-rummy/engine';
+import { PROTOCOL_VERSION, type ClientMessage, type GameClient, type LogEntry, type RoomInfo, type ServerMessage } from '@spicy-rummy/protocol';
 
 /** The part of WebSocket this class uses, so tests can pass a fake. */
 export type SocketLike = {

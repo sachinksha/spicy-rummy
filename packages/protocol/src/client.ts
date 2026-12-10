@@ -2,7 +2,7 @@
 // timers) and the online RemoteGameService (state on the server, over a WebSocket) both
 // implement it, so screens don't know or care which one they have.
 
-import type { GameAction, PlayerView, Result, Seat } from '@my-rummy/engine';
+import type { GameAction, PlayerView, Result, Seat } from '@spicy-rummy/engine';
 import type { LogEntry } from './describe.ts';
 
 export interface GameClient {

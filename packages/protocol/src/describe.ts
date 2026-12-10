@@ -2,7 +2,7 @@
 // announcement. Only public information: a stock draw never names the card. Runs wherever
 // the game state lives: in the browser offline, on the server online.
 
-import { cardLabel, type Card, type CardId, type GameAction, type GameState, type Seat } from '@my-rummy/engine';
+import { cardLabel, type Card, type CardId, type GameAction, type GameState, type Seat } from '@spicy-rummy/engine';
 
 export const seatName = (seat: Seat, humanSeat = 0): string => (seat === humanSeat ? 'You' : `Bot ${seat}`);
 

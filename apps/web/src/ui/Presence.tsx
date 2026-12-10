@@ -2,9 +2,9 @@
 // letting a bot play for someone who has gone away. There are no time limits (no one is
 // removed automatically), so this is how a table keeps going.
 
-import type { BotLevel } from '@my-rummy/bots';
-import type { Seat } from '@my-rummy/engine';
-import type { RoomInfo } from '@my-rummy/protocol';
+import type { BotLevel } from '@spicy-rummy/bots';
+import type { Seat } from '@spicy-rummy/engine';
+import type { RoomInfo } from '@spicy-rummy/protocol';
 import type { ConnectionStatus } from '../game/RemoteGameService.ts';
 
 export function ConnectionBanner({ status }: { status: ConnectionStatus }) {

@@ -29,7 +29,7 @@ const sweeper = setInterval(sweep, 60 * 60 * 1000);
 sweeper.unref();
 
 server.http.listen(port, host, () => {
-  console.log(`My Rummy server: ${registry.size} room(s) restored from ${dataDir}`);
+  console.log(`Spicy Rummy server: ${registry.size} room(s) restored from ${dataDir}`);
   if (!existsSync(webDist)) console.log('No web build found; run "npm run build" to serve the app from here too.');
   const addresses = Object.values(networkInterfaces())
     .flat()

@@ -2,13 +2,15 @@
 // and every sound is a few lines to tune. Silent where there is no AudioContext (tests,
 // old browsers). Whether sound is on is a per-device preference kept in localStorage.
 
+import { readStored, writeStored } from './localKeys.ts';
+
 export type SoundName = 'draw' | 'discard' | 'wild' | 'declare' | 'wrong' | 'drop' | 'shuffle' | 'turn' | 'dealWon' | 'dealLost' | 'gameWon' | 'gameOver';
 
-const KEY = 'my-rummy:sound';
+const KEY = 'sound';
 
 export function soundEnabled(): boolean {
   try {
-    return localStorage.getItem(KEY) !== 'off';
+    return readStored(KEY) !== 'off';
   } catch {
     return true;
   }
@@ -16,7 +18,7 @@ export function soundEnabled(): boolean {
 
 export function setSoundEnabled(on: boolean): void {
   try {
-    localStorage.setItem(KEY, on ? 'on' : 'off');
+    writeStored(KEY, on ? 'on' : 'off');
   } catch {
     // storage blocked: the switch still works for this visit
   }

@@ -6,8 +6,8 @@
 // from our own server, so the client only checks their shape lightly.
 
 import { z } from 'zod';
-import type { DealCount, GameAction, GameSetup, PlayerView, RuleError, Seat } from '@my-rummy/engine';
-import type { BotLevel } from '@my-rummy/bots';
+import type { DealCount, GameAction, GameSetup, PlayerView, RuleError, Seat } from '@spicy-rummy/engine';
+import type { BotLevel } from '@spicy-rummy/bots';
 import type { LogEntry } from './describe.ts';
 
 export const PROTOCOL_VERSION = 1;

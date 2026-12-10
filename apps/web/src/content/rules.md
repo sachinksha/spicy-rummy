@@ -1,4 +1,4 @@
-# How to play My Rummy
+# How to play Spicy Rummy
 
 13-card Indian Rummy, played in the Deals format. Every rule has an ID (R1–R30 for the game, P1–P5 for player aids); the game quotes these IDs in its messages, so you can look up exactly which rule applies.
 
@@ -147,7 +147,7 @@ These help players avoid mistakes. They change the interface only, never the rul
 
 ## Game setup and house rules
 
-These settings are chosen when a game is set up. The defaults give the standard My Rummy game.
+These settings are chosen when a game is set up. The defaults give the standard Spicy Rummy game.
 
 | Setting | Rule | Default | Options |
 | --- | --- | --- | --- |

@@ -1,5 +1,5 @@
-import { DEFAULT_HOUSE_RULES, newGame, viewFor, type GameAction, type PlayerView } from '@my-rummy/engine';
-import type { LogEntry } from '@my-rummy/protocol';
+import { DEFAULT_HOUSE_RULES, newGame, viewFor, type GameAction, type PlayerView } from '@spicy-rummy/engine';
+import type { LogEntry } from '@spicy-rummy/protocol';
 import { describe, expect, it } from 'vitest';
 import { endSound, soundFor } from './useSounds.ts';
 

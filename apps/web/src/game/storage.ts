@@ -2,13 +2,14 @@
 // replays it. Storage can be missing or full (private windows, blocked site data), so every
 // call fails quietly and the game simply isn't saved.
 
+import { readStored, writeStored } from './localKeys.ts';
 import { parseRecord, type GameRecord } from './record.ts';
 
-const KEY = 'my-rummy:current-game';
+const KEY = 'current-game';
 
 export function saveGame(record: GameRecord): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify(record));
+    writeStored(KEY, JSON.stringify(record));
   } catch {
     // Not saved; the game carries on.
   }
@@ -16,7 +17,7 @@ export function saveGame(record: GameRecord): void {
 
 export function loadSavedGame(): GameRecord | null {
   try {
-    const text = localStorage.getItem(KEY);
+    const text = readStored(KEY);
     if (!text) return null;
     const parsed = parseRecord(text);
     return parsed.ok ? parsed.record : null;
@@ -27,7 +28,7 @@ export function loadSavedGame(): GameRecord | null {
 
 export function clearSavedGame(): void {
   try {
-    localStorage.removeItem(KEY);
+    writeStored(KEY, null);
   } catch {
     // Nothing to clear.
   }

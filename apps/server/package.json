@@ -1,18 +1,18 @@
 {
-  "name": "@my-rummy/server",
+  "name": "@spicy-rummy/server",
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "description": "The My Rummy game server: rooms over WebSockets, the engine as the only source of truth, bots on the server, logs on disk.",
+  "description": "The Spicy Rummy game server: rooms over WebSockets, the engine as the only source of truth, bots on the server, logs on disk.",
   "scripts": {
     "start": "node src/main.ts",
     "dev": "node --watch src/main.ts",
     "loadtest": "node scripts/loadtest.ts"
   },
   "dependencies": {
-    "@my-rummy/bots": "*",
-    "@my-rummy/engine": "*",
-    "@my-rummy/protocol": "*",
+    "@spicy-rummy/bots": "*",
+    "@spicy-rummy/engine": "*",
+    "@spicy-rummy/protocol": "*",
     "ws": "^8.23.2"
   },
   "devDependencies": {

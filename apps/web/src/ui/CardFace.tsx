@@ -2,7 +2,7 @@
 // Corner index top-left and bottom-right, standard pip layouts for A–10, and simple original
 // figures for the court cards and the printed joker.
 
-import type { Card, NormalCard, Rank, Suit } from '@my-rummy/engine';
+import type { Card, NormalCard, Rank, Suit } from '@spicy-rummy/engine';
 
 // U+FE0E asks for the text (not emoji) form of the suit symbols, so red suits stay our red.
 const SUIT_GLYPH: Record<Suit, string> = { S: '♠︎', H: '♥︎', D: '♦︎', C: '♣︎' };

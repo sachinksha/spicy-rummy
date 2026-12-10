@@ -1,4 +1,4 @@
-# My Rummy
+# Spicy Rummy
 
 A web version of my own 13-card Indian Rummy variant, played against bots or with friends on the same Wi-Fi. Built in TypeScript and React as a system-design learning project.
 
@@ -49,11 +49,11 @@ In development, `npm run dev` forwards `/api` and `/ws` to the server on port 87
 Server limits and cleanup: each socket may send 10 messages a second (bursts of 40), each device may create 1 room a minute (bursts of 5), and rooms nobody is in are removed after a day (a game left halfway: a week). Load test, many tables at once on one server process:
 
 ```sh
-npm run loadtest -w @my-rummy/server -- 100 3 100 hard   # rooms, deals, bot delay ms, server bot level
+npm run loadtest -w @spicy-rummy/server -- 100 3 100 hard   # rooms, deals, bot delay ms, server bot level
 ```
 
 Compare bot strength (seats rotate, seeded):
 
 ```sh
-npm run tournament -w @my-rummy/bots -- 60
+npm run tournament -w @spicy-rummy/bots -- 60
 ```

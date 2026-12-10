@@ -72,7 +72,7 @@ function Connected({ client, onLeave, onBadToken, onNameTaken }: { client: Remot
   if (failed || !room) {
     return (
       <div className="setup">
-        <h1>My Rummy</h1>
+        <h1>Spicy Rummy</h1>
         <p role={failed ? 'alert' : 'status'}>{failed ? error ?? 'Disconnected.' : status === 'reconnecting' ? 'Can’t reach the game server. Retrying…' : 'Connecting…'}</p>
         <button type="button" onClick={onLeave}>
           Back to the start

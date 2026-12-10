@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { isSpecialDeal, wildJokerUpfront, type PlayerView } from '@my-rummy/engine';
+import { isSpecialDeal, wildJokerUpfront, type PlayerView } from '@spicy-rummy/engine';
 import { useSeatName } from '../game/names.ts';
-import type { LogEntry } from '@my-rummy/protocol';
+import type { LogEntry } from '@spicy-rummy/protocol';
 
 const clock = (ms: number) => {
   const s = Math.max(0, Math.round(ms / 1000));
@@ -23,7 +23,7 @@ export function SidePanel({ view, log, startedAt, recordText }: SidePanelProps) 
     } catch {
       // No clipboard access (insecure origin, denied permission): download the file instead.
       const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-      const a = Object.assign(document.createElement('a'), { href: url, download: `my-rummy-${new Date(startedAt).toISOString().slice(0, 16).replace(':', '')}.json` });
+      const a = Object.assign(document.createElement('a'), { href: url, download: `spicy-rummy-${new Date(startedAt).toISOString().slice(0, 16).replace(':', '')}.json` });
       a.click();
       URL.revokeObjectURL(url);
       setCopied('downloaded');

@@ -1,7 +1,7 @@
-import { bestArrangement, formedMelds, solveDeclaration } from '@my-rummy/bots';
-import type { CardId, GameAction } from '@my-rummy/engine';
+import { bestArrangement, formedMelds, solveDeclaration } from '@spicy-rummy/bots';
+import type { CardId, GameAction } from '@spicy-rummy/engine';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { GameClient } from '@my-rummy/protocol';
+import type { GameClient } from '@spicy-rummy/protocol';
 import { SeatNamesContext } from '../game/names.ts';
 import { arrayMove } from '@dnd-kit/sortable';
 import { cardsOf, declareStatus, sortGroups, discardAdvice, moveCards, openCardHint, moveToGroup, orderGroup, previewPoints, reconcile, removeFromGroups } from '../game/handLayout.ts';
@@ -148,7 +148,7 @@ export function GameScreen({ service, onNewGame, online, header }: GameScreenPro
     <SeatNamesContext.Provider value={service.nameOf}>
     <div className="game">
       <header className="game-head">
-        <h1>My Rummy</h1>
+        <h1>Spicy Rummy</h1>
         <SoundToggle />
         <button type="button" onClick={() => setRulesAt(null)}>
           Rules

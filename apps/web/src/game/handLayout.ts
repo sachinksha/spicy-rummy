@@ -2,8 +2,8 @@
 // rearranging cards isn't a move, so it never enters the log. Groups are sent only
 // with declare or showHand, where the engine checks them again.
 
-import { formedMelds, looseCardOuts, type CardOuts } from '@my-rummy/bots';
-import { actsAsJoker, cardLabel, cardPoints, checkDeclaration, classifyGroup, countLoserHand, type Card, type CardId, type GroupKind, type MeldContext, type NormalCard, type PlayerView } from '@my-rummy/engine';
+import { formedMelds, looseCardOuts, type CardOuts } from '@spicy-rummy/bots';
+import { actsAsJoker, cardLabel, cardPoints, checkDeclaration, classifyGroup, countLoserHand, type Card, type CardId, type GroupKind, type MeldContext, type NormalCard, type PlayerView } from '@spicy-rummy/engine';
 
 export type Layout = { readonly groups: readonly (readonly CardId[])[]; readonly ungrouped: readonly CardId[] };
 

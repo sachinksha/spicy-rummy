@@ -6,7 +6,7 @@
 // and show their lowest-points grouping after someone else declares (R24, R26).
 // They differ only in how they draw and what they throw away.
 
-import { actsAsJoker, cardPoints, countsAsPure, createRng, isSequence, isPrintedJoker, type Card, type GameAction, type MeldContext, type NormalCard, type PlayerView } from '@my-rummy/engine';
+import { actsAsJoker, cardPoints, countsAsPure, createRng, isSequence, isPrintedJoker, type Card, type GameAction, type MeldContext, type NormalCard, type PlayerView } from '@spicy-rummy/engine';
 import { PROBES, unseenCopies } from './outs.ts';
 import { bestArrangement, formedMelds, solveDeclaration } from './solver.ts';
 

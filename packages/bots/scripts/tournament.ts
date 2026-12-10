@@ -1,4 +1,4 @@
-// Usage: npm run tournament -w @my-rummy/bots -- [games] [seed]
+// Usage: npm run tournament -w @spicy-rummy/bots -- [games] [seed]
 import { easyBot, hardBot, mediumBot } from '../src/bot.ts';
 import { runTournament } from '../src/tournament.ts';
 

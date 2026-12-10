@@ -16,7 +16,7 @@ import {
 } from '@dnd-kit/core';
 import { SortableContext, horizontalListSortingStrategy, rectSortingStrategy, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import type { Card as CardData, CardId, PlayerView } from '@my-rummy/engine';
+import type { Card as CardData, CardId, PlayerView } from '@spicy-rummy/engine';
 import { useState, type ReactNode } from 'react';
 import { cardsOf, GROUP_LABEL, labelGroup, type DropTarget, type Layout } from '../game/handLayout.ts';
 import { Card } from './Card.tsx';

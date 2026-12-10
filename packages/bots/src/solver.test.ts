@@ -1,4 +1,4 @@
-import { buildShoe, checkDeclaration, countLoserHand, createRng, NO_WILD, parseCards, shuffle, type Card, type MeldContext } from '@my-rummy/engine';
+import { buildShoe, checkDeclaration, countLoserHand, createRng, NO_WILD, parseCards, shuffle, type Card, type MeldContext } from '@spicy-rummy/engine';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { bestArrangement, solveDeclaration } from './solver.ts';

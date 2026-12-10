@@ -1,14 +1,14 @@
 {
-  "name": "@my-rummy/bots",
+  "name": "@spicy-rummy/bots",
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "description": "Bot strategies and hand arrangement for My Rummy. Bots only see a PlayerView.",
+  "description": "Bot strategies and hand arrangement for Spicy Rummy. Bots only see a PlayerView.",
   "exports": {
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@my-rummy/engine": "*"
+    "@spicy-rummy/engine": "*"
   },
   "scripts": {
     "tournament": "node --experimental-strip-types scripts/tournament.ts"

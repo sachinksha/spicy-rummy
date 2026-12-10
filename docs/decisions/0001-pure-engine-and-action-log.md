@@ -4,7 +4,7 @@ Date: 2026-12-10 · Status: accepted
 
 ## Context
 
-My Rummy needs bots now and online play later, undo of a discard (P4), a timed game log (P5), and hidden information that must never leak, including a wild joker that each player sees at a different time (R8).
+Spicy Rummy needs bots now and online play later, undo of a discard (P4), a timed game log (P5), and hidden information that must never leak, including a wild joker that each player sees at a different time (R8).
 
 ## Decision
 

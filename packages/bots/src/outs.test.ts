@@ -1,4 +1,4 @@
-import { cardLabel, DEFAULT_HOUSE_RULES, newGame, parseCards, viewFor, type PlayerView } from '@my-rummy/engine';
+import { cardLabel, DEFAULT_HOUSE_RULES, newGame, parseCards, viewFor, type PlayerView } from '@spicy-rummy/engine';
 import { describe, expect, it } from 'vitest';
 import { looseCardOuts } from './outs.ts';
 

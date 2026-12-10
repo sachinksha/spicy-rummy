@@ -1,8 +1,8 @@
 // Before the game: who's here, the settings, and (for the host) seating bots and starting.
 
-import type { BotLevel } from '@my-rummy/bots';
-import type { Seat } from '@my-rummy/engine';
-import type { ClientMessage, RoomInfo } from '@my-rummy/protocol';
+import type { BotLevel } from '@spicy-rummy/bots';
+import type { Seat } from '@spicy-rummy/engine';
+import type { ClientMessage, RoomInfo } from '@spicy-rummy/protocol';
 import { useEffect, useState } from 'react';
 import { lanAddresses, shareLink } from '../game/online.ts';
 import { describeSetup, GameSettings } from './GameSettings.tsx';

@@ -6,9 +6,9 @@
 // to a `RoomStore`, so tests can drive it directly and the server stays thin.
 
 import { createHash } from 'node:crypto';
-import { BOTS, type BotLevel } from '@my-rummy/bots';
-import { applyGameAction, newGame, withDefaultRules, pendingShows, viewFor, type GameAction, type GameSetup, type GameState, type Seat } from '@my-rummy/engine';
-import { describeAction, type ClientMessage, type LogEntry, type RoomInfo, type SeatInfo, type ServerMessage } from '@my-rummy/protocol';
+import { BOTS, type BotLevel } from '@spicy-rummy/bots';
+import { applyGameAction, newGame, withDefaultRules, pendingShows, viewFor, type GameAction, type GameSetup, type GameState, type Seat } from '@spicy-rummy/engine';
+import { describeAction, type ClientMessage, type LogEntry, type RoomInfo, type SeatInfo, type ServerMessage } from '@spicy-rummy/protocol';
 
 export type SeatState = {
   readonly name: string | null;

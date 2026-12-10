@@ -1,8 +1,8 @@
-import type { DealRecord, Multiplier, PlayerView } from '@my-rummy/engine';
+import type { DealRecord, Multiplier, PlayerView } from '@spicy-rummy/engine';
 import { useSeatName } from '../game/names.ts';
-import type { SeatNamer } from '@my-rummy/protocol';
+import type { SeatNamer } from '@spicy-rummy/protocol';
 import { calledOffLayout, cardsOf, GROUP_LABEL, orderGroup, sortCards } from '../game/handLayout.ts';
-import { classifyGroup } from '@my-rummy/engine';
+import { classifyGroup } from '@spicy-rummy/engine';
 import { Card, cardName } from './Card.tsx';
 
 const MULTIPLIER_TEXT: Record<Multiplier['reason'], string> = {

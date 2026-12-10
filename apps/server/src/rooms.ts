@@ -1,7 +1,7 @@
 // All rooms on this server, by code.
 
 import { randomBytes, randomInt, randomUUID } from 'node:crypto';
-import { DEFAULT_HOUSE_RULES, type GameSetup } from '@my-rummy/engine';
+import { DEFAULT_HOUSE_RULES, type GameSetup } from '@spicy-rummy/engine';
 import { Room, type RoomDeps, type RoomMeta, type RoomStore, type StoredMove } from './room.ts';
 
 /** No 0/O or 1/I, so a code read aloud across the table is never ambiguous. */

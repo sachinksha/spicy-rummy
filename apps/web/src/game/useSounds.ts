@@ -2,8 +2,8 @@
 // same offline and online, and replaying a saved game or reconnecting stays silent (only
 // entries that arrive after the screen is up make a sound).
 
-import type { PlayerView } from '@my-rummy/engine';
-import type { LogEntry } from '@my-rummy/protocol';
+import type { PlayerView } from '@spicy-rummy/engine';
+import type { LogEntry } from '@spicy-rummy/protocol';
 import { useEffect, useRef } from 'react';
 import { playSound, type SoundName } from './sound.ts';
 

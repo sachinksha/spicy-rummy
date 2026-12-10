@@ -1,4 +1,4 @@
-import { wildJokerUpfront, type PlayerView, type Seat } from '@my-rummy/engine';
+import { wildJokerUpfront, type PlayerView, type Seat } from '@spicy-rummy/engine';
 import { useSeatName } from '../game/names.ts';
 import { Card, cardName } from './Card.tsx';
 

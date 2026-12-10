@@ -2,7 +2,7 @@
 // written to disk as in real use. In each room one client plays its seat over the protocol
 // (its moves chosen by the medium bot) and two server bots play the others.
 //
-//   npm run loadtest -w @my-rummy/server -- [rooms=100] [deals=3] [botDelayMs=100] [serverBots=medium]
+//   npm run loadtest -w @spicy-rummy/server -- [rooms=100] [deals=3] [botDelayMs=100] [serverBots=medium]
 //
 // Reports how long each move took from send to ack (what a person feels), how long the event
 // loop was blocked (what everyone else feels while one bot thinks), and memory.
@@ -13,9 +13,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { monitorEventLoopDelay, performance } from 'node:perf_hooks';
 import WebSocket from 'ws';
-import { mediumBot, type BotLevel } from '@my-rummy/bots';
-import type { DealCount, GameAction, PlayerView } from '@my-rummy/engine';
-import { PROTOCOL_VERSION, type ServerMessage } from '@my-rummy/protocol';
+import { mediumBot, type BotLevel } from '@spicy-rummy/bots';
+import type { DealCount, GameAction, PlayerView } from '@spicy-rummy/engine';
+import { PROTOCOL_VERSION, type ServerMessage } from '@spicy-rummy/protocol';
 import { RoomRegistry } from '../src/rooms.ts';
 import { createGameServer } from '../src/server.ts';
 import { FileRoomStore } from '../src/store.ts';

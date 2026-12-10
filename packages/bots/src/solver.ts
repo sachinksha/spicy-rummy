@@ -7,7 +7,7 @@
 //    undecided card is either left unmelded or placed in a meld whose lowest card it is.
 //    A branch is cut when even melding every remaining card couldn't beat the best so far.
 
-import { actsAsJoker, cardPoints, classifyGroup, countsAsPure, isSequence, type Card, type CardId, type GroupKind, type MeldContext } from '@my-rummy/engine';
+import { actsAsJoker, cardPoints, classifyGroup, countsAsPure, isSequence, type Card, type CardId, type GroupKind, type MeldContext } from '@spicy-rummy/engine';
 
 type Meld = { readonly mask: number; readonly cards: Card[]; readonly kind: GroupKind; readonly points: number };
 

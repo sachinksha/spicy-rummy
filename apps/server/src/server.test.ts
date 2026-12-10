@@ -4,9 +4,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import WebSocket from 'ws';
-import { mediumBot } from '@my-rummy/bots';
-import type { GameAction, PlayerView } from '@my-rummy/engine';
-import { PROTOCOL_VERSION, type ClientMessage, type ServerMessage } from '@my-rummy/protocol';
+import { mediumBot } from '@spicy-rummy/bots';
+import type { GameAction, PlayerView } from '@spicy-rummy/engine';
+import { PROTOCOL_VERSION, type ClientMessage, type ServerMessage } from '@spicy-rummy/protocol';
 import { RoomRegistry } from './rooms.ts';
 import { createGameServer, type ServerOptions } from './server.ts';
 import { FileRoomStore } from './store.ts';
@@ -254,14 +254,14 @@ describe('game server over real sockets', () => {
   it('serves the web app, falls back to index.html for room links, and never leaves its folder', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'rummy-web-'));
     mkdirSync(join(dir, 'assets'));
-    writeFileSync(join(dir, 'index.html'), '<!doctype html><title>My Rummy</title>');
+    writeFileSync(join(dir, 'index.html'), '<!doctype html><title>Spicy Rummy</title>');
     writeFileSync(join(dir, 'assets', 'app-1.js'), 'console.log(1)');
     writeFileSync(join(tmpdir(), 'rummy-secret.txt'), 'secret');
     cleanup.push(() => rmSync(dir, { recursive: true, force: true }));
     const { base } = await startServer(undefined, dir);
 
     const page = await fetch(`${base}/r/K7QX`);
-    expect(await page.text()).toContain('My Rummy');
+    expect(await page.text()).toContain('Spicy Rummy');
     const asset = await fetch(`${base}/assets/app-1.js`);
     expect(asset.headers.get('cache-control')).toContain('immutable');
     expect(await asset.text()).toBe('console.log(1)');

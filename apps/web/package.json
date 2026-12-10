@@ -1,5 +1,5 @@
 {
-  "name": "@my-rummy/web",
+  "name": "@spicy-rummy/web",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -12,9 +12,9 @@
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
-    "@my-rummy/bots": "*",
-    "@my-rummy/engine": "*",
-    "@my-rummy/protocol": "*",
+    "@spicy-rummy/bots": "*",
+    "@spicy-rummy/engine": "*",
+    "@spicy-rummy/protocol": "*",
     "marked": "^15.0.12",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
