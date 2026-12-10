@@ -1,12 +1,13 @@
 import { cardLabel, DEFAULT_HOUSE_RULES, newGame, parseCards, viewFor, type PlayerView } from '@my-rummy/engine';
 import { describe, expect, it } from 'vitest';
-import { declareStatus, labelGroup, moveCards, moveToGroup, orderGroup, reconcile, removeFromGroups } from './handLayout.ts';
+import { declareStatus, discardWarning, labelGroup, openCardHint, moveCards, moveToGroup, orderGroup, reconcile, removeFromGroups } from './handLayout.ts';
 
 /** A view where seat 0 holds `hand` and is in `phase` on their own turn. */
-function viewWith(hand: string, phase: 'draw' | 'discard' = 'discard'): PlayerView {
-  const g = newGame({ players: 2, deals: 2, rules: DEFAULT_HOUSE_RULES }, 'layout');
+function viewWith(hand: string, phase: 'draw' | 'discard' = 'discard', open?: string, hints = true): PlayerView {
+  const g = newGame({ players: 2, deals: 3, rules: { ...DEFAULT_HOUSE_RULES, hints } }, 'layout'); // deal 1 of 3: no wild joker
   const cards = parseCards(hand, 500);
-  return viewFor({ ...g, deal: { ...g.deal, hands: [cards, g.deal.hands[1]!], turn: 0, phase } }, 0);
+  const openPile = open ? parseCards(open, 900) : g.deal.openPile;
+  return viewFor({ ...g, setup: { ...g.setup, rules: { ...g.setup.rules, hints } }, deal: { ...g.deal, hands: [cards, g.deal.hands[1]!], turn: 0, phase, openPile, rules: { ...g.deal.rules, hints } } }, 0);
 }
 
 describe('reconcile', () => {
@@ -94,4 +95,33 @@ describe('moveCards (drag and drop)', () => {
   it('moves back to the ungrouped row', () => expect(moveCards(groups, [4, 5], { kind: 'ungrouped' })).toEqual([[1, 2, 3]]));
   it('starts a new group', () => expect(moveCards(groups, [2, 6], { kind: 'new' })).toEqual([[1, 3], [4, 5], [2, 6]]));
   it('moves several selected cards together', () => expect(moveCards(groups, [1, 4], { kind: 'group', index: 1, position: 2 })).toEqual([[2, 3], [5, 1, 4]]));
+});
+
+describe('P3 turn hints', () => {
+  const HAND = '3H 4H 9C 9D KS 2C 6D JS QH 5S 8C 10D AH';
+
+  it('points out an open card that completes a meld', () => {
+    expect(openCardHint(viewWith(HAND, 'draw', '5H'))).toMatch(/completes a meld with 3♥ 4♥/);
+  });
+  it('points out an open card that goes with a loose card', () => {
+    expect(openCardHint(viewWith(HAND, 'draw', '7S'))).toMatch(/goes with your 5♠/);
+  });
+  it('says nothing about an unrelated card, or with hints off', () => {
+    expect(openCardHint(viewWith(HAND, 'draw', '7H'))).toBeNull(); // no 7s, and no hearts near 7
+    expect(openCardHint(viewWith(HAND, 'draw', '5H', false))).toBeNull();
+  });
+  it('warns before discarding a card in a meld or close to one', () => {
+    const view = viewWith('3H 4H 5H 9C 9D KS 2C 6D JS QH 5S 8C 10D AH');
+    const id = (label: string) => view.hand.find((c) => cardLabel(c) === label)!.id;
+    const layout = reconcile([], view.hand);
+    expect(discardWarning(view, layout, id('4♥'))).toMatch(/part of a meld.*Q♥ would be a safer discard/);
+    expect(discardWarning(view, layout, id('9♣'))).toMatch(/goes with your 9♦; Q♥ goes with nothing/);
+    expect(discardWarning(view, layout, id('6♦'))).toBeNull(); // no 6s, and no diamonds near 6
+  });
+
+  it('stays quiet when every card is connected, since there is no better discard', () => {
+    const view = viewWith('3H 4H 5H 9C 9D KS QS 2C 3C 7D 8D 10H JH AH');
+    const id = view.hand.find((c) => cardLabel(c) === '9♣')!.id;
+    expect(discardWarning(view, reconcile([], view.hand), id)).toBeNull();
+  });
 });

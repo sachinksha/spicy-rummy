@@ -2,7 +2,7 @@ import { bestArrangement, formedMelds, solveDeclaration } from '@my-rummy/bots';
 import type { CardId, GameAction } from '@my-rummy/engine';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { GameService } from '../game/GameService.ts';
-import { cardsOf, declareStatus, moveCards, moveToGroup, orderGroup, previewPoints, reconcile, removeFromGroups } from '../game/handLayout.ts';
+import { cardsOf, declareStatus, discardWarning, moveCards, openCardHint, moveToGroup, orderGroup, previewPoints, reconcile, removeFromGroups } from '../game/handLayout.ts';
 import { useGameLog, usePlayerView } from '../game/useGame.ts';
 import { CardFlights } from './CardFlights.tsx';
 import { DealResult } from './DealResult.tsx';
@@ -97,6 +97,15 @@ export function GameScreen({ service, onNewGame }: { service: GameService; onNew
     send({ type: 'showHand', player: view.seat, groups: layout.groups });
   };
 
+  // P3: confirm before throwing a card that is in a meld or close to one.
+  const discardSelected = () => {
+    if (onlySelected === null) return;
+    const warning = discardWarning(view, layout, onlySelected);
+    if (warning && !confirm(`${warning}. Discard it anyway?`)) return;
+    send({ type: 'discard', player: view.seat, card: onlySelected });
+  };
+  const openHint = openCardHint(view);
+
   const latest = log.at(-1)?.text ?? '';
   const myTurn = view.turn === view.seat && (view.phase === 'draw' || view.phase === 'discard');
 
@@ -115,7 +124,7 @@ export function GameScreen({ service, onNewGame }: { service: GameService; onNew
       </header>
 
       <main className="board">
-        <Table view={view} botLabels={service.botLabels} canDrawStock={canDraw('stock')} canDrawOpen={canDraw('open')} onDraw={(from) => send({ type: 'draw', player: view.seat, from })} />
+        <Table view={view} openHint={openHint} botLabels={service.botLabels} canDrawStock={canDraw('stock')} canDrawOpen={canDraw('open')} onDraw={(from) => send({ type: 'draw', player: view.seat, from })} />
 
         <p className="turn-banner" aria-live="polite">
           {mustShow
@@ -155,7 +164,7 @@ export function GameScreen({ service, onNewGame }: { service: GameService; onNew
           <button type="button" onClick={autoArrange}>
             Auto-arrange
           </button>
-          <button type="button" disabled={!canDiscard} onClick={() => onlySelected !== null && send({ type: 'discard', player: view.seat, card: onlySelected })}>
+          <button type="button" disabled={!canDiscard} onClick={discardSelected}>
             Discard selected
           </button>
           {has('undoDiscard') && (
@@ -211,7 +220,7 @@ export function GameScreen({ service, onNewGame }: { service: GameService; onNew
         )}
       </main>
 
-      <SidePanel view={view} log={log} startedAt={service.startedAt} />
+      <SidePanel view={view} log={log} startedAt={service.startedAt} recordText={() => JSON.stringify(service.toRecord(), null, 1)} />
 
       <CardFlights view={view} log={log} />
 

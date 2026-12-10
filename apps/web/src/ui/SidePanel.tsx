@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { isSpecialDeal, type PlayerView } from '@my-rummy/engine';
 import { seatName } from '../game/describe.ts';
 import type { LogEntry } from '../game/GameService.ts';
@@ -8,7 +9,27 @@ const clock = (ms: number) => {
 };
 
 /** Scores (R29) and the timed game log (P5). */
-export function SidePanel({ view, log, startedAt }: { view: PlayerView; log: readonly LogEntry[]; startedAt: number }) {
+type SidePanelProps = { view: PlayerView; log: readonly LogEntry[]; startedAt: number; /** Returns the record as text for "Copy game record". */ recordText?: () => string };
+
+export function SidePanel({ view, log, startedAt, recordText }: SidePanelProps) {
+  const [copied, setCopied] = useState<'copied' | 'downloaded' | null>(null);
+  const copyRecord = async () => {
+    if (!recordText) return;
+    const text = recordText();
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied('copied');
+    } catch {
+      // No clipboard access (insecure origin, denied permission): download the file instead.
+      const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+      const a = Object.assign(document.createElement('a'), { href: url, download: `my-rummy-${new Date(startedAt).toISOString().slice(0, 16).replace(':', '')}.json` });
+      a.click();
+      URL.revokeObjectURL(url);
+      setCopied('downloaded');
+    }
+    setTimeout(() => setCopied(null), 2500);
+  };
+
   const special = isSpecialDeal(view.setup, view.dealIndex);
   return (
     <aside className="side">
@@ -37,7 +58,14 @@ export function SidePanel({ view, log, startedAt }: { view: PlayerView; log: rea
         </table>
       </section>
       <section aria-label="Game log" className="log">
-        <h2>Game log</h2>
+        <div className="log-head">
+          <h2>Game log</h2>
+          {recordText && (
+            <button type="button" className="link" onClick={copyRecord}>
+              {copied === 'copied' ? 'Copied' : copied === 'downloaded' ? 'Downloaded' : 'Copy game record'}
+            </button>
+          )}
+        </div>
         <ol reversed>
           {[...log].reverse().map((entry) => (
             <li key={entry.seq}>

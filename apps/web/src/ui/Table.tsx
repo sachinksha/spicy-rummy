@@ -9,10 +9,12 @@ type TableProps = {
   onDraw: (from: 'stock' | 'open') => void;
   /** Bot level per seat, shown as a small tag. */
   botLabels?: readonly (string | null)[];
+  /** P3: why the top open card would help you, if it would. */
+  openHint?: string | null;
 };
 
 /** Opponents, stock, open pile, wild joker and finish slot. */
-export function Table({ view, canDrawStock, canDrawOpen, onDraw, botLabels = [] }: TableProps) {
+export function Table({ view, canDrawStock, canDrawOpen, onDraw, botLabels = [], openHint = null }: TableProps) {
   const { players } = view.setup;
   const opponents = Array.from({ length: players - 1 }, (_, i) => (view.seat + 1 + i) % players); // clockwise from me (R6)
   const top = view.openPile.at(-1);
@@ -43,7 +45,7 @@ export function Table({ view, canDrawStock, canDrawOpen, onDraw, botLabels = [] 
           <span className="pile-label">Stock ({view.stockCount})</span>
           <button type="button" className="card back" disabled={!canDrawStock} onClick={() => onDraw('stock')} aria-label="Draw from the stock" />
         </div>
-        <div className="pile" data-anchor="open">
+        <div className={`pile${openHint ? ' pile-hint' : ''}`} data-anchor="open" title={openHint ?? undefined}>
           <span className="pile-label">Open pile</span>
           {top ? (
             canDrawOpen ? (
@@ -54,6 +56,7 @@ export function Table({ view, canDrawStock, canDrawOpen, onDraw, botLabels = [] 
           ) : (
             <span className="card empty" aria-label="Open pile is empty" />
           )}
+          {openHint && <small className="hint-text">{openHint}</small>}
         </div>
         <div className="pile">
           <span className="pile-label">Wild joker</span>

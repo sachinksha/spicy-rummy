@@ -249,3 +249,17 @@ button.card:hover:not(:disabled) { background: var(--card); transform: translate
 .flying { position: fixed !important; margin: 0; transform-origin: top left; box-shadow: 0 8px 18px rgb(0 0 0 / 0.45); }
 .flying .card { width: 100%; height: 100%; }
 .flying .card-badge { display: none; }
+
+/* Milestone 6: resume and records */
+.resume { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 12px 14px; border-radius: var(--radius); background: var(--panel); box-shadow: inset 4px 0 0 var(--accent); }
+.resume div { display: grid; gap: 2px; }
+.resume small { color: var(--felt-quiet); }
+.load-record { display: grid; gap: 8px; }
+.load-record summary { cursor: pointer; color: var(--felt-quiet); }
+.load-record label { display: grid; gap: 6px; font-size: 0.85rem; }
+.load-record textarea { width: 100%; font-family: ui-monospace, monospace; font-size: 0.75rem; border-radius: 6px; padding: 6px; }
+.log-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+
+/* P3 turn hints */
+.pile-hint .card { box-shadow: 0 0 0 3px #8be28b, 0 0 14px 2px rgb(139 226 139 / 0.6); }
+.hint-text { max-width: 9rem; color: #b9f0b9; font-size: 0.7rem; line-height: 1.2; }

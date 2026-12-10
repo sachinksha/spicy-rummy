@@ -2,7 +2,7 @@
 // React reads it through useSyncExternalStore; later the same interface can wrap a
 // WebSocket connection to a server (architecture doc: "Online play later").
 
-import { mediumBot, type Bot } from '@my-rummy/bots';
+import { BOTS, mediumBot, type Bot, type BotLevel } from '@my-rummy/bots';
 import {
   applyGameAction,
   newGame,
@@ -16,6 +16,7 @@ import {
   type Seat,
 } from '@my-rummy/engine';
 import { describeAction } from './describe.ts';
+import { RECORD_VERSION, type GameRecord } from './record.ts';
 
 export type LogEntry = {
   readonly seq: number;
@@ -28,8 +29,11 @@ export type LogEntry = {
 export type GameServiceOptions = {
   readonly setup: GameSetup;
   readonly seed: string;
-  /** Start from an existing game state instead of a new game (tests, and replays later). */
+  /** Start from an existing game state instead of a new game (tests). */
   readonly game?: GameState;
+  /** Resume: actions to replay after the game is created from setup and seed. */
+  readonly replay?: GameRecord['actions'];
+  readonly startedAt?: number;
   readonly humanSeat?: Seat;
   /** One bot for every other seat, or a bot per seat (the human's entry is ignored). */
   readonly bot?: Bot | readonly Bot[];
@@ -44,6 +48,7 @@ export type GameServiceOptions = {
 
 export class GameService {
   readonly humanSeat: Seat;
+  readonly seed: string;
   readonly startedAt: number;
   /** Each seat's bot label (Easy, Medium, Hard); null for the human. */
   readonly botLabels: readonly (string | null)[];
@@ -54,9 +59,9 @@ export class GameService {
   #listeners = new Set<() => void>();
   #timer: unknown = null;
   #disposed = false;
-  readonly #opts: Required<Omit<GameServiceOptions, 'setup' | 'seed' | 'game'>>;
+  readonly #opts: Required<Omit<GameServiceOptions, 'setup' | 'seed' | 'game' | 'replay' | 'startedAt'>>;
 
-  constructor({ setup, seed, game, ...options }: GameServiceOptions) {
+  constructor({ setup, seed, game, replay, startedAt, ...options }: GameServiceOptions) {
     this.#opts = {
       humanSeat: 0,
       bot: mediumBot,
@@ -68,10 +73,52 @@ export class GameService {
       ...options,
     };
     this.humanSeat = this.#opts.humanSeat;
+    this.seed = seed;
     this.#game = game ?? newGame(setup, seed);
+    this.startedAt = startedAt ?? this.#opts.now();
     this.botLabels = Array.from({ length: this.#game.setup.players }, (_, s) => (s === this.humanSeat ? null : this.#botFor(s).label));
-    this.startedAt = this.#opts.now();
+
+    // Resume: replay a saved log through the engine. Every move is checked again.
+    for (const [i, { at, action }] of (replay ?? []).entries()) {
+      const before = this.#game;
+      const result = applyGameAction(before, action);
+      if (!result.ok) throw new Error(`Move ${i + 1} in the record is not legal: ${result.error.message} (${result.error.rule})`);
+      this.#game = result.value;
+      this.#log.push({ seq: i + 1, at, action, text: describeAction(before, action, result.value) });
+    }
     this.#scheduleBots();
+  }
+
+  /** Rebuilds a game from a record (resume, or a pasted record). Throws if a move doesn't replay. */
+  static fromRecord(record: GameRecord, options: Omit<GameServiceOptions, 'setup' | 'seed' | 'replay' | 'startedAt' | 'humanSeat' | 'bot'> = {}): GameService {
+    return new GameService({
+      ...options,
+      setup: record.setup,
+      seed: record.seed,
+      humanSeat: record.humanSeat,
+      startedAt: record.startedAt,
+      bot: record.bots.map((level) => BOTS[level ?? 'medium']),
+      replay: record.actions,
+    });
+  }
+
+  /** Everything needed to rebuild this game exactly (save/resume, "Copy game record"). */
+  toRecord(): GameRecord {
+    return {
+      app: 'my-rummy',
+      version: RECORD_VERSION,
+      setup: this.#game.setup,
+      seed: this.seed,
+      humanSeat: this.humanSeat,
+      bots: Array.from({ length: this.#game.setup.players }, (_, s) => (s === this.humanSeat ? null : (this.#botFor(s).id as BotLevel))),
+      startedAt: this.startedAt,
+      actions: this.#log.map(({ at, action }) => ({ at, action })),
+    };
+  }
+
+  /** Current game status, for deciding whether a saved game can be resumed. */
+  get status(): GameState['status'] {
+    return this.#game.status;
   }
 
   subscribe = (listener: () => void): (() => void) => {

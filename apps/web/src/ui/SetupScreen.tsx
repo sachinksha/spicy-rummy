@@ -1,6 +1,8 @@
 import type { BotLevel } from '@my-rummy/bots';
 import { DEFAULT_HOUSE_RULES, type DealCount, type GameSetup, type HouseRules } from '@my-rummy/engine';
 import { useState } from 'react';
+import { GameService } from '../game/GameService.ts';
+import { parseRecord, type GameRecord } from '../game/record.ts';
 
 const RULE_OPTIONS: { key: keyof HouseRules; label: string; hint: string }[] = [
   { key: 'hints', label: 'Hints', hint: 'P3: suggests the lowest-points grouping after a declaration' },
@@ -18,7 +20,48 @@ const BOT_OPTIONS: { value: BotChoice; label: string }[] = [
   { value: 'mixed', label: 'Mixed' },
 ];
 
-export function SetupScreen({ onStart }: { onStart: (setup: GameSetup, bots: BotChoice) => void }) {
+type SetupProps = {
+  onStart: (setup: GameSetup, bots: BotChoice) => void;
+  /** The game saved in this browser, if any. */
+  saved?: GameRecord | null;
+  /** Resume a saved game or a pasted record. Throws if the record doesn't replay. */
+  onResume?: (record: GameRecord) => void;
+};
+
+/** "Deal 2 of 3 · 4 players · last move 5 min ago", or null if the game is over or won't replay. */
+function describeSaved(record: GameRecord): string | null {
+  try {
+    const replayed = GameService.fromRecord(record, { schedule: () => null, cancel: () => {} });
+    const view = replayed.getView(record.humanSeat);
+    replayed.dispose();
+    if (view.status === 'finished') return null;
+    const last = record.actions.at(-1)?.at ?? record.startedAt;
+    const minutes = Math.max(0, Math.round((Date.now() - last) / 60000));
+    const ago = minutes < 1 ? 'just now' : minutes < 60 ? `${minutes} min ago` : `${Math.round(minutes / 60)} h ago`;
+    return `Deal ${view.dealIndex + 1} of ${record.setup.deals} · ${record.setup.players} players · last move ${ago}`;
+  } catch {
+    return null;
+  }
+}
+
+export function SetupScreen({ onStart, saved: savedRecord = null, onResume }: SetupProps) {
+  const [savedSummary] = useState(() => (savedRecord ? describeSaved(savedRecord) : null));
+  const saved = savedSummary ? savedRecord : null;
+  const [recordText, setRecordText] = useState('');
+  const [recordError, setRecordError] = useState<string | null>(null);
+  const resume = (record: GameRecord) => {
+    try {
+      onResume?.(record);
+    } catch (e) {
+      setRecordError(e instanceof Error ? e.message : String(e));
+    }
+  };
+  const loadPasted = () => {
+    const parsed = parseRecord(recordText);
+    if (!parsed.ok) return setRecordError(parsed.message);
+    resume(parsed.record);
+  };
+
   const [players, setPlayers] = useState(3);
   const [deals, setDeals] = useState<DealCount>(3);
   const [rules, setRules] = useState<HouseRules>(DEFAULT_HOUSE_RULES);
@@ -33,6 +76,17 @@ export function SetupScreen({ onStart }: { onStart: (setup: GameSetup, bots: Bot
       }}
     >
       <h1>My Rummy</h1>
+      {saved && onResume && (
+        <div className="resume">
+          <div>
+            <strong>Saved game</strong>
+            <small>{savedSummary}</small>
+          </div>
+          <button type="button" className="primary" onClick={() => resume(saved)}>
+            Resume
+          </button>
+        </div>
+      )}
       <fieldset>
         <legend>Players (you plus bots, R3)</legend>
         <div className="choices">
@@ -78,8 +132,25 @@ export function SetupScreen({ onStart }: { onStart: (setup: GameSetup, bots: Bot
         ))}
       </fieldset>
       <button type="submit" className="primary">
-        Start game
+        {saved ? 'Start a new game' : 'Start game'}
       </button>
+      {onResume && (
+        <details className="load-record">
+          <summary>Load a game record</summary>
+          <label>
+            Paste a record copied with "Copy game record"
+            <textarea value={recordText} onChange={(e) => setRecordText(e.target.value)} rows={4} spellCheck={false} />
+          </label>
+          <button type="button" disabled={recordText.trim() === ''} onClick={loadPasted}>
+            Load and continue
+          </button>
+        </details>
+      )}
+      {recordError && (
+        <p className="error" role="alert">
+          {recordError}
+        </p>
+      )}
     </form>
   );
 }

@@ -2,7 +2,8 @@
 // rearranging cards isn't a move, so it never enters the log. Groups are sent only
 // with declare or showHand, where the engine checks them again.
 
-import { actsAsJoker, checkDeclaration, classifyGroup, countLoserHand, type Card, type CardId, type GroupKind, type MeldContext, type NormalCard, type PlayerView } from '@my-rummy/engine';
+import { formedMelds } from '@my-rummy/bots';
+import { actsAsJoker, cardLabel, cardPoints, checkDeclaration, classifyGroup, countLoserHand, type Card, type CardId, type GroupKind, type MeldContext, type NormalCard, type PlayerView } from '@my-rummy/engine';
 
 export type Layout = { readonly groups: readonly (readonly CardId[])[]; readonly ungrouped: readonly CardId[] };
 
@@ -151,4 +152,61 @@ export function declareStatus(view: PlayerView, layout: Layout): DeclareStatus {
 /** Preview of what a loser's hand would cost with the current groups (R26), before the cap. */
 export function previewPoints(view: PlayerView, layout: Layout): number {
   return countLoserHand(view.hand, layout.groups, view.meldContext);
+}
+
+// P3 hints during your turn. "Near" means two cards that a third could turn into a meld:
+// same rank, or same suit within two ranks. Only used when the Hints house rule is on.
+
+const isNear = (a: Card, b: Card) =>
+  a.kind === 'normal' && b.kind === 'normal' && a.id !== b.id && (a.rank === b.rank || (a.suit === b.suit && Math.abs(a.rank - b.rank) <= 2));
+
+/** Why the top open-pile card would help, or null. Uses only what this player can see. */
+export function openCardHint(view: PlayerView): string | null {
+  const top = view.openPile.at(-1);
+  if (!view.setup.rules.hints || !top || view.turn !== view.seat || view.phase !== 'draw') return null;
+  if (!view.legal.some((a) => a.type === 'draw' && a.from === 'open')) return null;
+  const ctx = view.meldContext;
+  if (actsAsJoker(top, ctx)) return 'It is a joker for you.';
+  const before = formedMelds(view.hand, ctx);
+  const withTop = formedMelds([...view.hand, top], ctx);
+  const meld = withTop.groups.find((g) => g.includes(top));
+  // It helps if it lands in a meld and more of the hand ends up melded than before.
+  if (meld && withTop.groups.flat().length > before.groups.flat().length + 1) {
+    return `It completes a meld with ${meld.filter((c) => c !== top).map(cardLabel).join(' ')}.`;
+  }
+  const partner = before.leftover.find((c) => isNear(c, top));
+  return partner ? `It goes with your ${cardLabel(partner)}.` : null;
+}
+
+/**
+ * Why discarding this card may be a mistake, or null (P3 asks before such a discard). It only
+ * speaks up when a better discard exists: a card in no meld, or one that goes with nothing.
+ */
+export function discardWarning(view: PlayerView, layout: Layout, cardId: CardId): string | null {
+  if (!view.setup.rules.hints) return null;
+  const card = view.hand.find((c) => c.id === cardId);
+  if (!card) return null;
+  const ctx = view.meldContext;
+  const formed = formedMelds(view.hand, ctx);
+  const mine = (c: Card) => layout.groups.find((g) => g.includes(c.id));
+  const inMeld = (c: Card) => actsAsJoker(c, ctx) || formed.groups.some((g) => g.includes(c)) || (mine(c) !== undefined && labelGroup(mine(c)!, view) !== 'invalid');
+  const connected = (c: Card) => inMeld(c) || formed.leftover.some((o) => isNear(o, c));
+  const legal = view.hand.filter((c) => c.id !== view.takenFromOpen);
+
+  // Suggest the highest-points card that fails the test: throwing it lowers your risk most.
+  const instead = (test: (c: Card) => boolean) =>
+    legal.filter((c) => c.id !== cardId && !test(c)).sort((x, y) => cardPoints(y, ctx) - cardPoints(x, ctx))[0];
+  if (inMeld(card)) {
+    const better = instead(connected) ?? instead(inMeld);
+    if (!better) return null;
+    const why = actsAsJoker(card, ctx)
+      ? 'is a joker for you'
+      : mine(card) && labelGroup(mine(card)!, view) !== 'invalid'
+        ? `is part of your ${GROUP_LABEL[labelGroup(mine(card)!, view)].toLowerCase()}`
+        : 'is part of a meld in your hand';
+    return `${cardLabel(card)} ${why}; ${cardLabel(better)} would be a safer discard`;
+  }
+  const partner = formed.leftover.find((c) => isNear(c, card));
+  const better = instead(connected);
+  return partner && better ? `${cardLabel(card)} goes with your ${cardLabel(partner)}; ${cardLabel(better)} goes with nothing` : null;
 }

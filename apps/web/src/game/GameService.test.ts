@@ -1,6 +1,7 @@
 import { DEFAULT_HOUSE_RULES, type GameSetup } from '@my-rummy/engine';
 import { describe, expect, it } from 'vitest';
 import { GameService } from './GameService.ts';
+import { parseRecord, type GameRecord } from './record.ts';
 
 /** A manual scheduler, so tests control when bots move. */
 function fakeTimers() {
@@ -120,5 +121,54 @@ describe('GameService bot levels', () => {
     const timers = fakeTimers();
     const service = new GameService({ setup: SETUP, seed: 'levels', bot: [easyBot, easyBot, hardBot], ...timers });
     expect(service.botLabels).toEqual([null, 'Easy', 'Hard']);
+  });
+});
+
+describe('game records (save/resume)', () => {
+  /** Plays the human by always drawing from the stock and discarding the first card, until `steps` run out. */
+  function playSome(service: GameService, timers: ReturnType<typeof fakeTimers>, steps: number) {
+    for (let i = 0; i < steps && service.getView(0).status === 'playing'; i++) {
+      const view = service.getView(0);
+      if (view.phase === 'showing' && view.seats[0]!.shownGroups === null && view.declaration?.seat !== 0) service.dispatch({ type: 'showHand', player: 0, groups: [] });
+      else if (view.turn === 0 && view.phase === 'draw') service.dispatch({ type: 'draw', player: 0, from: 'stock' });
+      else if (view.turn === 0 && view.phase === 'discard') service.dispatch({ type: 'discard', player: 0, card: view.hand[0]!.id });
+      else if (timers.runNext() === null) break;
+    }
+  }
+
+  it('replays to exactly the same game, log and timestamps, through JSON', () => {
+    const timers = fakeTimers();
+    const original = new GameService({ setup: SETUP, seed: 'record', ...timers });
+    playSome(original, timers, 60);
+    const record = parseRecord(JSON.stringify(original.toRecord()));
+    expect(record.ok).toBe(true);
+    const resumed = GameService.fromRecord((record as { record: GameRecord }).record, { schedule: () => null, cancel: () => {} });
+    expect(resumed.getView(0)).toEqual(original.getView(0));
+    expect(resumed.getView(1)).toEqual(original.getView(1));
+    expect(resumed.getLog()).toEqual(original.getLog());
+    expect(resumed.startedAt).toBe(original.startedAt);
+  });
+
+  it('keeps each seat on the same bot level', async () => {
+    const { easyBot, hardBot } = await import('@my-rummy/bots');
+    const timers = fakeTimers();
+    const original = new GameService({ setup: SETUP, seed: 'levels', bot: [easyBot, hardBot, easyBot], ...timers });
+    expect(original.toRecord().bots).toEqual([null, 'hard', 'easy']);
+    expect(GameService.fromRecord(original.toRecord(), timers).botLabels).toEqual([null, 'Hard', 'Easy']);
+  });
+
+  it('refuses a record whose moves have been tampered with', () => {
+    const timers = fakeTimers();
+    const original = humanFirst(timers);
+    original.dispatch({ type: 'draw', player: 0, from: 'stock' });
+    const record = original.toRecord();
+    const forged = { ...record, actions: [...record.actions, { at: 0, action: { type: 'discard' as const, player: 1, card: 0 } }] };
+    expect(() => GameService.fromRecord(forged, timers)).toThrow(/Move 2 in the record is not legal/);
+  });
+
+  it('explains records it cannot read', () => {
+    expect(parseRecord('nope')).toMatchObject({ ok: false, message: 'That is not valid JSON.' });
+    expect(parseRecord('{"app":"other"}')).toMatchObject({ ok: false });
+    expect(parseRecord(JSON.stringify({ app: 'my-rummy', version: 99 }))).toMatchObject({ ok: false, message: expect.stringContaining('version 99') });
   });
 });
