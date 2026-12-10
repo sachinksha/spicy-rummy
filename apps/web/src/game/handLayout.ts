@@ -273,3 +273,28 @@ function describeOuts({ outs, helpers }: CardOuts): string {
   const shown = names.length > 4 ? [...names.slice(0, 4), '…'] : names;
   return `${outs} unseen card${outs === 1 ? '' : 's'} would put it in a meld (${shown.join(', ')})`;
 }
+
+export type ShownGroup = { readonly label: string; readonly cards: readonly Card[] };
+
+/**
+ * How to lay out a hand from a deal that was called off (R16 redeal, R20 void), so players see
+ * what they had: the doubles behind a redeal grouped together, then any melds the rest of the
+ * hand already formed (the ones you might regret losing), then the leftover cards.
+ */
+export function calledOffLayout(hand: readonly Card[], ctx: MeldContext, showDoubles: boolean): { groups: ShownGroup[]; rest: Card[] } {
+  const groups: ShownGroup[] = [];
+  let remaining = [...hand];
+  if (showDoubles) {
+    const byFace = new Map<string, Card[]>();
+    for (const c of remaining) if (c.kind === 'normal') byFace.set(`${c.rank}${c.suit}`, [...(byFace.get(`${c.rank}${c.suit}`) ?? []), c]);
+    const doubles = [...byFace.values()].filter((cards) => cards.length === 2); // a London (three) isn't a double (R16)
+    const order = sortCards(doubles.map((pair) => pair[0]!));
+    doubles.sort((a, b) => order.indexOf(a[0]!) - order.indexOf(b[0]!));
+    for (const pair of doubles) groups.push({ label: 'Double', cards: pair });
+    const used = new Set(doubles.flat().map((c) => c.id));
+    remaining = remaining.filter((c) => !used.has(c.id));
+  }
+  const formed = formedMelds(remaining, ctx);
+  formed.groups.forEach((g, i) => groups.push({ label: `${GROUP_LABEL[formed.kinds[i]!]}, lost to the redeal`, cards: orderGroup(g, ctx) }));
+  return { groups, rest: sortCards(formed.leftover) };
+}

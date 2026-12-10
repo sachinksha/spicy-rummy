@@ -1,6 +1,6 @@
 import { cardLabel, DEFAULT_HOUSE_RULES, newGame, parseCards, viewFor, type PlayerView } from '@my-rummy/engine';
 import { describe, expect, it } from 'vitest';
-import { declareStatus, discardAdvice, labelGroup, openCardHint, sortGroups, moveCards, moveToGroup, orderGroup, reconcile, removeFromGroups } from './handLayout.ts';
+import { calledOffLayout, declareStatus, discardAdvice, labelGroup, openCardHint, sortGroups, moveCards, moveToGroup, orderGroup, reconcile, removeFromGroups } from './handLayout.ts';
 
 /** A view where seat 0 holds `hand` and is in `phase` on their own turn. */
 function viewWith(hand: string, phase: 'draw' | 'discard' = 'discard', open?: string, hints = true): PlayerView {
@@ -160,5 +160,28 @@ describe('sortGroups (default group order)', () => {
     const ctx = { wildRank: null, knowsWild: false };
     const sorted = sortGroups([set, lowPure, junk, impure, london, highPure], hand, ctx);
     expect(sorted).toEqual([london, highPure, lowPure, impure, set, junk]);
+  });
+});
+
+describe('calledOffLayout (R16 redeal, R20 void)', () => {
+  const ctx = { wildRank: null, knowsWild: false };
+  it('groups the doubles behind a redeal, then the melds the rest already made', () => {
+    const hand = parseCards('5H 5H 8C 8C KD KD 2S 3S 4S 9D JH QC 7D', 1);
+    const { groups, rest } = calledOffLayout(hand, ctx, true);
+    expect(groups.map((g) => [g.label, g.cards.map(cardLabel).join(' ')])).toEqual([
+      ['Double', '5♥ 5♥'],
+      ['Double', '8♣ 8♣'],
+      ['Double', 'K♦ K♦'],
+      ['Pure sequence, lost to the redeal', '2♠ 3♠ 4♠'],
+    ]);
+    expect(rest.map(cardLabel).sort()).toEqual(['7♦', '9♦', 'J♥', 'Q♣'].sort());
+  });
+
+  it('shows the melds in other hands too, without doubles, and never counts a London as a double', () => {
+    const hand = parseCards('6H 6H 6H 7C 8C 9C 2D 5S QS KD AH 3C 10D', 1);
+    const { groups } = calledOffLayout(hand, ctx, true);
+    expect(groups.some((g) => g.label === 'Double')).toBe(false);
+    expect(groups.map((g) => g.label)).toEqual(expect.arrayContaining(['Pure sequence, lost to the redeal']));
+    expect(calledOffLayout(parseCards('5H 5H 8C 8C KD KD 2S 3S 4S 9D JH QC 7D', 1), ctx, false).groups.every((g) => g.label !== 'Double')).toBe(true);
   });
 });

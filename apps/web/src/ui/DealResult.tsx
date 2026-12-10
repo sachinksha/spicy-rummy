@@ -1,7 +1,7 @@
 import type { DealRecord, Multiplier, PlayerView } from '@my-rummy/engine';
 import { useSeatName } from '../game/names.ts';
 import type { SeatNamer } from '@my-rummy/protocol';
-import { cardsOf, GROUP_LABEL, orderGroup, sortCards } from '../game/handLayout.ts';
+import { calledOffLayout, cardsOf, GROUP_LABEL, orderGroup, sortCards } from '../game/handLayout.ts';
 import { classifyGroup } from '@my-rummy/engine';
 import { Card, cardName } from './Card.tsx';
 
@@ -58,18 +58,41 @@ export function DealResult({ view, onNext, onNewGame }: { view: PlayerView; onNe
             {record.score.seats.map((s) => {
               const seat = view.seats[s.seat]!;
               const hand = s.seat === view.seat ? view.hand : (seat.revealedHand ?? []);
+              const ctx = { wildRank: wildRank, knowsWild: seat.sawWildJoker };
               const groups = seat.shownGroups ?? (view.declaration?.seat === s.seat ? view.declaration.groups : []);
               const grouped = new Set(groups.flat());
+              // A called-off deal has no shown groups: lay out what the hand had instead (doubles, melds lost).
+              const calledOff = record.outcome.kind === 'void' && hand.length > 0
+                ? calledOffLayout(hand, ctx, record.outcome.rule === 'R16' && record.outcome.seat === s.seat)
+                : null;
               return (
                 <tr key={s.seat}>
                   <th scope="row">{seatName(s.seat)}</th>
                   <td>
                     {s.role === 'dropped' && s.seat !== view.seat ? (
                       <span className="result-dropped">Dropped; hand not shown</span>
+                    ) : calledOff ? (
+                      <div className="result-hand">
+                        {calledOff.groups.map((g) => (
+                          <span key={g.cards.map((c) => c.id).join('-')} className={`result-group${g.label === 'Double' ? ' result-double' : ''}`}>
+                            <small>{g.label}</small>
+                            {g.cards.map((c) => (
+                              <Card key={c.id} card={c} small />
+                            ))}
+                          </span>
+                        ))}
+                        {calledOff.rest.length > 0 && (
+                          <span className="result-group">
+                            <small>{calledOff.groups.length > 0 ? 'Rest' : 'Hand'}</small>
+                            {calledOff.rest.map((c) => (
+                              <Card key={c.id} card={c} small />
+                            ))}
+                          </span>
+                        )}
+                      </div>
                     ) : (
                     <div className="result-hand">
                       {groups.map((g) => {
-                        const ctx = { wildRank: wildRank, knowsWild: seat.sawWildJoker };
                         const cards = orderGroup(cardsOf(g, hand), ctx);
                         return (
                           <span key={g.join('-')} className="result-group">
