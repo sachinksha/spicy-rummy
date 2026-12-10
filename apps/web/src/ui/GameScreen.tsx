@@ -1,8 +1,8 @@
 import { bestArrangement, solveDeclaration } from '@my-rummy/bots';
 import type { CardId, GameAction } from '@my-rummy/engine';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { GameService } from '../game/GameService.ts';
-import { declareStatus, moveToGroup, previewPoints, reconcile } from '../game/handLayout.ts';
+import { cardsOf, declareStatus, moveToGroup, orderGroup, previewPoints, reconcile, removeFromGroups } from '../game/handLayout.ts';
 import { useGameLog, usePlayerView } from '../game/useGame.ts';
 import { DealResult } from './DealResult.tsx';
 import { Hand } from './Hand.tsx';
@@ -15,6 +15,19 @@ export function GameScreen({ service, onNewGame }: { service: GameService; onNew
   const [groups, setGroups] = useState<CardId[][]>([]);
   const [selected, setSelected] = useState<ReadonlySet<CardId>>(new Set());
   const [error, setError] = useState<string | null>(null);
+
+  // Point 5: remember which card just arrived so the hand can highlight it until it leaves or the next draw.
+  const [drawn, setDrawn] = useState<CardId | null>(null);
+  const previousHand = useRef<ReadonlySet<CardId> | null>(null);
+  useEffect(() => {
+    const ids = new Set(view.hand.map((c) => c.id));
+    const before = previousHand.current;
+    previousHand.current = ids;
+    if (before === null) return;
+    const added = [...ids].filter((id) => !before.has(id));
+    if (added.length === 1) setDrawn(added[0]!);
+    else if (ids.size < before.size) setDrawn(null);
+  }, [view.hand]);
 
   // UI state follows the hand: cards that left are dropped, new cards land ungrouped.
   const layout = useMemo(() => reconcile(groups, view.hand), [groups, view.hand]);
@@ -45,13 +58,23 @@ export function GameScreen({ service, onNewGame }: { service: GameService; onNew
     setSelected(next);
   };
 
+  // Point 1: a group's cards are laid out in order (runs low to high, jokers in gaps) whenever cards join it.
+  const ordered = (ids: CardId[]) => orderGroup(cardsOf(ids, view.hand), view.meldContext).map((c) => c.id);
+
   const groupSelected = (target: number) => {
-    setGroups(moveToGroup(layout.groups, [...liveSelection], target));
+    setGroups(moveToGroup(layout.groups, [...liveSelection], target, ordered));
+    setSelected(new Set());
+  };
+
+  // Point 2: take just the selected cards out of their groups.
+  const selectedInGroups = [...liveSelection].some((id) => layout.groups.some((g) => g.includes(id)));
+  const removeSelected = () => {
+    setGroups(removeFromGroups(layout.groups, [...liveSelection]));
     setSelected(new Set());
   };
 
   const applyGroups = (next: readonly (readonly CardId[])[]) => {
-    setGroups(next.map((g) => [...g]));
+    setGroups(next.map((g) => ordered([...g])));
     setSelected(new Set());
   };
 
@@ -103,6 +126,7 @@ export function GameScreen({ service, onNewGame }: { service: GameService; onNew
           view={view}
           layout={layout}
           selected={liveSelection}
+          drawn={drawn}
           onToggle={toggle}
           onAddToGroup={groupSelected}
           onUngroup={(index) => setGroups(layout.groups.filter((_, i) => i !== index).map((g) => [...g]))}
@@ -112,6 +136,11 @@ export function GameScreen({ service, onNewGame }: { service: GameService; onNew
           <button type="button" disabled={liveSelection.size === 0} onClick={() => groupSelected(layout.groups.length)}>
             Group selected
           </button>
+          {selectedInGroups && (
+            <button type="button" onClick={removeSelected}>
+              Remove from group
+            </button>
+          )}
           <button type="button" onClick={autoArrange}>
             Auto-arrange
           </button>

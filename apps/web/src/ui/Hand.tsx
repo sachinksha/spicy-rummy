@@ -6,13 +6,15 @@ type HandProps = {
   view: PlayerView;
   layout: Layout;
   selected: ReadonlySet<CardId>;
+  /** The card just drawn, highlighted (point 5). */
+  drawn?: CardId | null;
   onToggle: (id: CardId) => void;
   onAddToGroup: (index: number) => void;
   onUngroup: (index: number) => void;
 };
 
 /** P1: the player's groups, each labelled live, plus the ungrouped cards. */
-export function Hand({ view, layout, selected, onToggle, onAddToGroup, onUngroup }: HandProps) {
+export function Hand({ view, layout, selected, drawn = null, onToggle, onAddToGroup, onUngroup }: HandProps) {
   const hasSelection = selected.size > 0;
 
   return (
@@ -34,7 +36,7 @@ export function Hand({ view, layout, selected, onToggle, onAddToGroup, onUngroup
             </div>
             <div className="cards">
               {cardsOf(ids, view.hand).map((card) => (
-                <Card key={card.id} card={card} ctx={view.meldContext} selected={selected.has(card.id)} onClick={() => onToggle(card.id)} />
+                <Card key={card.id} card={card} ctx={view.meldContext} selected={selected.has(card.id)} fresh={card.id === drawn} onClick={() => onToggle(card.id)} />
               ))}
             </div>
           </div>
@@ -46,7 +48,7 @@ export function Hand({ view, layout, selected, onToggle, onAddToGroup, onUngroup
         </div>
         <div className="cards">
           {cardsOf(layout.ungrouped, view.hand).map((card) => (
-            <Card key={card.id} card={card} ctx={view.meldContext} selected={selected.has(card.id)} onClick={() => onToggle(card.id)} />
+            <Card key={card.id} card={card} ctx={view.meldContext} selected={selected.has(card.id)} fresh={card.id === drawn} onClick={() => onToggle(card.id)} />
           ))}
         </div>
       </div>

@@ -1,6 +1,6 @@
-import { DEFAULT_HOUSE_RULES, newGame, parseCards, viewFor, type PlayerView } from '@my-rummy/engine';
+import { cardLabel, DEFAULT_HOUSE_RULES, newGame, parseCards, viewFor, type PlayerView } from '@my-rummy/engine';
 import { describe, expect, it } from 'vitest';
-import { declareStatus, labelGroup, moveToGroup, reconcile } from './handLayout.ts';
+import { declareStatus, labelGroup, moveToGroup, orderGroup, reconcile, removeFromGroups } from './handLayout.ts';
 
 /** A view where seat 0 holds `hand` and is in `phase` on their own turn. */
 function viewWith(hand: string, phase: 'draw' | 'discard' = 'discard'): PlayerView {
@@ -64,5 +64,23 @@ describe('P2 declaration check', () => {
   it('needs exactly one ungrouped card', () => {
     const view = viewWith(HAND);
     expect(declareStatus(view, reconcile(groupsOf(view).slice(0, 3), view.hand)).ready).toBe(false);
+  });
+});
+
+describe('orderGroup (sorted groups)', () => {
+  const show = (hand: string, wildRank: number | null = null) =>
+    orderGroup(parseCards(hand), { wildRank: wildRank as never, knowsWild: wildRank !== null }).map((c) => (c.kind === 'joker' ? 'JK' : cardLabel(c)));
+
+  it('sorts a run low to high', () => expect(show('7H 5H 6H')).toEqual(['5♥', '6♥', '7♥']));
+  it('puts a joker in the gap', () => expect(show('8S JK 6S')).toEqual(['6♠', 'JK', '8♠']));
+  it('puts the ace after the king in Q-K-A', () => expect(show('AD KD QD')).toEqual(['Q♦', 'K♦', 'A♦']));
+  it('keeps a wild card as itself when it fits a pure run', () => expect(show('4C 6C 5C', 5)).toEqual(['4♣', '5♣', '6♣']));
+  it('uses a wild card as a joker in the gap otherwise', () => expect(show('9H 5C 7H', 5)).toEqual(['7♥', '5♣', '9♥']));
+  it('sorts a set by suit with jokers last', () => expect(show('JK 7D 7S 7H')).toEqual(['7♠', '7♥', '7♦', 'JK']));
+});
+
+describe('removeFromGroups', () => {
+  it('takes one card out and drops empty groups', () => {
+    expect(removeFromGroups([[1, 2, 3], [4]], [2, 4])).toEqual([[1, 3]]);
   });
 });

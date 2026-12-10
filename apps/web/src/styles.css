@@ -114,6 +114,8 @@ button.card:hover:not(:disabled) { background: var(--card); transform: translate
   border: 3px solid var(--card);
 }
 .card.empty { background: transparent; border: 2px dashed rgb(255 255 255 / 0.3); box-shadow: none; color: var(--felt-quiet); font-size: 0.75rem; font-weight: 400; }
+.card.fresh { box-shadow: 0 0 0 3px #7fd1ff, 0 0 14px 2px rgb(127 209 255 / 0.7); }
+.result-wild { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .card-badge {
   position: absolute;
   bottom: 3px;
@@ -194,3 +196,4 @@ button.card:hover:not(:disabled) { background: var(--card); transform: translate
 .result-group small { width: 100%; }
 .multiplier { display: block; }
 .winner { font-size: 1.2rem; font-weight: 700; color: var(--accent); }
+.card-badge.new { background: #7fd1ff; color: #0b2a3a; top: 3px; bottom: auto; }

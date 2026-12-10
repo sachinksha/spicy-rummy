@@ -1,5 +1,5 @@
 import { DEFAULT_HOUSE_RULES, newGame, parseCards } from '@my-rummy/engine';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GameService } from '../game/GameService.ts';
 import { GameScreen } from './GameScreen.tsx';
@@ -44,6 +44,29 @@ describe('GameScreen', () => {
     render(<GameScreen service={service()} onNewGame={() => {}} />);
     fireEvent.click(screen.getByLabelText('Draw from the stock'));
     expect((screen.getByText('Declare') as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+describe('table feedback: grouping and drawn card', () => {
+  it('highlights the card just drawn from the stock (point 5)', () => {
+    render(<GameScreen service={service()} onNewGame={() => {}} />);
+    expect(screen.queryByLabelText(/just drawn/)).toBeNull();
+    fireEvent.click(screen.getByLabelText('Draw from the stock'));
+    expect(screen.getAllByLabelText(/just drawn/)).toHaveLength(1);
+  });
+
+  it('removes a single selected card from its group (point 2)', () => {
+    render(<GameScreen service={service()} onNewGame={() => {}} />);
+    const hand = () => within(screen.getByRole('region', { name: 'Your hand' }));
+    const cards = () => hand().getAllByRole('button', { pressed: false }).filter((b) => b.classList.contains('card'));
+    fireEvent.click(cards()[0]!);
+    fireEvent.click(cards()[0]!);
+    fireEvent.click(screen.getByText('Group selected'));
+    expect(screen.getByText('Ungrouped (11)')).toBeTruthy();
+    expect(screen.queryByText('Remove from group')).toBeNull();
+    fireEvent.click(hand().getAllByRole('button').find((b) => b.classList.contains('card'))!); // first card is in the group
+    fireEvent.click(screen.getByText('Remove from group'));
+    expect(screen.getByText('Ungrouped (12)')).toBeTruthy();
   });
 });
 

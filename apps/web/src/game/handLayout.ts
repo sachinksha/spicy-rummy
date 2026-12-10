@@ -2,7 +2,7 @@
 // rearranging cards isn't a move, so it never enters the log. Groups are sent only
 // with declare or showHand, where the engine checks them again.
 
-import { checkDeclaration, classifyGroup, countLoserHand, type Card, type CardId, type GroupKind, type PlayerView } from '@my-rummy/engine';
+import { actsAsJoker, checkDeclaration, classifyGroup, countLoserHand, type Card, type CardId, type GroupKind, type MeldContext, type NormalCard, type PlayerView } from '@my-rummy/engine';
 
 export type Layout = { readonly groups: readonly (readonly CardId[])[]; readonly ungrouped: readonly CardId[] };
 
@@ -24,12 +24,54 @@ export function reconcile(groups: readonly (readonly CardId[])[], hand: readonly
   return { groups: kept, ungrouped: sortCards(hand.filter((c) => !grouped.has(c.id))).map((c) => c.id) };
 }
 
+/**
+ * Puts a group's cards in the order a player would lay them down (point 1 of the
+ * table feedback): runs low to high with jokers in the gaps, sets by suit. Order is
+ * only for display; the engine checks melds as unordered sets.
+ */
+export function orderGroup(cards: readonly Card[], ctx: MeldContext): Card[] {
+  const asRun = (naturals: readonly NormalCard[], jokers: readonly Card[]): Card[] | null => {
+    if (naturals.length === 0 || naturals.some((c) => c.suit !== naturals[0]!.suit)) return null;
+    // Ace is high (after K) when the run reaches Q or K and has no 2 or 3.
+    const aceHigh = naturals.some((c) => c.rank >= 12) && !naturals.some((c) => c.rank === 2 || c.rank === 3);
+    const rankOf = (c: NormalCard) => (c.rank === 1 && aceHigh ? 14 : c.rank);
+    const sorted = [...naturals].sort((a, b) => rankOf(a) - rankOf(b));
+    if (sorted.some((c, i) => i > 0 && rankOf(c) === rankOf(sorted[i - 1]!))) return null; // a repeated rank isn't a run
+    const spare = [...jokers];
+    const out: Card[] = [sorted[0]!];
+    for (let i = 1; i < sorted.length; i++) {
+      for (let gap = rankOf(sorted[i]!) - rankOf(sorted[i - 1]!) - 1; gap > 0 && spare.length > 0; gap--) out.push(spare.shift()!);
+      out.push(sorted[i]!);
+    }
+    // Leftover jokers extend the run upward, or downward once it reaches the ace.
+    return rankOf(sorted.at(-1)!) >= 14 ? [...spare, ...out] : [...out, ...spare];
+  };
+
+  const normals = cards.filter((c): c is NormalCard => c.kind === 'normal');
+  const printed = cards.filter((c) => c.kind === 'joker');
+  // First read wild cards as themselves (a pure run may use them); then as jokers.
+  const run =
+    asRun(normals, printed) ??
+    asRun(
+      normals.filter((c) => !actsAsJoker(c, ctx)),
+      [...cards.filter((c) => actsAsJoker(c, ctx) && c.kind === 'normal'), ...printed],
+    );
+  return run ?? sortCards(cards.filter((c) => !actsAsJoker(c, ctx))).concat(cards.filter((c) => actsAsJoker(c, ctx)));
+}
+
 /** Moves `ids` into a new group (index = groups.length) or an existing one. */
-export function moveToGroup(groups: readonly (readonly CardId[])[], ids: readonly CardId[], target: number): CardId[][] {
+export function moveToGroup(groups: readonly (readonly CardId[])[], ids: readonly CardId[], target: number, order?: (ids: CardId[]) => CardId[]): CardId[][] {
   const moving = new Set(ids);
   const stripped = groups.map((g) => g.filter((id) => !moving.has(id)));
   const next = target >= stripped.length ? [...stripped, [...ids]] : stripped.map((g, i) => (i === target ? [...g, ...ids] : g));
-  return next.filter((g) => g.length > 0);
+  const changed = target >= stripped.length ? next.length - 1 : target;
+  return next.map((g, i) => (i === changed && order ? order(g) : g)).filter((g) => g.length > 0);
+}
+
+/** Takes cards out of their groups; they go back to the ungrouped row. */
+export function removeFromGroups(groups: readonly (readonly CardId[])[], ids: readonly CardId[]): CardId[][] {
+  const out = new Set(ids);
+  return groups.map((g) => g.filter((id) => !out.has(id))).filter((g) => g.length > 0);
 }
 
 export const GROUP_LABEL: Record<GroupKind, string> = {

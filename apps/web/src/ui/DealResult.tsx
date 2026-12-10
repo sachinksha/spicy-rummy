@@ -2,7 +2,7 @@ import type { DealRecord, Multiplier, PlayerView } from '@my-rummy/engine';
 import { seatName } from '../game/describe.ts';
 import { cardsOf, GROUP_LABEL } from '../game/handLayout.ts';
 import { classifyGroup } from '@my-rummy/engine';
-import { Card } from './Card.tsx';
+import { Card, cardName } from './Card.tsx';
 
 const MULTIPLIER_TEXT: Record<Multiplier['reason'], string> = {
   'special-deal': '×2 first or last deal',
@@ -31,6 +31,16 @@ export function DealResult({ view, onNext, onNewGame }: { view: PlayerView; onNe
       <div className="result">
         <h2 id="result-title">{finished ? 'Game over' : `Deal ${record.dealIndex + 1} result`}</h2>
         <p>{outcomeText(record)}</p>
+        {/* Point 8: say what the wild joker was, since some players may never have looked (R8). */}
+        <p className="result-wild">
+          {view.wildJoker.state === 'visible' ? (
+            <>
+              Wild joker this deal: <Card card={view.wildJoker.card} small /> every {cardName(view.wildJoker.card).split(' of ')[0]} was wild.
+            </>
+          ) : view.wildJoker.state === 'none' ? (
+            'No wild joker this deal (R7).'
+          ) : null}
+        </p>
 
         <table className="result-table">
           <thead>

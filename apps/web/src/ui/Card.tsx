@@ -15,17 +15,20 @@ type CardProps = {
   selected?: boolean;
   onClick?: () => void;
   small?: boolean;
+  /** Just drawn: highlighted so it's easy to find. */
+  fresh?: boolean;
 };
 
-export function Card({ card, ctx, selected = false, onClick, small = false }: CardProps) {
+export function Card({ card, ctx, selected = false, onClick, small = false, fresh = false }: CardProps) {
   const red = card.kind === 'normal' && (card.suit === 'H' || card.suit === 'D');
   const wild = ctx !== undefined && card.kind === 'normal' && actsAsJoker(card, ctx);
-  const className = ['card', red && 'red', card.kind === 'joker' && 'joker', selected && 'selected', small && 'small'].filter(Boolean).join(' ');
-  const label = `${cardName(card)}${wild ? ', wild joker' : ''}`;
+  const className = ['card', red && 'red', card.kind === 'joker' && 'joker', selected && 'selected', small && 'small', fresh && 'fresh'].filter(Boolean).join(' ');
+  const label = `${cardName(card)}${wild ? ', wild joker' : ''}${fresh ? ', just drawn' : ''}`;
   const face = (
     <>
       <span className="card-face">{card.kind === 'joker' ? '🃏' : cardLabel(card)}</span>
       {wild && <span className="card-badge">wild</span>}
+      {fresh && <span className="card-badge new">new</span>}
     </>
   );
 
