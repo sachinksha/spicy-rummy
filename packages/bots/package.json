@@ -1,0 +1,13 @@
+{
+  "name": "@my-rummy/bots",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Bot strategies and hand arrangement for My Rummy. Bots only see a PlayerView.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@my-rummy/engine": "*"
+  }
+}

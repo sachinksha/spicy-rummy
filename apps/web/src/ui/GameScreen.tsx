@@ -1,0 +1,153 @@
+import { arrangeHand } from '@my-rummy/bots';
+import type { CardId, GameAction } from '@my-rummy/engine';
+import { useMemo, useState } from 'react';
+import type { GameService } from '../game/GameService.ts';
+import { declareStatus, moveToGroup, previewPoints, reconcile } from '../game/handLayout.ts';
+import { useGameLog, usePlayerView } from '../game/useGame.ts';
+import { DealResult } from './DealResult.tsx';
+import { Hand } from './Hand.tsx';
+import { SidePanel } from './SidePanel.tsx';
+import { Table } from './Table.tsx';
+
+export function GameScreen({ service, onNewGame }: { service: GameService; onNewGame: () => void }) {
+  const view = usePlayerView(service);
+  const log = useGameLog(service);
+  const [groups, setGroups] = useState<CardId[][]>([]);
+  const [selected, setSelected] = useState<ReadonlySet<CardId>>(new Set());
+  const [error, setError] = useState<string | null>(null);
+
+  // UI state follows the hand: cards that left are dropped, new cards land ungrouped.
+  const layout = useMemo(() => reconcile(groups, view.hand), [groups, view.hand]);
+  const liveSelection = new Set([...selected].filter((id) => view.hand.some((c) => c.id === id)));
+  const status = declareStatus(view, layout);
+
+  const has = (type: GameAction['type']) => view.legal.some((a) => a.type === type);
+  const canDraw = (from: 'stock' | 'open') => view.legal.some((a) => a.type === 'draw' && a.from === from);
+  const onlySelected = liveSelection.size === 1 ? [...liveSelection][0]! : null;
+  const canDiscard = onlySelected !== null && view.legal.some((a) => a.type === 'discard' && a.card === onlySelected);
+  const mustShow = view.phase === 'showing' && view.declaration?.seat !== view.seat && view.seats[view.seat]?.shownGroups === null;
+
+  const send = (action: GameAction) => {
+    const result = service.dispatch(action);
+    setError(result.ok ? null : `${result.error.message} (${result.error.rule})`);
+    if (result.ok) setSelected(new Set());
+  };
+
+  const toggle = (id: CardId) => {
+    const next = new Set(liveSelection);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    setSelected(next);
+  };
+
+  const groupSelected = (target: number) => {
+    setGroups(moveToGroup(layout.groups, [...liveSelection], target));
+    setSelected(new Set());
+  };
+
+  const autoArrange = () => {
+    setGroups(arrangeHand(view.hand, view.meldContext).groups.map((g) => g.map((c) => c.id)));
+    setSelected(new Set());
+  };
+
+  const latest = log.at(-1)?.text ?? '';
+  const myTurn = view.turn === view.seat && (view.phase === 'draw' || view.phase === 'discard');
+
+  return (
+    <div className="game">
+      <header className="game-head">
+        <h1>My Rummy</h1>
+        <button
+          type="button"
+          onClick={() => {
+            if (view.status === 'finished' || confirm('Abandon this game and start a new one? (R17: there is no other way out)')) onNewGame();
+          }}
+        >
+          New game
+        </button>
+      </header>
+
+      <main className="board">
+        <Table view={view} canDrawStock={canDraw('stock')} canDrawOpen={canDraw('open')} onDraw={(from) => send({ type: 'draw', player: view.seat, from })} />
+
+        <p className="turn-banner" aria-live="polite">
+          {mustShow
+            ? 'Someone declared. Group your cards to cut your points, then show your hand.'
+            : myTurn
+              ? view.phase === 'draw'
+                ? 'Your turn: draw from the stock or the open pile.'
+                : 'Discard a card, or declare if your groups are ready.'
+              : view.phase === 'over'
+                ? ''
+                : 'Waiting for the bots…'}
+        </p>
+
+        <Hand
+          view={view}
+          layout={layout}
+          selected={liveSelection}
+          onToggle={toggle}
+          onAddToGroup={groupSelected}
+          onUngroup={(index) => setGroups(layout.groups.filter((_, i) => i !== index).map((g) => [...g]))}
+        />
+
+        <div className="actions" role="toolbar" aria-label="Actions">
+          <button type="button" disabled={liveSelection.size === 0} onClick={() => groupSelected(layout.groups.length)}>
+            Group selected
+          </button>
+          <button type="button" onClick={autoArrange}>
+            Auto-arrange
+          </button>
+          <button type="button" disabled={!canDiscard} onClick={() => onlySelected !== null && send({ type: 'discard', player: view.seat, card: onlySelected })}>
+            Discard selected
+          </button>
+          {has('undoDiscard') && (
+            <button type="button" onClick={() => send({ type: 'undoDiscard', player: view.seat })}>
+              Undo discard
+            </button>
+          )}
+          {has('seeWildJoker') && (
+            <button type="button" onClick={() => send({ type: 'seeWildJoker', player: view.seat })}>
+              See wild joker
+            </button>
+          )}
+          {has('requestRedeal') && (
+            <button type="button" onClick={() => send({ type: 'requestRedeal', player: view.seat })}>
+              Ask for redeal (three doubles)
+            </button>
+          )}
+          {mustShow ? (
+            <button type="button" className="primary" onClick={() => send({ type: 'showHand', player: view.seat, groups: layout.groups })}>
+              Show hand ({previewPoints(view, layout)} points before cap)
+            </button>
+          ) : (
+            <button
+              type="button"
+              className={`primary declare${status.ready ? ' ready' : ''}`}
+              disabled={!status.ready}
+              onClick={() => status.finish !== null && send({ type: 'declare', player: view.seat, finish: status.finish, groups: layout.groups })}
+            >
+              Declare
+            </button>
+          )}
+        </div>
+        <p className={`declare-status${status.ready ? ' ready' : ''}`}>{myTurn && view.phase === 'discard' ? status.message : ''}</p>
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+      </main>
+
+      <SidePanel view={view} log={log} startedAt={service.startedAt} />
+
+      <div className="sr-only" aria-live="polite">
+        {latest}
+      </div>
+
+      {(view.status === 'between-deals' || view.status === 'finished') && (
+        <DealResult view={view} onNext={() => send({ type: 'nextDeal' })} onNewGame={onNewGame} />
+      )}
+    </div>
+  );
+}

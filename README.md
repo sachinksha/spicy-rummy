@@ -8,8 +8,9 @@ A web version of my own 13-card Indian Rummy variant, played against bots first 
 ## Layout
 
 ```text
-packages/engine   pure rules engine: cards, seeded RNG, house rules, deals (no React, no DOM)
-apps/web          Vite + React table
+packages/engine   pure rules engine: deals, turns, melds, scoring, game, per-player views (no React, no DOM)
+packages/bots     hand arranger and bots; bots only see a PlayerView
+apps/web          Vite + React table: GameService (log, bot pacing) and the UI
 docs/decisions    short records of design trade-offs
 ```
 

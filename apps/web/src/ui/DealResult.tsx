@@ -1,0 +1,107 @@
+import type { DealRecord, Multiplier, PlayerView } from '@my-rummy/engine';
+import { seatName } from '../game/describe.ts';
+import { cardsOf, GROUP_LABEL } from '../game/handLayout.ts';
+import { classifyGroup } from '@my-rummy/engine';
+import { Card } from './Card.tsx';
+
+const MULTIPLIER_TEXT: Record<Multiplier['reason'], string> = {
+  'special-deal': '×2 first or last deal',
+  'winner-never-saw-joker': '×2 winner never saw the wild joker',
+  'never-had-turn': '×½ never got a turn',
+};
+
+function outcomeText(record: DealRecord): string {
+  const o = record.outcome;
+  if (o.kind === 'declared') return `${seatName(o.winner)} won the deal`;
+  if (o.kind === 'wrong-declaration') return `${seatName(o.seat)} made a wrong declaration (R23)`;
+  if (o.rule === 'R16') return `${seatName(o.seat)} asked for a redeal with three doubles (R16). The deal is replayed.`;
+  return 'The stock ran out twice, so the deal is void (R20). It will be replayed.';
+}
+
+/** Shown between deals and at the end: every hand, its melds, and the points (R24–R29). */
+export function DealResult({ view, onNext, onNewGame }: { view: PlayerView; onNext: () => void; onNewGame: () => void }) {
+  const record = view.history.at(-1);
+  if (!record) return null;
+  const finished = view.status === 'finished';
+  // After a deal ends the wild joker is face up for everyone; each player's melds use their own knowledge (R14).
+  const wildRank = view.wildJoker.state === 'visible' ? view.wildJoker.card.rank : null;
+
+  return (
+    <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="result-title">
+      <div className="result">
+        <h2 id="result-title">{finished ? 'Game over' : `Deal ${record.dealIndex + 1} result`}</h2>
+        <p>{outcomeText(record)}</p>
+
+        <table className="result-table">
+          <thead>
+            <tr>
+              <th scope="col">Player</th>
+              <th scope="col">Hand</th>
+              <th scope="col">Points</th>
+              <th scope="col">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            {record.score.seats.map((s) => {
+              const seat = view.seats[s.seat]!;
+              const hand = s.seat === view.seat ? view.hand : (seat.revealedHand ?? []);
+              const groups = seat.shownGroups ?? (view.declaration?.seat === s.seat ? view.declaration.groups : []);
+              const grouped = new Set(groups.flat());
+              return (
+                <tr key={s.seat}>
+                  <th scope="row">{seatName(s.seat)}</th>
+                  <td>
+                    <div className="result-hand">
+                      {groups.map((g) => {
+                        const cards = cardsOf(g, hand);
+                        return (
+                          <span key={g.join('-')} className="result-group">
+                            <small>{GROUP_LABEL[classifyGroup(cards, { wildRank: wildRank, knowsWild: seat.sawWildJoker })]}</small>
+                            {cards.map((c) => (
+                              <Card key={c.id} card={c} small />
+                            ))}
+                          </span>
+                        );
+                      })}
+                      {hand.some((c) => !grouped.has(c.id)) && (
+                        <span className="result-group">
+                          <small>Unmelded</small>
+                          {hand.filter((c) => !grouped.has(c.id)).map((c) => (
+                            <Card key={c.id} card={c} small />
+                          ))}
+                        </span>
+                      )}
+                    </div>
+                  </td>
+                  <td>
+                    {s.points}
+                    {s.raw !== s.capped && <small> (capped from {s.raw})</small>}
+                    {s.multipliers.map((m) => (
+                      <small key={m.reason} className="multiplier">
+                        {MULTIPLIER_TEXT[m.reason]}
+                      </small>
+                    ))}
+                  </td>
+                  <td>{view.totals[s.seat]}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+
+        {finished ? (
+          <>
+            <p className="winner">{view.winners?.map((s) => seatName(s)).join(' and ')} won the game (R2).</p>
+            <button type="button" className="primary" onClick={onNewGame}>
+              New game
+            </button>
+          </>
+        ) : (
+          <button type="button" className="primary" onClick={onNext} autoFocus>
+            Next deal
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
