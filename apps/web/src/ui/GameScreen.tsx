@@ -5,6 +5,7 @@ import type { GameService } from '../game/GameService.ts';
 import { cardsOf, declareStatus, moveToGroup, orderGroup, previewPoints, reconcile, removeFromGroups } from '../game/handLayout.ts';
 import { useGameLog, usePlayerView } from '../game/useGame.ts';
 import { DealResult } from './DealResult.tsx';
+import { DiscardPiles } from './DiscardPiles.tsx';
 import { Hand } from './Hand.tsx';
 import { SidePanel } from './SidePanel.tsx';
 import { Table } from './Table.tsx';
@@ -192,6 +193,7 @@ export function GameScreen({ service, onNewGame }: { service: GameService; onNew
         ) : (
           <p className={`declare-status${status.ready ? ' ready' : ''}`}>{myTurn && view.phase === 'discard' ? status.message : ''}</p>
         )}
+        <DiscardPiles view={view} />
         {error && (
           <p className="error" role="alert">
             {error}

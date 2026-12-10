@@ -80,7 +80,7 @@ function draw(deal: DealState, seat: Seat, from: 'stock' | 'open'): Result<DealS
   if (deal.turn !== seat) return fail('R6', `It's seat ${deal.turn}'s turn`);
   if (deal.phase !== 'draw') return fail('R18', 'You have already drawn this turn; discard a card');
 
-  let { stock, openPile, reshuffles } = deal;
+  let { stock, openPile, reshuffles, discards } = deal;
   let taken: Card | undefined;
 
   if (from === 'stock') {
@@ -93,6 +93,8 @@ function draw(deal: DealState, seat: Seat, from: 'stock' | 'open'): Result<DealS
         return ok({ ...deal, phase: 'over', undoable: null, outcome: { kind: 'void', rule: 'R20' } });
       }
       stock = shuffle(rest, createRng(`${deal.seed}/reshuffle:${reshuffles}`));
+      const back = new Set(rest.map((c) => c.id));
+      discards = discards.map((d) => (back.has(d.card.id) && d.takenBy === null ? { ...d, reshuffled: true } : d));
       openPile = [top];
       reshuffles += 1;
     }
@@ -102,6 +104,8 @@ function draw(deal: DealState, seat: Seat, from: 'stock' | 'open'): Result<DealS
     taken = openPile.at(-1);
     if (!taken) return fail('R18', 'The open pile is empty');
     openPile = openPile.slice(0, -1);
+    const index = discards.findLastIndex((d) => d.card.id === taken!.id && d.takenBy === null && !d.reshuffled);
+    if (index >= 0) discards = discards.map((d, i) => (i === index ? { ...d, takenBy: seat } : d));
   }
   if (!taken) return fail('R18', 'There is no card to draw');
 
@@ -110,6 +114,7 @@ function draw(deal: DealState, seat: Seat, from: 'stock' | 'open'): Result<DealS
     stock,
     openPile,
     reshuffles,
+    discards,
     hands: replaceAt(deal.hands, seat, [...(deal.hands[seat] ?? []), taken]),
     phase: 'discard',
     takenFromOpen: from === 'open' ? taken.id : null,
@@ -132,6 +137,7 @@ function discard(deal: DealState, seat: Seat, cardId: CardId): Result<DealState>
     ...deal,
     hands: replaceAt(deal.hands, seat, hand.filter((c) => c.id !== cardId)),
     openPile: [...deal.openPile, card],
+    discards: [...deal.discards, { card, seat, takenBy: null, sawWildJoker: deal.sawWildJoker[seat] ?? false, reshuffled: false }],
     turn: nextSeat(seat, deal.hands.length),
     phase: 'draw',
     takenFromOpen: null,
@@ -150,6 +156,7 @@ function undoDiscard(deal: DealState, seat: Seat): Result<DealState> {
     ...deal,
     hands: replaceAt(deal.hands, seat, [...(deal.hands[seat] ?? []), card]),
     openPile: deal.openPile.slice(0, -1),
+    discards: deal.discards.slice(0, -1),
     turn: seat,
     phase: 'discard',
     takenFromOpen: undo.takenFromOpen, // R19 still applies after an undo

@@ -39,6 +39,12 @@ export type DealState = {
   readonly finishSlot: Card | null;
   /** R21: who declared and the melds they showed. */
   readonly declaration: { readonly seat: Seat; readonly groups: readonly (readonly CardId[])[] } | null;
+  /**
+   * R30: every card that reached the open pile this deal, in order, with who threw it.
+   * Kept after a card is picked up or reshuffled into the stock (R20), so each player's
+   * discards stay readable for the whole deal.
+   */
+  readonly discards: readonly DiscardRecord[];
   /** Cards taken from the open pile this deal, and by whom. Public: everyone at the table sees it. */
   readonly openPickups: readonly { readonly seat: Seat; readonly card: Card }[];
   /** R24: the groups each other player arranged before showing; null until they show. */
@@ -129,8 +135,21 @@ export function startDeal(setup: GameSetup, seed: string, dealIndex: number, dea
     declaration: null,
     shown: Array.from({ length: players }, () => null),
     openPickups: [],
+    discards: [{ card: first, seat: null, takenBy: null, sawWildJoker: false, reshuffled: false }],
   };
 }
+
+export type DiscardRecord = {
+  readonly card: Card;
+  /** Who threw it; null for the card turned up at the start of the deal (R6). */
+  readonly seat: Seat | null;
+  /** Who picked it up from the open pile, if anyone. */
+  readonly takenBy: Seat | null;
+  /** Had the thrower seen the wild joker when they threw it? (R8) */
+  readonly sawWildJoker: boolean;
+  /** Went back into the stock when it was rebuilt (R20). */
+  readonly reshuffled: boolean;
+};
 
 /** Every card in the deal, wherever it is. Useful for conservation checks. */
 export function allCards(deal: DealState): Card[] {

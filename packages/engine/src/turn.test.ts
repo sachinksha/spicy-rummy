@@ -212,3 +212,21 @@ describe('invariants under random legal play', () => {
     expect(play(fresh(), ...actions)).toEqual(deal);
   });
 });
+
+describe('R30 discard history', () => {
+  it('records who threw each card, who took it, and forgets an undone discard', () => {
+    let deal = fresh();
+    expect(deal.discards).toHaveLength(1);
+    expect(deal.discards[0]!.seat).toBeNull(); // the card turned up at the start
+    deal = play(deal, { type: 'draw', player: 1, from: 'stock' });
+    const thrown = deal.hands[1]![0]!;
+    deal = play(deal, { type: 'discard', player: 1, card: thrown.id });
+    expect(deal.discards.at(-1)).toMatchObject({ card: thrown, seat: 1, takenBy: null });
+    deal = play(deal, { type: 'undoDiscard', player: 1 });
+    expect(deal.discards).toHaveLength(1);
+    deal = play(deal, { type: 'discard', player: 1, card: thrown.id });
+    const next = deal.turn;
+    deal = play(deal, { type: 'draw', player: next, from: 'open' });
+    expect(deal.discards.at(-1)).toMatchObject({ seat: 1, takenBy: next });
+  });
+});

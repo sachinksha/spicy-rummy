@@ -197,3 +197,17 @@ button.card:hover:not(:disabled) { background: var(--card); transform: translate
 .multiplier { display: block; }
 .winner { font-size: 1.2rem; font-weight: 700; color: var(--accent); }
 .card-badge.new { background: #7fd1ff; color: #0b2a3a; top: 3px; bottom: auto; }
+
+/* R30: discards by player */
+.discards { background: var(--panel); border-radius: var(--radius); padding: 10px 12px; display: grid; gap: 6px; }
+.discards-title { font-size: 0.95rem; margin: 0; }
+.discard-row { display: grid; grid-template-columns: 4.5rem 1fr auto; gap: 8px; align-items: center; }
+.discard-who { font-weight: 600; font-size: 0.85rem; }
+.discard-cards { display: flex; flex-wrap: wrap; gap: 3px; list-style: none; margin: 0; padding: 0; min-width: 0; }
+.discard { position: relative; display: flex; flex-direction: column; align-items: center; }
+.discard.taken .card, .discard.reshuffled .card { opacity: 0.45; }
+.discard.after-joker::after { content: ""; position: absolute; top: -3px; right: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.discard-note { font-size: 0.6rem; color: var(--felt-quiet); white-space: nowrap; }
+.discard-none, .discard-took, .discard-legend { font-size: 0.75rem; color: var(--felt-quiet); }
+.discard-legend { margin: 0; display: flex; align-items: center; gap: 6px; }
+.legend-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); display: inline-block; }

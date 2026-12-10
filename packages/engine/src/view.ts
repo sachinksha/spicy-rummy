@@ -40,6 +40,8 @@ export type PlayerView = {
   readonly wildJoker: WildJokerView;
   /** R8, R14: what this player knows about jokers. Meld labels and hints must use this. */
   readonly meldContext: MeldContext;
+  /** R30: every discard this deal with who threw it and who took it. Public, like the open pile. */
+  readonly discards: DealState['discards'];
   /** Which open-pile cards each player picked up this deal (public at a real table). */
   readonly openPickups: DealState['openPickups'];
   /** R19: the card this player just took from the open pile. */
@@ -95,6 +97,7 @@ export function viewFor(game: GameState, seat: Seat): PlayerView {
     // Never send the wild rank to a player who hasn't seen it, even inside the context (R8).
     meldContext: deal.sawWildJoker[seat] ? meldContextFor(deal, seat) : { wildRank: null, knowsWild: false },
     openPickups: deal.openPickups,
+    discards: deal.discards,
     takenFromOpen: deal.turn === seat ? deal.takenFromOpen : null,
     declaration: deal.declaration
       ? { ...deal.declaration, finish: deal.phase === 'showing' || over ? deal.finishSlot : null }

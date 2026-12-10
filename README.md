@@ -2,7 +2,7 @@
 
 A web version of my own 13-card Indian Rummy variant, played against bots first and with friends online later. Built in TypeScript and React as a system-design learning project.
 
-- **Rulebook (spec):** https://claude.ai/artifact/1pYrqxkTEuuSR8x9xYQWpb (rules R1–R29, player aids P1–P5)
+- **Rulebook (spec):** https://claude.ai/artifact/1pYrqxkTEuuSR8x9xYQWpb (rules R1–R30, player aids P1–P5)
 - **Architecture:** https://claude.ai/artifact/EkrxxMv38S3hhAa6iJstaV
 
 ## Layout
