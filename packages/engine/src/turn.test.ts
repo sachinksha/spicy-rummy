@@ -66,7 +66,7 @@ describe('R18 draw', () => {
     expect(ruleOf(applyDealAction(deal, { type: 'discard', player: 1, card: firstCard(deal, 1) }))).toBe('R18');
   });
 
-  it('marks that the player has had a turn (used by R29)', () => {
+  it('marks that the player has had a turn (used by R28)', () => {
     const deal = play(fresh(), { type: 'draw', player: 1, from: 'stock' });
     expect(deal.hadTurn).toEqual([false, true, false]);
   });

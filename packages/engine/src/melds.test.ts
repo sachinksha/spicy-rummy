@@ -58,7 +58,14 @@ describe('R13 London', () => {
 
   it('counts as a pure sequence for declaring', () => {
     const groups = ['7H 7H 7H', '2S 3S 4S 5S', '9C JK 9S', 'KD KS KH'].map((g) => parseCards(g));
-    expect(checkDeclaration(groups, NO_WILD, { onePureSequence: true }).valid).toBe(true);
+    expect(checkDeclaration(groups, NO_WILD).valid).toBe(true);
+  });
+
+  it('with an impure sequence meets the declaration minimum', () => {
+    const groups = ['7H 7H 7H', '9C JK JC', '2S 2D 2H', 'KD KS KH QC'].map((g) => parseCards(g));
+    expect(checkDeclaration(groups, NO_WILD).valid).toBe(false); // KD KS KH QC is not a meld
+    const fixed = ['7H 7H 7H', '9C JK JC', '2S 2D 2H', 'KD KS KH JK'].map((g) => parseCards(g));
+    expect(checkDeclaration(fixed, NO_WILD).valid).toBe(true);
   });
 });
 
@@ -81,36 +88,30 @@ describe('R14 jokers', () => {
   });
 });
 
-describe('R22 standard declaration (R23 off)', () => {
-  const rules = { onePureSequence: false };
-
+describe('R22 valid declaration', () => {
   it('accepts two sequences with one pure', () => {
     const groups = ['3H 4H 5H 6H', '9C JK JC', '7S 7D 7C', 'QS QH QD'].map((g) => parseCards(g));
-    expect(checkDeclaration(groups, NO_WILD, rules)).toMatchObject({ valid: true });
+    expect(checkDeclaration(groups, NO_WILD)).toMatchObject({ valid: true });
+  });
+
+  it('accepts two pure sequences', () => {
+    const groups = ['3H 4H 5H 6H', '9C 10C JC', '7S 7D 7C', 'QS QH QD'].map((g) => parseCards(g));
+    expect(checkDeclaration(groups, NO_WILD)).toMatchObject({ valid: true });
   });
 
   it('rejects a single pure sequence with only sets', () => {
     const groups = ['3H 4H 5H 6H', '9C JK 9S', '7S 7D 7C', 'QS QH QD'].map((g) => parseCards(g));
-    expect(checkDeclaration(groups, NO_WILD, rules)).toMatchObject({ valid: false, rule: 'R22' });
-  });
-});
-
-describe('R23 one pure sequence (default)', () => {
-  const rules = { onePureSequence: true };
-
-  it('accepts a single pure sequence with only sets', () => {
-    const groups = ['3H 4H 5H 6H', '9C JK 9S', '7S 7D 7C', 'QS QH QD'].map((g) => parseCards(g));
-    expect(checkDeclaration(groups, NO_WILD, rules)).toMatchObject({ valid: true });
+    expect(checkDeclaration(groups, NO_WILD)).toMatchObject({ valid: false, rule: 'R22' });
   });
 
-  it('rejects a hand with no pure sequence', () => {
-    const groups = ['3H JK 5H 6H', '9C JK 9S', '7S 7D 7C', 'QS QH QD'].map((g) => parseCards(g));
-    expect(checkDeclaration(groups, NO_WILD, rules)).toMatchObject({ valid: false, rule: 'R23' });
+  it('rejects two impure sequences with no pure one', () => {
+    const groups = ['3H JK 5H 6H', '9C JK JC', '7S 7D 7C', 'QS QH QD'].map((g) => parseCards(g));
+    expect(checkDeclaration(groups, NO_WILD)).toMatchObject({ valid: false, rule: 'R22' });
   });
 
   it('rejects any invalid group', () => {
     const groups = ['3H 4H 5H 6H', '9C 2D 9S', '7S 7D 7C', 'QS QH QD'].map((g) => parseCards(g));
-    expect(checkDeclaration(groups, NO_WILD, rules)).toMatchObject({ valid: false, rule: 'R21' });
+    expect(checkDeclaration(groups, NO_WILD)).toMatchObject({ valid: false, rule: 'R21' });
   });
 });
 

@@ -11,7 +11,7 @@ const groupsOf = (hand: readonly Card[], ...sizes: number[]) => {
   return sizes.map((n) => hand.slice(i, (i += n)).map((c) => c.id));
 };
 
-describe('R26 card values', () => {
+describe('R25 card values', () => {
   it.each([
     ['AS', 10],
     ['KH', 10],
@@ -29,43 +29,26 @@ describe('R26 card values', () => {
   });
 });
 
-describe('R27 counting a loser hand', () => {
+describe('R26 counting a loser hand', () => {
   // Pure 2S 3S 4S | impure 9H JK JH | set 7S 7D 7C | unmelded KD QC 8H 6C
   const hand = parseCards('2S 3S 4S 9H JK JH 7S 7D 7C KD QC 8H 6C');
   const all = groupsOf(hand, 3, 3, 3);
 
-  describe('with R23 on (default)', () => {
-    const rules = { onePureSequence: true };
-
-    it('counts only unmelded cards when there is a pure sequence', () => {
-      expect(countLoserHand(hand, all, NO_WILD, rules)).toBe(10 + 10 + 8 + 6);
-    });
-
-    it('counts all 13 cards when there is no pure sequence', () => {
-      expect(countLoserHand(hand, all.slice(1), NO_WILD, rules)).toBe(2 + 3 + 4 + 9 + 0 + 10 + 7 * 3 + 10 + 10 + 8 + 6);
-    });
+  it('counts only unmelded cards with a pure and a second sequence', () => {
+    expect(countLoserHand(hand, all, NO_WILD)).toBe(10 + 10 + 8 + 6);
   });
 
-  describe('with R23 off', () => {
-    const rules = { onePureSequence: false };
+  it('counts everything except the pure sequence when there is no second sequence', () => {
+    expect(countLoserHand(hand, [all[0]!, all[2]!], NO_WILD)).toBe(9 + 0 + 10 + 7 * 3 + 34);
+  });
 
-    it('counts only unmelded cards with a pure and a second sequence', () => {
-      expect(countLoserHand(hand, all, NO_WILD, rules)).toBe(34);
-    });
-
-    it('counts everything except the pure sequence when there is no second sequence', () => {
-      const pureAndSet = [all[0]!, all[2]!];
-      expect(countLoserHand(hand, pureAndSet, NO_WILD, rules)).toBe(9 + 0 + 10 + 7 * 3 + 34);
-    });
-
-    it('counts all 13 cards with no pure sequence', () => {
-      expect(countLoserHand(hand, [all[1]!, all[2]!], NO_WILD, rules)).toBe(2 + 3 + 4 + 9 + 10 + 21 + 34);
-    });
+  it('counts all 13 cards with no pure sequence', () => {
+    expect(countLoserHand(hand, [all[1]!, all[2]!], NO_WILD)).toBe(2 + 3 + 4 + 9 + 10 + 21 + 34);
   });
 
   it("doesn't let an invalid group protect its cards", () => {
     const groups = [all[0]!, [hand[9]!.id, hand[10]!.id, hand[11]!.id]]; // KD QC 8H is not a meld
-    expect(countLoserHand(hand, groups, NO_WILD, { onePureSequence: true })).toBe(9 + 10 + 21 + 34);
+    expect(countLoserHand(hand, groups, NO_WILD)).toBe(9 + 10 + 21 + 34);
   });
 });
 
@@ -113,7 +96,7 @@ const FIFTY_FIVE = 'KS QH 9D 8C 7S 6H 5D JK JK JK JK JK JK';
 // 13 high cards, no melds: 130 points.
 const ONE_THIRTY = 'KS KH QD QC JS JH 10D 10C AS AH KD QS JD';
 
-describe('R28 80-point cap', () => {
+describe('R27 80-point cap', () => {
   it('caps a loser at 80', () => {
     expect(pointsOf({ loser: ONE_THIRTY })).toEqual([80, 0, 80]);
   });
@@ -123,7 +106,7 @@ describe('R28 80-point cap', () => {
   });
 });
 
-describe('R29 point multipliers', () => {
+describe('R28 point multipliers', () => {
   it('doubles points in the first and last deals of a game of 3 or more deals', () => {
     expect(pointsOf({ loser: FIFTY_FIVE, deals: 5, dealIndex: 0 })).toEqual([110, 0, 110]);
     expect(pointsOf({ loser: FIFTY_FIVE, deals: 5, dealIndex: 4 })).toEqual([110, 0, 110]);
@@ -153,13 +136,13 @@ describe('R29 point multipliers', () => {
   });
 });
 
-describe('R24 wrong declaration penalty', () => {
+describe('R23 wrong declaration penalty', () => {
   it('gives the declarer 80 and everyone else 0, never multiplied', () => {
     expect(pointsOf({ loser: FIFTY_FIVE, deals: 5, dealIndex: 0, outcome: { kind: 'wrong-declaration', seat: 2 } })).toEqual([0, 0, 80]);
   });
 });
 
-describe('R30 settling up', () => {
+describe('R29 settling up', () => {
   it('scores 0 for the winner', () => {
     const { deal, setup } = finishedDeal({ loser: FIFTY_FIVE });
     expect(scoreDeal(deal, setup).seats[1]).toMatchObject({ role: 'winner', points: 0 });
@@ -169,7 +152,7 @@ describe('R30 settling up', () => {
     expect(pointsOf({ loser: FIFTY_FIVE, outcome: { kind: 'void', rule: 'R20' } })).toEqual([0, 0, 0]);
   });
 
-  it('protects melds the loser showed (R25, R27)', () => {
+  it('protects melds the loser showed (R24, R26)', () => {
     // 2S 3S 4S is a pure sequence, so only KS QH 9D count (jokers are 0): 29.
     expect(pointsOf({ loser: '2S 3S 4S KS QH 9D JK JK JK JK JK JK JK', loserGroups: [3] })).toEqual([29, 0, 29]);
   });

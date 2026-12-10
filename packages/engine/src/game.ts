@@ -1,5 +1,5 @@
 // A whole game in the Deals format. Rulebook: R2 (goal of the game), R6 (dealer rotates),
-// R16 and R20 (void deals are replayed without counting), R30 (settling up).
+// R16 and R20 (void deals are replayed without counting), R29 (settling up).
 //
 // The game wraps one DealState at a time. Deal actions pass through to the turn engine;
 // when a deal ends it is scored at once, and `nextDeal` starts the next one, so the UI
@@ -82,7 +82,7 @@ export function applyGameAction(game: GameState, action: GameAction): Result<Gam
   return { ok: true, value: deal.phase === 'over' ? settle({ ...game, deal }) : { ...game, deal } };
 }
 
-/** R30: score a finished deal and add it to the totals. Void deals score 0 and don't count. */
+/** R29: score a finished deal and add it to the totals. Void deals score 0 and don't count. */
 function settle(game: GameState): GameState {
   const { deal, setup } = game;
   const outcome = deal.outcome!;

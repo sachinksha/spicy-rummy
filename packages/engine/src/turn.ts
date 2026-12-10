@@ -1,5 +1,5 @@
 // Actions within one deal. Rulebook: R8 (seeing the wild joker), R18 (draw), R19 (discard),
-// R20 (stock runs out), R21–R25 (declaring and showing), P4 (undo discard).
+// R20 (stock runs out), R21–R24 (declaring and showing), P4 (undo discard).
 //
 // Two pure functions:
 //   legalDealActions(deal, seat) → what that seat may do now
@@ -19,7 +19,7 @@ export type DealAction =
   | { readonly type: 'seeWildJoker'; readonly player: Seat } // R8
   | { readonly type: 'requestRedeal'; readonly player: Seat } // R16
   | { readonly type: 'declare'; readonly player: Seat; readonly finish: CardId; readonly groups: readonly (readonly CardId[])[] } // R21
-  | { readonly type: 'showHand'; readonly player: Seat; readonly groups: readonly (readonly CardId[])[] }; // R25
+  | { readonly type: 'showHand'; readonly player: Seat; readonly groups: readonly (readonly CardId[])[] }; // R24
 
 export type RuleError = { readonly rule: string; readonly message: string };
 
@@ -213,7 +213,7 @@ function declare(deal: DealState, seat: Seat, finishId: CardId, groups: readonly
   const covered = resolved.value.reduce((n, g) => n + g.length, 0);
   if (covered !== rest.length) return fail('R21', `All ${rest.length} cards must be in melds; ${covered} are`);
 
-  const check = checkDeclaration(resolved.value, meldContextFor(deal, seat), deal.rules);
+  const check = checkDeclaration(resolved.value, meldContextFor(deal, seat));
   const declared = {
     ...deal,
     hands: replaceAt(deal.hands, seat, rest),
@@ -226,16 +226,16 @@ function declare(deal: DealState, seat: Seat, finishId: CardId, groups: readonly
   if (!check.valid) {
     // R21: by default the game blocks an invalid declaration (P2).
     if (!deal.rules.classicDeclarations) return fail(check.rule, check.reason);
-    // R24, classic mode: a wrong declaration ends the deal at once.
+    // R23, classic mode: a wrong declaration ends the deal at once.
     return ok({ ...declared, phase: 'over', outcome: { kind: 'wrong-declaration', seat } });
   }
   return ok({ ...declared, phase: 'showing', shown: replaceAt(deal.shown, seat, groups) });
 }
 
-/** R25: after a valid declaration, every other player arranges what melds they can and shows. */
+/** R24: after a valid declaration, every other player arranges what melds they can and shows. */
 function showHand(deal: DealState, seat: Seat, groups: readonly (readonly CardId[])[]): Result<DealState> {
-  if (deal.phase !== 'showing' || !deal.declaration) return fail('R25', 'Hands are shown only after a valid declaration');
-  if (deal.shown[seat] !== null) return fail('R25', 'You have already shown your hand');
+  if (deal.phase !== 'showing' || !deal.declaration) return fail('R24', 'Hands are shown only after a valid declaration');
+  if (deal.shown[seat] !== null) return fail('R24', 'You have already shown your hand');
 
   const resolved = resolveGroups(deal.hands[seat] ?? [], groups);
   if (!resolved.ok) return resolved;

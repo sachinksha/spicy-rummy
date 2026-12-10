@@ -30,7 +30,7 @@ export type DealState = {
   readonly turn: Seat;
   /**
    * 'draw' → the player must draw (R18); 'discard' → they hold 14 and must discard or declare (R19, R21);
-   * 'showing' → after a valid declaration, the others meld and show their hands (R25); 'over' → the deal has ended.
+   * 'showing' → after a valid declaration, the others meld and show their hands (R24); 'over' → the deal has ended.
    */
   readonly phase: 'draw' | 'discard' | 'showing' | 'over';
   /** House rules for this game, fixed at setup. */
@@ -39,7 +39,7 @@ export type DealState = {
   readonly finishSlot: Card | null;
   /** R21: who declared and the melds they showed. */
   readonly declaration: { readonly seat: Seat; readonly groups: readonly (readonly CardId[])[] } | null;
-  /** R25: the groups each other player arranged before showing; null until they show. */
+  /** R24: the groups each other player arranged before showing; null until they show. */
   readonly shown: readonly (readonly (readonly CardId[])[] | null)[];
   /** R19: the card the current player just took from the open pile, which they may not discard. */
   readonly takenFromOpen: CardId | null;
@@ -47,7 +47,7 @@ export type DealState = {
   readonly reshuffles: number;
   /** P4: the last discard, undoable until the next player acts. */
   readonly undoable: UndoableDiscard | null;
-  /** R29: whether each seat has had a turn yet (a seat that never did pays half). */
+  /** R28: whether each seat has had a turn yet (a seat that never did pays half). */
   readonly hadTurn: readonly boolean[];
   /** Why the deal ended, once it has. */
   readonly outcome: DealOutcome | null;
@@ -58,8 +58,8 @@ export type UndoableDiscard = { readonly seat: Seat; readonly card: CardId; read
 export type DealOutcome =
   | { readonly kind: 'void'; readonly rule: 'R20' } // stock ran out twice
   | { readonly kind: 'void'; readonly rule: 'R16'; readonly seat: Seat } // redeal for three doubles; that seat's hand is shown
-  | { readonly kind: 'declared'; readonly winner: Seat } // R21, R25: scored in milestone 3
-  | { readonly kind: 'wrong-declaration'; readonly seat: Seat }; // R24, classic mode only
+  | { readonly kind: 'declared'; readonly winner: Seat } // R21, R24: scored in milestone 3
+  | { readonly kind: 'wrong-declaration'; readonly seat: Seat }; // R23, classic mode only
 
 /** R6: play and the deal both pass clockwise; seat + 1 is the next seat clockwise. */
 export const nextSeat = (seat: Seat, players: number): Seat => (seat + 1) % players;

@@ -30,8 +30,8 @@ function must(result: Result<DealState>): DealState {
 }
 const ruleOf = (result: Result<DealState>) => (result.ok ? 'ok' : result.error.rule);
 
-// 3H 4H 5H 6H | 9C JK 9S | 7S 7D 7C | QS QH QD | finish: 2D
-const WINNING = '3H 4H 5H 6H 9C JK 9S 7S 7D 7C QS QH QD 2D';
+// 3H 4H 5H 6H | 9C JK JC | 7S 7D 7C | QS QH QD | finish: 2D
+const WINNING = '3H 4H 5H 6H 9C JK JC 7S 7D 7C QS QH QD 2D';
 const winningGroups = (deal: DealState) => [ids(deal, 1, 0, 1, 2, 3), ids(deal, 1, 4, 5, 6), ids(deal, 1, 7, 8, 9), ids(deal, 1, 10, 11, 12)];
 const declareWinning = (deal: DealState): DealAction => ({ type: 'declare', player: 1, finish: ids(deal, 1, 13)[0]!, groups: winningGroups(deal) });
 
@@ -58,8 +58,8 @@ describe('R21 how to declare', () => {
 
   it('blocks an invalid declaration by default (P2)', () => {
     // No pure sequence: 3H JK 5H 6H is impure.
-    const deal = rigged('3H JK 5H 6H 9C JK 9S 7S 7D 7C QS QH QD 2D');
-    expect(ruleOf(applyDealAction(deal, declareWinning(deal)))).toBe('R23');
+    const deal = rigged('3H JK 5H 6H 9C JK JC 7S 7D 7C QS QH QD 2D');
+    expect(ruleOf(applyDealAction(deal, declareWinning(deal)))).toBe('R22');
     expect(deal.phase).toBe('discard');
   });
 
@@ -78,16 +78,16 @@ describe('R15 one meld per card', () => {
   });
 });
 
-describe('R24 wrong declaration (classic mode)', () => {
+describe('R23 wrong declaration (classic mode)', () => {
   it('ends the deal with a wrong-declaration outcome instead of blocking', () => {
-    const deal = rigged('3H JK 5H 6H 9C JK 9S 7S 7D 7C QS QH QD 2D', { rules: { classicDeclarations: true } });
+    const deal = rigged('3H JK 5H 6H 9C JK JC 7S 7D 7C QS QH QD 2D', { rules: { classicDeclarations: true } });
     const after = must(applyDealAction(deal, declareWinning(deal)));
     expect(after.phase).toBe('over');
     expect(after.outcome).toEqual({ kind: 'wrong-declaration', seat: 1 });
   });
 });
 
-describe('R25 after a valid declaration', () => {
+describe('R24 after a valid declaration', () => {
   const declared = () => {
     const deal = rigged(WINNING);
     return must(applyDealAction(deal, declareWinning(deal)));
@@ -113,11 +113,11 @@ describe('R25 after a valid declaration', () => {
     let deal = declared();
     expect(ruleOf(applyDealAction(deal, { type: 'showHand', player: 0, groups: [[handOf(deal, 2)[0]!.id]] }))).toBe('R21');
     deal = must(applyDealAction(deal, { type: 'showHand', player: 0, groups: [] }));
-    expect(ruleOf(applyDealAction(deal, { type: 'showHand', player: 0, groups: [] }))).toBe('R25');
+    expect(ruleOf(applyDealAction(deal, { type: 'showHand', player: 0, groups: [] }))).toBe('R24');
   });
 
   it('is not allowed before a declaration', () => {
-    expect(ruleOf(applyDealAction(rigged(WINNING), { type: 'showHand', player: 0, groups: [] }))).toBe('R25');
+    expect(ruleOf(applyDealAction(rigged(WINNING), { type: 'showHand', player: 0, groups: [] }))).toBe('R24');
   });
 });
 

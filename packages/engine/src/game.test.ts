@@ -16,7 +16,7 @@ const ruleOf = (result: Result<GameState>) => (result.ok ? 'ok' : result.error.r
 
 // Losers hold 13 unmelded cards worth 2+4+6+8+10+10+10+3+5+7+9+10+10 = 94, capped at 80.
 const LOSER = '2C 4D 6S 8H 10C QD KS 3H 5C 7D 9S JH AC';
-const WINNER = '3H 4H 5H 6H 9C JK 9S 7S 7D 7C QS QH QD 2D';
+const WINNER = '3H 4H 5H 6H 9C JK JC 7S 7D 7C QS QH QD 2D';
 
 /** Rigs the current deal so `winner` declares on their turn and everyone else shows nothing. */
 function winDeal(g: GameState, winner: Seat): GameState {
@@ -49,11 +49,11 @@ describe('R2 a game is a fixed number of deals', () => {
   it('scores each deal, waits for nextDeal, and finishes after the last deal', () => {
     let g = winDeal(game(3, 3), 0);
     expect(g.status).toBe('between-deals');
-    expect(g.totals).toEqual([0, 160, 160]); // first deal of 3: 80 × 2 (R29)
+    expect(g.totals).toEqual([0, 160, 160]); // first deal of 3: 80 × 2 (R28)
     expect(legalGameActions(g, 1)).toEqual([{ type: 'nextDeal' }]);
 
     g = winDeal(act(g, { type: 'nextDeal' }), 1);
-    expect(g.totals).toEqual([160, 160, 320]); // middle deal: the winner never saw the wild joker, so 80 × 2 (R29)
+    expect(g.totals).toEqual([160, 160, 320]); // middle deal: the winner never saw the wild joker, so 80 × 2 (R28)
 
     g = winDeal(act(g, { type: 'nextDeal' }), 0);
     expect(g.status).toBe('finished');

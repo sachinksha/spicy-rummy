@@ -1,15 +1,15 @@
-// Scoring one deal. Rulebook: R24 (wrong declaration), R26 (card values), R27 (counting a
-// loser's hand), R28 (80-point cap), R29 (point multipliers), R30 (settling up).
+// Scoring one deal. Rulebook: R23 (wrong declaration), R25 (card values), R26 (counting a
+// loser's hand), R27 (80-point cap), R28 (point multipliers), R29 (settling up).
 
 import type { Card, CardId } from './cards.ts';
 import { meldContextFor, type DealState, type Seat } from './deal.ts';
 import { actsAsJoker, classifyGroup, countsAsPure, isSequence, type MeldContext } from './melds.ts';
-import { isSpecialDeal, type GameSetup, type HouseRules } from './rules.ts';
+import { isSpecialDeal, type GameSetup } from './rules.ts';
 
-export const POINT_CAP = 80; // R28
-export const WRONG_DECLARATION_PENALTY = 80; // R24
+export const POINT_CAP = 80; // R27
+export const WRONG_DECLARATION_PENALTY = 80; // R23
 
-/** R26: A, K, Q, J = 10; 2–10 = face value; printed jokers and (once seen) wild jokers = 0. */
+/** R25: A, K, Q, J = 10; 2–10 = face value; printed jokers and (once seen) wild jokers = 0. */
 export function cardPoints(card: Card, ctx: MeldContext): number {
   if (actsAsJoker(card, ctx)) return 0;
   if (card.kind === 'joker') return 0;
@@ -17,10 +17,10 @@ export function cardPoints(card: Card, ctx: MeldContext): number {
 }
 
 /**
- * R27: the points a loser's hand is worth before the cap. Only valid melds protect cards,
- * and only when the hand has the sequences the declaration rule asks for.
+ * R26: the points a loser's hand is worth before the cap. Only valid melds protect cards,
+ * and only when the hand has the sequences R22 asks for.
  */
-export function countLoserHand(hand: readonly Card[], groups: readonly (readonly CardId[])[], ctx: MeldContext, rules: Pick<HouseRules, 'onePureSequence'>): number {
+export function countLoserHand(hand: readonly Card[], groups: readonly (readonly CardId[])[], ctx: MeldContext): number {
   const byId = new Map(hand.map((c) => [c.id, c]));
   const melds = groups
     .map((ids) => ids.map((id) => byId.get(id)).filter((c): c is Card => c !== undefined))
@@ -33,34 +33,34 @@ export function countLoserHand(hand: readonly Card[], groups: readonly (readonly
   let protectedCards: Card[];
   if (pure.length === 0) {
     protectedCards = []; // no pure sequence: all 13 cards count
-  } else if (rules.onePureSequence || sequences.length >= 2) {
+  } else if (sequences.length >= 2) {
     protectedCards = melds.flatMap((m) => m.cards); // only unmelded cards count
   } else {
-    protectedCards = pure[0]!.cards; // R23 off, pure sequence but no second sequence: everything except it counts
+    protectedCards = pure[0]!.cards; // pure sequence but no second sequence: everything except it counts
   }
 
   const safe = new Set(protectedCards.map((c) => c.id));
   return hand.filter((c) => !safe.has(c.id)).reduce((sum, c) => sum + cardPoints(c, ctx), 0);
 }
 
-export type Multiplier = { readonly rule: 'R29'; readonly reason: 'special-deal' | 'winner-never-saw-joker' | 'never-had-turn'; readonly factor: number };
+export type Multiplier = { readonly rule: 'R28'; readonly reason: 'special-deal' | 'winner-never-saw-joker' | 'never-had-turn'; readonly factor: number };
 
 export type SeatScore = {
   readonly seat: Seat;
   readonly role: 'winner' | 'loser' | 'wrong-declaration';
-  /** Card points before the cap (R27); 0 for the winner. */
+  /** Card points before the cap (R26); 0 for the winner. */
   readonly raw: number;
-  /** After the 80-point cap (R28). */
+  /** After the 80-point cap (R27). */
   readonly capped: number;
   readonly multipliers: readonly Multiplier[];
-  /** Points added to the game total (R30). */
+  /** Points added to the game total (R29). */
   readonly points: number;
 };
 
 export type DealScore = { readonly seats: readonly SeatScore[] };
 
 /**
- * R30: points for every seat once a deal is over. A void deal (R16, R20) scores 0 for everyone.
+ * R29: points for every seat once a deal is over. A void deal (R16, R20) scores 0 for everyone.
  * Throws if the deal hasn't ended.
  */
 export function scoreDeal(deal: DealState, setup: Pick<GameSetup, 'deals' | 'rules'>): DealScore {
@@ -72,7 +72,7 @@ export function scoreDeal(deal: DealState, setup: Pick<GameSetup, 'deals' | 'rul
   if (outcome.kind === 'void') return { seats: seats.map((s) => zero(s)) };
 
   if (outcome.kind === 'wrong-declaration') {
-    // R24: the declarer takes 80, everyone else 0. Fixed penalties are never multiplied (R29).
+    // R23: the declarer takes 80, everyone else 0. Fixed penalties are never multiplied (R28).
     return {
       seats: seats.map((s) =>
         s === outcome.seat
@@ -89,13 +89,13 @@ export function scoreDeal(deal: DealState, setup: Pick<GameSetup, 'deals' | 'rul
   return {
     seats: seats.map((seat): SeatScore => {
       if (seat === winner) return zero(seat, 'winner');
-      const raw = countLoserHand(deal.hands[seat] ?? [], deal.shown[seat] ?? [], meldContextFor(deal, seat), setup.rules);
+      const raw = countLoserHand(deal.hands[seat] ?? [], deal.shown[seat] ?? [], meldContextFor(deal, seat));
       const capped = setup.rules.noCap ? raw : Math.min(raw, POINT_CAP);
 
       const multipliers: Multiplier[] = [];
-      if (special) multipliers.push({ rule: 'R29', reason: 'special-deal', factor: 2 });
-      if (winnerNeverSaw) multipliers.push({ rule: 'R29', reason: 'winner-never-saw-joker', factor: 2 });
-      if (!deal.hadTurn[seat]) multipliers.push({ rule: 'R29', reason: 'never-had-turn', factor: 0.5 });
+      if (special) multipliers.push({ rule: 'R28', reason: 'special-deal', factor: 2 });
+      if (winnerNeverSaw) multipliers.push({ rule: 'R28', reason: 'winner-never-saw-joker', factor: 2 });
+      if (!deal.hadTurn[seat]) multipliers.push({ rule: 'R28', reason: 'never-had-turn', factor: 0.5 });
 
       const factor = multipliers.reduce((f, m) => f * m.factor, 1);
       return { seat, role: 'loser', raw, capped, multipliers, points: Math.ceil(capped * factor) };
