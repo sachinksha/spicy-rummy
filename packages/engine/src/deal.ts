@@ -1,7 +1,7 @@
 // Starting a deal. Rulebook: R4 (decks), R6 (dealer and direction),
 // R7 (wild joker), R8 (wild joker starts hidden), R9 (stock and open pile).
 
-import { buildShoe, decksFor, isPrintedJoker, type Card, type NormalCard } from './cards.ts';
+import { buildShoe, decksFor, isPrintedJoker, type Card, type CardId, type NormalCard } from './cards.ts';
 import { createRng, shuffle } from './rng.ts';
 import { isSpecialDeal, type GameSetup } from './rules.ts';
 
@@ -22,7 +22,28 @@ export type DealState = {
   readonly wildJoker: NormalCard | null;
   /** R8: which seats have looked at the wild joker. Starts all false. */
   readonly sawWildJoker: readonly boolean[];
+
+  /** Seed for randomness inside this deal (the R20 reshuffle). */
+  readonly seed: string;
+  /** Whose turn it is (R6). */
+  readonly turn: Seat;
+  /** 'draw' → the player must draw (R18); 'discard' → they hold 14 and must discard (R19); 'over' → the deal has ended. */
+  readonly phase: 'draw' | 'discard' | 'over';
+  /** R19: the card the current player just took from the open pile, which they may not discard. */
+  readonly takenFromOpen: CardId | null;
+  /** R20: how many times the stock has been rebuilt this deal (at most once). */
+  readonly reshuffles: number;
+  /** P4: the last discard, undoable until the next player acts. */
+  readonly undoable: UndoableDiscard | null;
+  /** R29: whether each seat has had a turn yet (a seat that never did pays half). */
+  readonly hadTurn: readonly boolean[];
+  /** Why the deal ended, once it has. */
+  readonly outcome: DealOutcome | null;
 };
+
+export type UndoableDiscard = { readonly seat: Seat; readonly card: CardId; readonly takenFromOpen: CardId | null };
+
+export type DealOutcome = { readonly kind: 'void'; readonly rule: 'R20' };
 
 /** R6: play and the deal both pass clockwise; seat + 1 is the next seat clockwise. */
 export const nextSeat = (seat: Seat, players: number): Seat => (seat + 1) % players;
@@ -34,7 +55,8 @@ export const nextSeat = (seat: Seat, players: number): Seat => (seat + 1) % play
  */
 export function startDeal(setup: GameSetup, seed: string, dealIndex: number, dealer: Seat, attempt = 0): DealState {
   const { players } = setup;
-  const rng = createRng(`${seed}/deal:${dealIndex}/attempt:${attempt}`);
+  const dealSeed = `${seed}/deal:${dealIndex}/attempt:${attempt}`;
+  const rng = createRng(dealSeed);
   let stock = shuffle(buildShoe(decksFor(players)), rng);
 
   // R6: 13 cards each, one at a time, starting with the player after the dealer.
@@ -76,6 +98,14 @@ export function startDeal(setup: GameSetup, seed: string, dealIndex: number, dea
     openPile: [first],
     wildJoker,
     sawWildJoker: Array.from({ length: players }, () => false),
+    seed: dealSeed,
+    turn: nextSeat(dealer, players), // R6: play starts with the player after the dealer
+    phase: 'draw',
+    takenFromOpen: null,
+    reshuffles: 0,
+    undoable: null,
+    hadTurn: Array.from({ length: players }, () => false),
+    outcome: null,
   };
 }
 
