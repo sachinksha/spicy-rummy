@@ -9,7 +9,7 @@ const clock = (ms: number) => {
 };
 
 /** Scores (R29) and the timed game log (P5). */
-type SidePanelProps = { view: PlayerView; log: readonly LogEntry[]; startedAt: number; /** Returns the record as text for "Copy game record". */ recordText?: () => string | null };
+type SidePanelProps = { view: PlayerView; log: readonly LogEntry[]; startedAt: number; /** Returns the record as text for "Copy game record". */ recordText?: () => string };
 
 export function SidePanel({ view, log, startedAt, recordText }: SidePanelProps) {
   const seatName = useSeatName();
@@ -17,7 +17,6 @@ export function SidePanel({ view, log, startedAt, recordText }: SidePanelProps) 
   const copyRecord = async () => {
     if (!recordText) return;
     const text = recordText();
-    if (text === null) return;
     try {
       await navigator.clipboard.writeText(text);
       setCopied('copied');

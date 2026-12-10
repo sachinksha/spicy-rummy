@@ -329,3 +329,34 @@ button.card:hover:not(:disabled) { background: var(--card); transform: translate
 .tag.dropped { background: var(--bad); color: #fff; }
 button.danger { border-color: var(--bad); color: #ffd7d7; }
 .result-dropped { color: var(--felt-quiet); font-style: italic; }
+
+/* Online play (milestone 8c) */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.play-online .online-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.online-or { color: var(--felt-quiet); }
+.room-code-input { width: 9ch; text-transform: uppercase; letter-spacing: 0.15em; font: inherit; padding: 6px 8px; border-radius: 8px; border: 1px solid rgb(255 255 255 / 0.3); background: rgb(0 0 0 / 0.2); color: inherit; }
+.room-code { font-family: ui-monospace, monospace; letter-spacing: 0.12em; color: var(--accent); }
+.lobby-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.lobby-head h1 { margin: 0; }
+.share p { margin: 0 0 6px; }
+.share-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.share-link { padding: 6px 10px; border-radius: 8px; background: rgb(0 0 0 / 0.25); overflow-wrap: anywhere; user-select: all; }
+.lobby-seats { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.lobby-seat { display: flex; align-items: center; gap: 10px; min-height: 36px; }
+.lobby-seat.kind-empty .lobby-name { color: var(--felt-quiet); font-style: italic; }
+.lobby-name { flex: 1; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.lobby-seat select { font: inherit; padding: 4px 6px; border-radius: 6px; background: rgb(0 0 0 / 0.25); color: inherit; border: 1px solid rgb(255 255 255 / 0.3); }
+.lobby-settings, .lobby-wait { color: var(--felt-quiet); margin: 0; }
+.dot { width: 10px; height: 10px; border-radius: 50%; flex: none; background: rgb(255 255 255 / 0.25); }
+.dot.on { background: #6fdc8c; box-shadow: 0 0 0 3px rgb(111 220 140 / 0.2); }
+.lobby-seat.kind-empty .dot { background: transparent; border: 1px dashed rgb(255 255 255 / 0.4); }
+.conn-banner { position: sticky; top: 0; z-index: 20; padding: 8px 16px; text-align: center; background: var(--accent); color: #2a2100; font-weight: 600; }
+.presence { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 8px; padding: 0 4px; font-size: 0.85rem; }
+.presence li { display: flex; align-items: center; gap: 6px; }
+.name-field { display: grid; gap: 6px; }
+.name-field input { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid rgb(255 255 255 / 0.3); background: rgb(0 0 0 / 0.2); color: inherit; }
+
+.game-subhead { grid-column: 1 / -1; }
+.game:has(> .game-subhead) { grid-template-rows: auto auto 1fr; }
+.game-subhead:empty { display: none; }
+.game-subhead .presence { margin: 0; }

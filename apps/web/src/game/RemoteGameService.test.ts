@@ -58,6 +58,7 @@ function setupClient(options: { token?: string } = {}) {
     cancel: () => {},
     random: () => 0.5,
   });
+  client.start();
   const socket = () => sockets.at(-1)!;
   const runTimers = () => timers.splice(0).forEach((t) => t.fn());
   return { client, sockets, socket, timers, runTimers, tokens };
@@ -160,7 +161,7 @@ describe('RemoteGameService', () => {
 
   it('never hands out the game record online', () => {
     const { client } = setupClient();
-    expect(client.recordText()).toBeNull();
+    expect('recordText' in client).toBe(false);
   });
 });
 
@@ -171,5 +172,22 @@ describe('RemoteGameService after a page reload', () => {
     socket().serverSays({ type: 'welcome', seat: 1, token: 'tok-1', room, view, log: [], startedAt: 500, lastClientSeq: 41 });
     void client.dispatch(drop);
     expect(socket().sent.at(-1)).toEqual({ type: 'act', action: drop, clientSeq: 42 });
+  });
+});
+
+describe('RemoteGameService start and stop', () => {
+  it('closes on stop without retrying, and reconnects with its seat on start', () => {
+    const { client, sockets, socket, timers } = setupClient();
+    socket().onopen?.();
+    socket().serverSays(welcome([entry(1)]));
+    const first = socket();
+    client.stop();
+    expect(first.closed).toBe(true);
+    first.drop();
+    expect(timers).toHaveLength(0);
+    client.start();
+    expect(sockets).toHaveLength(2);
+    socket().onopen?.();
+    expect(socket().sent[0]).toMatchObject({ type: 'hello', token: 'tok-1', lastSeq: 1 });
   });
 });

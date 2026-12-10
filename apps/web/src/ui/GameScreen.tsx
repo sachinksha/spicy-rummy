@@ -1,6 +1,6 @@
 import { bestArrangement, formedMelds, solveDeclaration } from '@my-rummy/bots';
 import type { CardId, GameAction } from '@my-rummy/engine';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { GameClient } from '@my-rummy/protocol';
 import { SeatNamesContext } from '../game/names.ts';
 import { arrayMove } from '@dnd-kit/sortable';
@@ -13,7 +13,16 @@ import { Hand } from './Hand.tsx';
 import { SidePanel } from './SidePanel.tsx';
 import { Table } from './Table.tsx';
 
-export function GameScreen({ service, onNewGame }: { service: GameClient; onNewGame: () => void }) {
+type GameScreenProps = {
+  service: GameClient;
+  onNewGame: () => void;
+  /** Online: "Leave room" and its own confirmation instead of "New game". */
+  online?: { leaveLabel: string; confirmText: string };
+  /** Shown under the header (online: connection banner and who's connected). */
+  header?: ReactNode;
+};
+
+export function GameScreen({ service, onNewGame, online, header }: GameScreenProps) {
   const view = usePlayerView(service);
   const log = useGameLog(service);
   const [groups, setGroups] = useState<CardId[][]>([]);
@@ -129,12 +138,13 @@ export function GameScreen({ service, onNewGame }: { service: GameClient; onNewG
         <button
           type="button"
           onClick={() => {
-            if (view.status === 'finished' || confirm('Abandon this game and start a new one? (R17: there is no other way out)')) onNewGame();
+            if (view.status === 'finished' || confirm(online?.confirmText ?? 'Abandon this game and start a new one? (R17: there is no other way out)')) onNewGame();
           }}
         >
-          New game
+          {online?.leaveLabel ?? 'New game'}
         </button>
       </header>
+      {header && <div className="game-subhead">{header}</div>}
 
       <main className="board">
         <Table view={view} openHint={openHint} botLabel={service.botLabel} canDrawStock={canDraw('stock')} canDrawOpen={canDraw('open')} onDraw={(from) => send({ type: 'draw', player: view.seat, from })} />
@@ -150,7 +160,9 @@ export function GameScreen({ service, onNewGame }: { service: GameClient; onNewG
                 ? ''
                 : view.seats[view.seat]?.dropped
                   ? 'You dropped out of this deal. Waiting for the others to finish…'
-                  : 'Waiting for the bots…'}
+                  : view.phase === 'showing'
+                    ? 'Waiting for the others to show their hands…'
+                    : `Waiting for ${service.nameOf(view.turn)}…`}
         </p>
 
         <Hand
@@ -256,7 +268,7 @@ export function GameScreen({ service, onNewGame }: { service: GameClient; onNewG
         )}
       </main>
 
-      <SidePanel view={view} log={log} startedAt={service.startedAt} recordText={service.recordText} />
+      <SidePanel view={view} log={log} startedAt={service.startedAt} {...(service.recordText ? { recordText: service.recordText } : {})} />
 
       <CardFlights view={view} log={log} />
 

@@ -20,6 +20,8 @@ export type SocketLike = {
   onclose: (() => void) | null;
 };
 
+type ErrorCode = Extract<ServerMessage, { type: 'error' }>['code'];
+
 export type ConnectionStatus = 'connecting' | 'open' | 'reconnecting' | 'failed';
 
 export type RemoteOptions = {
@@ -43,6 +45,7 @@ export class RemoteGameService implements GameClient {
   #socket: SocketLike | null = null;
   #status: ConnectionStatus = 'connecting';
   #error: string | null = null;
+  #errorCode: ErrorCode | null = null;
   #seat: Seat = 0;
   #token: string | undefined;
   #room: RoomInfo | null = null;
@@ -66,7 +69,24 @@ export class RemoteGameService implements GameClient {
       ...options,
     };
     this.#token = token;
+  }
+
+  /** Open the connection (and keep reconnecting) until stop(). Safe to call twice. */
+  start(): void {
+    if (!this.#disposed && (this.#socket || this.#retry !== null)) return;
+    this.#disposed = false;
+    this.#status = 'connecting';
     this.#open();
+  }
+
+  /** Close the connection and stop retrying. start() picks up again, with the same seat and log. */
+  stop(): void {
+    this.#disposed = true;
+    if (this.#retry !== null) this.#opts.cancel(this.#retry);
+    this.#retry = null;
+    const socket = this.#socket;
+    this.#socket = null;
+    socket?.close();
   }
 
   // ---- GameClient ----
@@ -111,13 +131,8 @@ export class RemoteGameService implements GameClient {
     });
   }
 
-  /** The game record would reveal the seed and every hand, so online it is not handed out during play. */
-  recordText = (): string | null => null;
-
   dispose(): void {
-    this.#disposed = true;
-    if (this.#retry !== null) this.#opts.cancel(this.#retry);
-    this.#socket?.close();
+    this.stop();
     this.#listeners.clear();
   }
 
@@ -133,6 +148,9 @@ export class RemoteGameService implements GameClient {
 
   /** The last error from the server (unknown room, room full…), for the lobby to show. */
   getError = (): string | null => this.#error;
+
+  /** Why the last error happened, e.g. 'bad-token' when this browser's seat link no longer works. */
+  getErrorCode = (): ErrorCode | null => this.#errorCode;
 
   /** Lobby and host messages: configure, setBot, start, handToBot. */
   sendRoomMessage(message: Exclude<ClientMessage, { type: 'hello' | 'act' }>): void {
@@ -204,6 +222,7 @@ export class RemoteGameService implements GameClient {
         const have = this.#log.at(-1)?.seq ?? 0;
         this.#log = [...this.#log, ...message.log.filter((e) => e.seq > have)];
         this.#error = null;
+        this.#errorCode = null;
         this.#setStatus('open');
         // Moves we sent before the connection dropped go again; the server won't apply one twice.
         for (const { message: pending } of this.#pending.values()) this.#send(pending);
@@ -236,6 +255,7 @@ export class RemoteGameService implements GameClient {
       }
       case 'error':
         this.#error = message.message;
+        this.#errorCode = message.code;
         // These won't fix themselves by retrying.
         if (message.code === 'no-room' || message.code === 'room-full' || message.code === 'version' || message.code === 'bad-token') {
           this.#setStatus('failed');

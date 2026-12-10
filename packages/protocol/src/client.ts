@@ -21,7 +21,7 @@ export interface GameClient {
   botLabel(seat: Seat): string | null;
   /** Online, the answer arrives from the server, so this may be a promise. */
   dispatch(action: GameAction): Result<void> | Promise<Result<void>>;
-  /** The full game record, when this client may hand it out (offline: always; online: after the game). */
-  recordText(): string | null;
+  /** The full game record as text. Offline only: online it would reveal the seed, so the remote client leaves it out. */
+  recordText?: () => string;
   dispose(): void;
 }

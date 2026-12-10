@@ -1,0 +1,127 @@
+// /r/CODE: join (or rejoin) a room, then the lobby, then the game: all over one RemoteGameService.
+
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { savedName, savedToken, saveName, saveToken, socketUrl } from '../game/online.ts';
+import { RemoteGameService } from '../game/RemoteGameService.ts';
+import { GameScreen } from './GameScreen.tsx';
+import { Lobby } from './Lobby.tsx';
+import { ConnectionBanner, Presence } from './Presence.tsx';
+
+export function OnlineRoom({ code, onLeave }: { code: string; onLeave: () => void }) {
+  // You have a seat here already if this browser kept a token; otherwise ask for a name first.
+  const [client, setClient] = useState<RemoteGameService | null>(() => {
+    const token = savedToken(code);
+    return token ? connect(code, { token }) : null;
+  });
+  // The socket follows this screen: open while it's shown, closed when you leave. (StrictMode's
+  // extra mount/unmount in development just closes and reopens it.)
+  useEffect(() => {
+    client?.start();
+    return () => client?.stop();
+  }, [client]);
+
+  if (!client) {
+    return (
+      <NameForm
+        code={code}
+        onJoin={(name) => {
+          saveName(name);
+          setClient(connect(code, { name }));
+        }}
+        onLeave={onLeave}
+      />
+    );
+  }
+  return (
+    <Connected
+      client={client}
+      onLeave={onLeave}
+      onBadToken={() => {
+        // The room was reset or the link belongs to someone else's browser: join fresh.
+        saveToken(code, null);
+        setClient(null);
+      }}
+    />
+  );
+}
+
+function connect(code: string, as: { token: string } | { name: string }): RemoteGameService {
+  return new RemoteGameService({ url: socketUrl(), room: code, ...as, onToken: (token) => saveToken(code, token) });
+}
+
+function Connected({ client, onLeave, onBadToken }: { client: RemoteGameService; onLeave: () => void; onBadToken: () => void }) {
+  const status = useSyncExternalStore(client.subscribe, client.getStatus);
+  const room = useSyncExternalStore(client.subscribe, client.getRoom);
+  const error = useSyncExternalStore(client.subscribe, client.getError);
+  const errorCode = useSyncExternalStore(client.subscribe, client.getErrorCode);
+  const hasView = useSyncExternalStore(client.subscribe, () => client.hasView);
+  const failed = status === 'failed';
+
+  useEffect(() => {
+    if (failed && errorCode === 'bad-token') onBadToken();
+  }, [failed, errorCode, onBadToken]);
+
+  if (failed || !room) {
+    return (
+      <div className="setup">
+        <h1>My Rummy</h1>
+        <p role={failed ? 'alert' : 'status'}>{failed ? error ?? 'Disconnected.' : status === 'reconnecting' ? 'Can’t reach the game server. Retrying…' : 'Connecting…'}</p>
+        <button type="button" onClick={onLeave}>
+          Back to the start
+        </button>
+      </div>
+    );
+  }
+
+  if (!hasView) {
+    return (
+      <>
+        <ConnectionBanner status={status} />
+        <Lobby room={room} seat={client.seat} error={error} onSend={(m) => client.sendRoomMessage(m)} onLeave={onLeave} />
+      </>
+    );
+  }
+
+  return (
+    <GameScreen
+      key={client.startedAt}
+      service={client}
+      onNewGame={onLeave}
+      online={{ leaveLabel: 'Leave room', confirmText: 'Leave the room? Your seat is kept: open the room link again to come back.' }}
+      header={
+        <>
+          <ConnectionBanner status={status} />
+          <Presence room={room} seat={client.seat} onHandToBot={(seat, level) => client.sendRoomMessage({ type: 'handToBot', seat, level })} />
+        </>
+      }
+    />
+  );
+}
+
+function NameForm({ code, onJoin, onLeave }: { code: string; onJoin: (name: string) => void; onLeave: () => void }) {
+  const [name, setName] = useState(savedName);
+  const trimmed = name.trim();
+  return (
+    <form
+      className="setup"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (trimmed) onJoin(trimmed);
+      }}
+    >
+      <h1>
+        Join room <span className="room-code">{code}</span>
+      </h1>
+      <label className="name-field">
+        Your name
+        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={24} autoComplete="nickname" autoFocus />
+      </label>
+      <button type="submit" className="primary" disabled={!trimmed}>
+        Join
+      </button>
+      <button type="button" onClick={onLeave}>
+        Back
+      </button>
+    </form>
+  );
+}

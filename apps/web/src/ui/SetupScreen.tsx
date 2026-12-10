@@ -1,15 +1,10 @@
 import type { BotLevel } from '@my-rummy/bots';
-import { DEFAULT_HOUSE_RULES, type DealCount, type GameSetup, type HouseRules } from '@my-rummy/engine';
+import { DEFAULT_HOUSE_RULES, type GameSetup } from '@my-rummy/engine';
 import { useState } from 'react';
 import { GameService } from '../game/GameService.ts';
 import { parseRecord, type GameRecord } from '../game/record.ts';
-
-const RULE_OPTIONS: { key: keyof HouseRules; label: string; hint: string }[] = [
-  { key: 'hints', label: 'Hints', hint: 'P3: suggests the lowest-points grouping after a declaration' },
-  { key: 'classicDeclarations', label: 'Classic declarations', hint: 'R23: no declaration check; a wrong one costs 80' },
-  { key: 'noCap', label: 'No 80-point cap', hint: 'R27: losers pay full hand value' },
-  { key: 'drops', label: 'Drops', hint: 'R17: leave a deal before drawing, 20 points first, 40 later' },
-];
+import { GameSettings } from './GameSettings.tsx';
+import { PlayOnline } from './PlayOnline.tsx';
 
 export type BotChoice = BotLevel | 'mixed';
 
@@ -26,6 +21,8 @@ type SetupProps = {
   saved?: GameRecord | null;
   /** Resume a saved game or a pasted record. Throws if the record doesn't replay. */
   onResume?: (record: GameRecord) => void;
+  /** Go to an online room (created or joined). */
+  onOnline?: (code: string) => void;
 };
 
 /** "Deal 2 of 3 · 4 players · last move 5 min ago", or null if the game is over or won't replay. */
@@ -44,7 +41,7 @@ function describeSaved(record: GameRecord): string | null {
   }
 }
 
-export function SetupScreen({ onStart, saved: savedRecord = null, onResume }: SetupProps) {
+export function SetupScreen({ onStart, saved: savedRecord = null, onResume, onOnline }: SetupProps) {
   const [savedSummary] = useState(() => (savedRecord ? describeSaved(savedRecord) : null));
   const saved = savedSummary ? savedRecord : null;
   const [recordText, setRecordText] = useState('');
@@ -62,9 +59,7 @@ export function SetupScreen({ onStart, saved: savedRecord = null, onResume }: Se
     resume(parsed.record);
   };
 
-  const [players, setPlayers] = useState(3);
-  const [deals, setDeals] = useState<DealCount>(3);
-  const [rules, setRules] = useState<HouseRules>(DEFAULT_HOUSE_RULES);
+  const [setup, setSetup] = useState<GameSetup>({ players: 3, deals: 3, rules: DEFAULT_HOUSE_RULES });
   const [bots, setBots] = useState<BotChoice>('medium');
 
   return (
@@ -72,7 +67,7 @@ export function SetupScreen({ onStart, saved: savedRecord = null, onResume }: Se
       className="setup"
       onSubmit={(e) => {
         e.preventDefault();
-        onStart({ players, deals, rules }, bots);
+        onStart(setup, bots);
       }}
     >
       <h1>My Rummy</h1>
@@ -87,28 +82,7 @@ export function SetupScreen({ onStart, saved: savedRecord = null, onResume }: Se
           </button>
         </div>
       )}
-      <fieldset>
-        <legend>Players (you plus bots, R3)</legend>
-        <div className="choices">
-          {[2, 3, 4, 5, 6].map((n) => (
-            <label key={n} className="choice">
-              <input type="radio" name="players" checked={players === n} onChange={() => setPlayers(n)} />
-              {n}
-            </label>
-          ))}
-        </div>
-      </fieldset>
-      <fieldset>
-        <legend>Number of deals (R2)</legend>
-        <div className="choices">
-          {([2, 3, 5, 7] as const).map((n) => (
-            <label key={n} className="choice">
-              <input type="radio" name="deals" checked={deals === n} onChange={() => setDeals(n)} />
-              {n}
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      <GameSettings setup={setup} onChange={setSetup} playersLegend="Players (you plus bots, R3)" />
       <fieldset>
         <legend>Bots</legend>
         <div className="choices">
@@ -120,20 +94,10 @@ export function SetupScreen({ onStart, saved: savedRecord = null, onResume }: Se
           ))}
         </div>
       </fieldset>
-      <fieldset>
-        <legend>House rules</legend>
-        {RULE_OPTIONS.map(({ key, label, hint }) => (
-          <label key={key} className="toggle">
-            <input type="checkbox" checked={rules[key]} onChange={(e) => setRules({ ...rules, [key]: e.target.checked })} />
-            <span>
-              {label} <small>{hint}</small>
-            </span>
-          </label>
-        ))}
-      </fieldset>
       <button type="submit" className="primary">
         {saved ? 'Start a new game' : 'Start game'}
       </button>
+      {onOnline && <PlayOnline onOnline={onOnline} />}
       {onResume && (
         <details className="load-record">
           <summary>Load a game record</summary>

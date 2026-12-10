@@ -3,11 +3,13 @@
 //
 //   POST /api/rooms        create a room → 201 { code }
 //   GET  /api/rooms/:code  { code, phase } or 404, so the join screen can check a code
+//   GET  /api/info         { addresses }: this machine's home-network IPv4 addresses
 //   WS   /ws               the game protocol (packages/protocol)
 //   GET  anything else     the built web app, if a static directory is given (one port for everything)
 
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import { networkInterfaces } from 'node:os';
 import { extname, join, normalize, sep } from 'node:path';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { parseClientMessage, type ServerMessage } from '@my-rummy/protocol';
@@ -101,6 +103,14 @@ function handleHttp(req: IncomingMessage, res: ServerResponse, registry: RoomReg
     res.end(JSON.stringify(body));
   };
 
+  if (url.pathname === '/api/info' && req.method === 'GET') {
+    // The server's home-network addresses, so the lobby can show a link that works on other devices.
+    const addresses = Object.values(networkInterfaces())
+      .flat()
+      .filter((a) => a && a.family === 'IPv4' && !a.internal)
+      .map((a) => a!.address);
+    return json(200, { addresses });
+  }
   if (url.pathname === '/api/rooms' && req.method === 'POST') {
     const room = registry.create();
     return json(201, { code: room.code });
