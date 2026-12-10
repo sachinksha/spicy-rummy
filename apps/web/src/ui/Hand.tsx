@@ -163,7 +163,7 @@ function SortableCard({ id, children }: { id: CardId; children: ReactNode }) {
   // The Card inside is the focusable button, so the wrapper drops dnd-kit's role and tab stop.
   const { role: _role, tabIndex: _tabIndex, ...rest } = attributes;
   return (
-    <div ref={setNodeRef} className={`sortable${isDragging ? ' dragging' : ''}`} style={{ transform: CSS.Translate.toString(transform), transition }} {...rest} {...listeners}>
+    <div ref={setNodeRef} data-card-id={id} className={`sortable${isDragging ? ' dragging' : ''}`} style={{ transform: CSS.Translate.toString(transform), transition }} {...rest} {...listeners}>
       {children}
     </div>
   );

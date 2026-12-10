@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { GameService } from '../game/GameService.ts';
 import { cardsOf, declareStatus, moveCards, moveToGroup, orderGroup, previewPoints, reconcile, removeFromGroups } from '../game/handLayout.ts';
 import { useGameLog, usePlayerView } from '../game/useGame.ts';
+import { CardFlights } from './CardFlights.tsx';
 import { DealResult } from './DealResult.tsx';
 import { DiscardPiles } from './DiscardPiles.tsx';
 import { Hand } from './Hand.tsx';
@@ -211,6 +212,8 @@ export function GameScreen({ service, onNewGame }: { service: GameService; onNew
       </main>
 
       <SidePanel view={view} log={log} startedAt={service.startedAt} />
+
+      <CardFlights view={view} log={log} />
 
       <div className="sr-only" aria-live="polite">
         {latest}

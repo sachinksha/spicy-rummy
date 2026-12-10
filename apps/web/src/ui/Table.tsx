@@ -23,7 +23,7 @@ export function Table({ view, canDrawStock, canDrawOpen, onDraw, botLabels = [] 
         {opponents.map((seat) => {
           const s = view.seats[seat]!;
           return (
-            <li key={seat} className={`opponent${view.turn === seat && view.phase !== 'over' ? ' active' : ''}`}>
+            <li key={seat} data-anchor={`seat-${seat}`} className={`opponent${view.turn === seat && view.phase !== 'over' ? ' active' : ''}`}>
               <span className="opponent-name">
                 {seatName(seat)}
                 {botLabels[seat] && <span className="tag level">{botLabels[seat]}</span>}
@@ -39,11 +39,11 @@ export function Table({ view, canDrawStock, canDrawOpen, onDraw, botLabels = [] 
       </ul>
 
       <div className="piles">
-        <div className="pile">
+        <div className="pile" data-anchor="stock">
           <span className="pile-label">Stock ({view.stockCount})</span>
           <button type="button" className="card back" disabled={!canDrawStock} onClick={() => onDraw('stock')} aria-label="Draw from the stock" />
         </div>
-        <div className="pile">
+        <div className="pile" data-anchor="open">
           <span className="pile-label">Open pile</span>
           {top ? (
             canDrawOpen ? (
@@ -62,7 +62,7 @@ export function Table({ view, canDrawStock, canDrawOpen, onDraw, botLabels = [] 
           {view.wildJoker.state === 'visible' && <Card card={view.wildJoker.card} />}
           {view.wildJoker.state === 'visible' && !view.wildJoker.faceUp && <small>only players who looked</small>}
         </div>
-        <div className="pile">
+        <div className="pile" data-anchor="finish">
           <span className="pile-label">Finish slot</span>
           {view.declaration?.finish ? <Card card={view.declaration.finish} /> : view.declaration ? <CardBack label="Finish card, face down" /> : <span className="card empty" />}
         </div>

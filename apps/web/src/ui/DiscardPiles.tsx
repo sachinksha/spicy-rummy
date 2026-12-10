@@ -32,6 +32,7 @@ export function DiscardPiles({ view }: { view: PlayerView }) {
                 return (
                   <li
                     key={d.card.id}
+                    data-discard-id={d.card.id}
                     className={['discard', d.takenBy !== null && 'taken', d.reshuffled && 'reshuffled', d.sawWildJoker && 'after-joker'].filter(Boolean).join(' ')}
                     title={[cardName(d.card), ...notes].join(', ')}
                   >
