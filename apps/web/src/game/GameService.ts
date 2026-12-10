@@ -28,6 +28,8 @@ export type LogEntry = {
 export type GameServiceOptions = {
   readonly setup: GameSetup;
   readonly seed: string;
+  /** Start from an existing game state instead of a new game (tests, and replays later). */
+  readonly game?: GameState;
   readonly humanSeat?: Seat;
   readonly bot?: Bot;
   readonly now?: () => number;
@@ -49,9 +51,9 @@ export class GameService {
   #listeners = new Set<() => void>();
   #timer: unknown = null;
   #disposed = false;
-  readonly #opts: Required<Omit<GameServiceOptions, 'setup' | 'seed'>>;
+  readonly #opts: Required<Omit<GameServiceOptions, 'setup' | 'seed' | 'game'>>;
 
-  constructor(options: GameServiceOptions) {
+  constructor({ setup, seed, game, ...options }: GameServiceOptions) {
     this.#opts = {
       humanSeat: 0,
       bot: simpleBot,
@@ -63,7 +65,7 @@ export class GameService {
       ...options,
     };
     this.humanSeat = this.#opts.humanSeat;
-    this.#game = newGame(options.setup, options.seed);
+    this.#game = game ?? newGame(setup, seed);
     this.startedAt = this.#opts.now();
     this.#scheduleBots();
   }

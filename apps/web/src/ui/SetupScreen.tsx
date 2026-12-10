@@ -2,7 +2,7 @@ import { DEFAULT_HOUSE_RULES, type DealCount, type GameSetup, type HouseRules } 
 import { useState } from 'react';
 
 const RULE_OPTIONS: { key: keyof HouseRules; label: string; hint: string }[] = [
-  { key: 'hints', label: 'Hints', hint: 'P3, coming in milestone 6' },
+  { key: 'hints', label: 'Hints', hint: 'P3: suggests the lowest-points grouping after a declaration' },
   { key: 'classicDeclarations', label: 'Classic declarations', hint: 'R23: no declaration check; a wrong one costs 80' },
   { key: 'noCap', label: 'No 80-point cap', hint: 'R27: losers pay full hand value' },
   { key: 'drops', label: 'Drops', hint: 'R17, not built yet' },

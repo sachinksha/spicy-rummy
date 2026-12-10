@@ -1,4 +1,4 @@
-import { arrangeHand } from '@my-rummy/bots';
+import { bestArrangement, solveDeclaration } from '@my-rummy/bots';
 import type { CardId, GameAction } from '@my-rummy/engine';
 import { useMemo, useState } from 'react';
 import type { GameService } from '../game/GameService.ts';
@@ -26,6 +26,11 @@ export function GameScreen({ service, onNewGame }: { service: GameService; onNew
   const onlySelected = liveSelection.size === 1 ? [...liveSelection][0]! : null;
   const canDiscard = onlySelected !== null && view.legal.some((a) => a.type === 'discard' && a.card === onlySelected);
   const mustShow = view.phase === 'showing' && view.declaration?.seat !== view.seat && view.seats[view.seat]?.shownGroups === null;
+  const hintsOn = view.setup.rules.hints;
+  const myPoints = previewPoints(view, layout);
+  // P3: after a declaration, find the grouping with the fewest points (R26).
+  const best = useMemo(() => (mustShow && hintsOn ? bestArrangement(view.hand, view.meldContext) : null), [mustShow, hintsOn, view.hand, view.meldContext]);
+  const canSave = best !== null && myPoints > best.points;
 
   const send = (action: GameAction) => {
     const result = service.dispatch(action);
@@ -45,9 +50,21 @@ export function GameScreen({ service, onNewGame }: { service: GameService; onNew
     setSelected(new Set());
   };
 
-  const autoArrange = () => {
-    setGroups(arrangeHand(view.hand, view.meldContext).groups.map((g) => g.map((c) => c.id)));
+  const applyGroups = (next: readonly (readonly CardId[])[]) => {
+    setGroups(next.map((g) => [...g]));
     setSelected(new Set());
+  };
+
+  // Arranges a winning declaration when there is one (leaving the finish card ungrouped),
+  // otherwise the grouping with the fewest points.
+  const autoArrange = () => {
+    const win = view.turn === view.seat && view.phase === 'discard' ? solveDeclaration(view.hand, view.meldContext) : null;
+    applyGroups(win ? win.groups : bestArrangement(view.hand, view.meldContext).groups.map((g) => g.map((c) => c.id)));
+  };
+
+  const showHand = () => {
+    if (canSave && !confirm(`You could save ${myPoints - best.points} points by grouping differently. Show your hand anyway?`)) return;
+    send({ type: 'showHand', player: view.seat, groups: layout.groups });
   };
 
   const latest = log.at(-1)?.text ?? '';
@@ -117,8 +134,8 @@ export function GameScreen({ service, onNewGame }: { service: GameService; onNew
             </button>
           )}
           {mustShow ? (
-            <button type="button" className="primary" onClick={() => send({ type: 'showHand', player: view.seat, groups: layout.groups })}>
-              Show hand ({previewPoints(view, layout)} points before cap)
+            <button type="button" className="primary" onClick={showHand}>
+              Show hand
             </button>
           ) : (
             <button
@@ -131,7 +148,21 @@ export function GameScreen({ service, onNewGame }: { service: GameService; onNew
             </button>
           )}
         </div>
-        <p className={`declare-status${status.ready ? ' ready' : ''}`}>{myTurn && view.phase === 'discard' ? status.message : ''}</p>
+        {mustShow ? (
+          <div className={`show-hint${canSave ? ' warn' : ''}`} aria-live="polite">
+            <p>
+              Your groups leave <strong>{myPoints}</strong> points before the cap.
+              {best && (canSave ? <> The best grouping leaves <strong>{best.points}</strong>.</> : ' That is the lowest possible.')}
+            </p>
+            {canSave && (
+              <button type="button" onClick={() => applyGroups(best.groups.map((g) => g.map((c) => c.id)))}>
+                Use best grouping
+              </button>
+            )}
+          </div>
+        ) : (
+          <p className={`declare-status${status.ready ? ' ready' : ''}`}>{myTurn && view.phase === 'discard' ? status.message : ''}</p>
+        )}
         {error && (
           <p className="error" role="alert">
             {error}

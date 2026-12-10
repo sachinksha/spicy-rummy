@@ -62,10 +62,8 @@ function connections(card: Card, hand: readonly Card[]): number {
 
 const near = (a: NormalCard, b: NormalCard) => a.rank === b.rank || (a.suit === b.suit && Math.abs(a.rank - b.rank) <= 2);
 
-/** Takes the open card if it's a joker, or if it fits a meld (adding it doesn't grow the leftover). */
+/** Takes the open card if it's a joker, or if the best arrangement with it puts it in a meld. */
 function helps(hand: readonly Card[], top: Card, view: PlayerView): boolean {
   if (actsAsJoker(top, view.meldContext)) return true;
-  const before = arrangeHand(hand, view.meldContext).leftover.length;
-  const after = arrangeHand([...hand, top], view.meldContext).leftover.length;
-  return after <= before;
+  return !arrangeHand([...hand, top], view.meldContext).leftover.some((c) => c.id === top.id);
 }
