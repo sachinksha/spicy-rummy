@@ -2,7 +2,8 @@ import { bestArrangement, formedMelds, solveDeclaration } from '@my-rummy/bots';
 import type { CardId, GameAction } from '@my-rummy/engine';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { GameService } from '../game/GameService.ts';
-import { cardsOf, declareStatus, discardWarning, moveCards, openCardHint, moveToGroup, orderGroup, previewPoints, reconcile, removeFromGroups } from '../game/handLayout.ts';
+import { arrayMove } from '@dnd-kit/sortable';
+import { cardsOf, declareStatus, sortGroups, discardWarning, moveCards, openCardHint, moveToGroup, orderGroup, previewPoints, reconcile, removeFromGroups } from '../game/handLayout.ts';
 import { useGameLog, usePlayerView } from '../game/useGame.ts';
 import { CardFlights } from './CardFlights.tsx';
 import { DealResult } from './DealResult.tsx';
@@ -32,7 +33,15 @@ export function GameScreen({ service, onNewGame }: { service: GameService; onNew
   }, [view.hand]);
 
   // UI state follows the hand: cards that left are dropped, new cards land ungrouped.
-  const layout = useMemo(() => reconcile(groups, view.hand), [groups, view.hand]);
+  // Groups follow the default priority order (sortGroups) until the player drags one; that
+  // manual order then sticks for the rest of the deal, or until Sort groups / Auto-arrange.
+  const dealKey = `${view.dealIndex}:${view.history.length}`;
+  const [manualDeal, setManualDeal] = useState<string | null>(null);
+  const manualOrder = manualDeal === dealKey;
+  const layout = useMemo(() => {
+    const reconciled = reconcile(groups, view.hand);
+    return manualOrder ? reconciled : { ...reconciled, groups: sortGroups(reconciled.groups, view.hand, view.meldContext) };
+  }, [groups, view.hand, view.meldContext, manualOrder]);
   const liveSelection = new Set([...selected].filter((id) => view.hand.some((c) => c.id === id)));
   const status = declareStatus(view, layout);
 
@@ -83,6 +92,7 @@ export function GameScreen({ service, onNewGame }: { service: GameService; onNew
   // Arranges a winning declaration when there is one (leaving the finish card ungrouped),
   // otherwise the grouping with the fewest points.
   const autoArrange = () => {
+    setManualDeal(null);
     const win = view.turn === view.seat && view.phase === 'discard' ? solveDeclaration(view.hand, view.meldContext) : null;
     if (win) return applyGroups(win.groups);
     // Without a pure sequence every card counts (R26), so the lowest-points grouping is empty;
@@ -146,6 +156,10 @@ export function GameScreen({ service, onNewGame }: { service: GameService; onNew
           onToggle={toggle}
           onAddToGroup={groupSelected}
           onUngroup={(index) => setGroups(layout.groups.filter((_, i) => i !== index).map((g) => [...g]))}
+          onReorderGroups={(from, to) => {
+            setGroups(arrayMove(layout.groups.map((g) => [...g]), from, to));
+            setManualDeal(dealKey);
+          }}
           onMove={(ids, target) => {
             setGroups(moveCards(layout.groups, ids, target, ordered));
             setSelected(new Set());
@@ -159,6 +173,11 @@ export function GameScreen({ service, onNewGame }: { service: GameService; onNew
           {selectedInGroups && (
             <button type="button" onClick={removeSelected}>
               Remove from group
+            </button>
+          )}
+          {manualOrder && layout.groups.length > 1 && (
+            <button type="button" onClick={() => setManualDeal(null)}>
+              Sort groups
             </button>
           )}
           <button type="button" onClick={autoArrange}>

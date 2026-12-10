@@ -14,7 +14,7 @@ import {
   type DragStartEvent,
   type UniqueIdentifier,
 } from '@dnd-kit/core';
-import { SortableContext, horizontalListSortingStrategy, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable';
+import { SortableContext, horizontalListSortingStrategy, rectSortingStrategy, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import type { Card as CardData, CardId, PlayerView } from '@my-rummy/engine';
 import { useState, type ReactNode } from 'react';
@@ -32,17 +32,21 @@ type HandProps = {
   onUngroup: (index: number) => void;
   /** Point 3: cards dragged to a group, the ungrouped row, or a new group. */
   onMove: (ids: CardId[], target: DropTarget) => void;
+  /** Drag a group by its handle to a new place among the groups. */
+  onReorderGroups: (from: number, to: number) => void;
 };
 
 // dnd-kit ids: cards are "c<id>", drop zones are "g<index>", "ungrouped" and "new".
 const cardKey = (id: CardId) => `c${id}`;
 const groupKey = (index: number) => `g${index}`;
+const groupOf = (key: UniqueIdentifier): number | null => (typeof key === 'string' && /^g\d+$/.test(key) ? Number(key.slice(1)) : null);
 const cardOf = (key: UniqueIdentifier): CardId | null => (typeof key === 'string' && key.startsWith('c') ? Number(key.slice(1)) : null);
 
 /** P1: the player's groups, each labelled live, plus the ungrouped cards. Cards can be clicked to select or dragged. */
-export function Hand({ view, layout, selected, drawn = null, onToggle, onAddToGroup, onUngroup, onMove }: HandProps) {
+export function Hand({ view, layout, selected, drawn = null, onToggle, onAddToGroup, onUngroup, onMove, onReorderGroups }: HandProps) {
   const hasSelection = selected.size > 0;
   const [dragging, setDragging] = useState<CardId | null>(null);
+  const [draggingGroup, setDraggingGroup] = useState<number | null>(null);
   const sensors = useSensors(
     // A few pixels of movement before a drag starts, so a plain click still selects.
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -69,6 +73,10 @@ export function Hand({ view, layout, selected, drawn = null, onToggle, onAddToGr
   // Prefer the card under the pointer inside the zone it's over; fall back to the zone itself.
   // Plain closestCenter often picks the group's own box, which would re-sort instead of placing.
   const collision: CollisionDetection = (args) => {
+    // A group being dragged only lands among the other groups.
+    if (groupOf(args.active.id) !== null) {
+      return closestCenter({ ...args, droppableContainers: args.droppableContainers.filter((d) => groupOf(d.id) !== null) });
+    }
     const zone = pointerWithin(args).find((c) => cardOf(c.id) === null);
     if (!zone) return closestCenter(args);
     if (!String(zone.id).startsWith('g')) return [zone];
@@ -80,9 +88,20 @@ export function Hand({ view, layout, selected, drawn = null, onToggle, onAddToGr
     return nearest.length > 0 ? nearest : [zone];
   };
 
-  const onDragStart = ({ active }: DragStartEvent) => setDragging(cardOf(active.id));
+  const onDragStart = ({ active }: DragStartEvent) => {
+    setDragging(cardOf(active.id));
+    setDraggingGroup(groupOf(active.id));
+  };
   const onDragEnd = ({ active, over }: DragEndEvent) => {
     setDragging(null);
+    setDraggingGroup(null);
+    const fromGroup = groupOf(active.id);
+    if (fromGroup !== null) {
+      const overCard = over ? cardOf(over.id) : null;
+      const to = over ? (overCard !== null ? groupOf(containerOf(overCard)) : groupOf(over.id)) : null;
+      if (to !== null && to !== fromGroup) onReorderGroups(fromGroup, to);
+      return;
+    }
     const id = cardOf(active.id);
     if (id === null || !over) return;
     const target = targetFor(over.id);
@@ -106,13 +125,17 @@ export function Hand({ view, layout, selected, drawn = null, onToggle, onAddToGr
   const draggingCard = dragging === null ? null : view.hand.find((c) => c.id === dragging);
 
   return (
-    <DndContext sensors={sensors} collisionDetection={collision} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setDragging(null)}>
+    <DndContext sensors={sensors} collisionDetection={collision} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => {
+      setDragging(null);
+      setDraggingGroup(null);
+    }}>
       <section className="hand" aria-label="Your hand">
+        <SortableContext items={layout.groups.map((_, i) => groupKey(i))} strategy={rectSortingStrategy}>
         {layout.groups.map((ids, index) => {
           const kind = labelGroup(ids, view);
           return (
             // Index keys keep a group mounted while its cards change, so drags don't jump.
-            <DropZone key={groupKey(index)} id={groupKey(index)} className={`group group-${kind}`}>
+            <SortableGroup key={groupKey(index)} id={groupKey(index)} className={`group group-${kind}`} label={GROUP_LABEL[kind]}>
               <div className="group-head">
                 <span className="group-label">{GROUP_LABEL[kind]}</span>
                 {hasSelection && (
@@ -127,9 +150,10 @@ export function Hand({ view, layout, selected, drawn = null, onToggle, onAddToGr
               <SortableContext items={ids.map(cardKey)} strategy={horizontalListSortingStrategy}>
                 <div className="cards">{cardsOf(ids, view.hand).map(renderCard)}</div>
               </SortableContext>
-            </DropZone>
+            </SortableGroup>
           );
         })}
+        </SortableContext>
         <DropZone id="ungrouped" className="group group-ungrouped">
           <div className="group-head">
             <span className="group-label">Ungrouped ({layout.ungrouped.length})</span>
@@ -144,7 +168,11 @@ export function Hand({ view, layout, selected, drawn = null, onToggle, onAddToGr
           </DropZone>
         )}
       </section>
-      <DragOverlay>{draggingCard ? <Card card={draggingCard} ctx={view.meldContext} /> : null}</DragOverlay>
+      <DragOverlay>
+        {draggingCard ? <Card card={draggingCard} ctx={view.meldContext} /> : draggingGroup !== null && layout.groups[draggingGroup] ? (
+          <div className="group group-ghost">{GROUP_LABEL[labelGroup(layout.groups[draggingGroup]!, view)]}</div>
+        ) : null}
+      </DragOverlay>
     </DndContext>
   );
 }
@@ -153,6 +181,19 @@ function DropZone({ id, className, children }: { id: string; className: string; 
   const { setNodeRef, isOver } = useDroppable({ id });
   return (
     <div ref={setNodeRef} className={`${className}${isOver ? ' drop-over' : ''}`}>
+      {children}
+    </div>
+  );
+}
+
+/** A group: a drop zone for cards, and draggable itself by its ⠿ handle to reorder groups. */
+function SortableGroup({ id, className, label, children }: { id: string; className: string; label: string; children: ReactNode }) {
+  const { setNodeRef, setActivatorNodeRef, attributes, listeners, transform, transition, isDragging, isOver } = useSortable({ id });
+  return (
+    <div ref={setNodeRef} className={`${className}${isOver ? ' drop-over' : ''}${isDragging ? ' dragging' : ''}`} style={{ transform: CSS.Translate.toString(transform), transition }}>
+      <button type="button" ref={setActivatorNodeRef} className="group-handle" aria-label={`Move ${label} group`} {...attributes} {...listeners}>
+        ⠿
+      </button>
       {children}
     </div>
   );

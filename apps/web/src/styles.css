@@ -303,3 +303,11 @@ button.card:hover:not(:disabled) { background: var(--card); transform: translate
 /* P3 turn hints */
 .pile-hint .card { box-shadow: 0 0 0 3px #8be28b, 0 0 14px 2px rgb(139 226 139 / 0.6); }
 .hint-text { max-width: 9rem; color: #b9f0b9; font-size: 0.7rem; line-height: 1.2; }
+
+/* Group reordering */
+.group { position: relative; }
+.group-handle { position: absolute; top: 4px; right: 6px; padding: 0 4px; border: 0; background: none; color: var(--felt-quiet); cursor: grab; font-size: 1rem; line-height: 1; touch-action: none; }
+.group-handle:hover { color: var(--accent); background: none; }
+.group.dragging { opacity: 0.4; }
+.group-ghost { padding: 10px 14px; font-weight: 600; background: var(--panel); border: 2px solid var(--accent); }
+.group-head { padding-right: 20px; }

@@ -60,6 +60,34 @@ export function orderGroup(cards: readonly Card[], ctx: MeldContext): Card[] {
   return run ?? sortCards(cards.filter((c) => !actsAsJoker(c, ctx))).concat(cards.filter((c) => actsAsJoker(c, ctx)));
 }
 
+const KIND_ORDER: Record<GroupKind, number> = { pure: 0, london: 0, impure: 1, set: 2, invalid: 3 };
+
+/** A group's highest card for ordering: ace counts high in sets and in runs that reach Q or K. */
+function topRank(cards: readonly Card[], ctx: MeldContext): number {
+  const normals = cards.filter((c): c is NormalCard => c.kind === 'normal');
+  const naturals = normals.filter((c) => !actsAsJoker(c, ctx));
+  const ranks = (naturals.length > 0 ? naturals : normals).map((c) => c.rank);
+  if (ranks.length === 0) return 0;
+  const allSame = ranks.every((r) => r === ranks[0]);
+  const aceHigh = allSame || (ranks.some((r) => r >= 12) && !ranks.some((r) => r === 2 || r === 3));
+  return Math.max(...ranks.map((r) => (r === 1 && aceHigh ? 14 : r)));
+}
+
+/**
+ * Default order of groups: pure sequences and Londons first (equal rank), then impure
+ * sequences, then sets, then anything that isn't a meld yet. Within a kind, higher cards
+ * first. Ties keep the player's order.
+ */
+export function sortGroups(groups: readonly (readonly CardId[])[], hand: readonly Card[], ctx: MeldContext): CardId[][] {
+  return groups
+    .map((ids, index) => {
+      const cards = cardsOf(ids, hand);
+      return { ids: [...ids], index, kind: KIND_ORDER[classifyGroup(cards, ctx)], top: topRank(cards, ctx) };
+    })
+    .sort((a, b) => a.kind - b.kind || b.top - a.top || a.index - b.index)
+    .map((g) => g.ids);
+}
+
 /** Moves `ids` into a new group (index = groups.length) or an existing one. */
 export function moveToGroup(groups: readonly (readonly CardId[])[], ids: readonly CardId[], target: number, order?: (ids: CardId[]) => CardId[]): CardId[][] {
   const moving = new Set(ids);

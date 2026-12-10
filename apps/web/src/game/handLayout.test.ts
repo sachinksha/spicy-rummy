@@ -1,6 +1,6 @@
 import { cardLabel, DEFAULT_HOUSE_RULES, newGame, parseCards, viewFor, type PlayerView } from '@my-rummy/engine';
 import { describe, expect, it } from 'vitest';
-import { declareStatus, discardWarning, labelGroup, openCardHint, moveCards, moveToGroup, orderGroup, reconcile, removeFromGroups } from './handLayout.ts';
+import { declareStatus, discardWarning, labelGroup, openCardHint, sortGroups, moveCards, moveToGroup, orderGroup, reconcile, removeFromGroups } from './handLayout.ts';
 
 /** A view where seat 0 holds `hand` and is in `phase` on their own turn. */
 function viewWith(hand: string, phase: 'draw' | 'discard' = 'discard', open?: string, hints = true): PlayerView {
@@ -123,5 +123,21 @@ describe('P3 turn hints', () => {
     const view = viewWith('3H 4H 5H 9C 9D KS QS 2C 3C 7D 8D 10H JH AH');
     const id = view.hand.find((c) => cardLabel(c) === '9♣')!.id;
     expect(discardWarning(view, reconcile([], view.hand), id)).toBeNull();
+  });
+});
+
+describe('sortGroups (default group order)', () => {
+  it('puts pure sequences and Londons first, then impure, then sets, then non-melds; higher cards first', () => {
+    const hand = parseCards('7S 7D 7C 4H 5H 6H JK 9C 10C 2S 2H 9D 10D JD QS QS QS KC');
+    const id = (i: number) => hand[i]!.id;
+    const set = [id(0), id(1), id(2)];
+    const lowPure = [id(3), id(4), id(5)];
+    const impure = [id(6), id(7), id(8)];
+    const junk = [id(9), id(10)];
+    const highPure = [id(11), id(12), id(13)];
+    const london = [id(14), id(15), id(16)];
+    const ctx = { wildRank: null, knowsWild: false };
+    const sorted = sortGroups([set, lowPure, junk, impure, london, highPure], hand, ctx);
+    expect(sorted).toEqual([london, highPure, lowPure, impure, set, junk]);
   });
 });
