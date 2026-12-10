@@ -3,7 +3,8 @@
 
 import { buildShoe, decksFor, isPrintedJoker, type Card, type CardId, type NormalCard } from './cards.ts';
 import { createRng, shuffle } from './rng.ts';
-import { isSpecialDeal, type GameSetup } from './rules.ts';
+import type { MeldContext } from './melds.ts';
+import { isSpecialDeal, type GameSetup, type HouseRules } from './rules.ts';
 
 export const HAND_SIZE = 13;
 
@@ -27,8 +28,19 @@ export type DealState = {
   readonly seed: string;
   /** Whose turn it is (R6). */
   readonly turn: Seat;
-  /** 'draw' → the player must draw (R18); 'discard' → they hold 14 and must discard (R19); 'over' → the deal has ended. */
-  readonly phase: 'draw' | 'discard' | 'over';
+  /**
+   * 'draw' → the player must draw (R18); 'discard' → they hold 14 and must discard or declare (R19, R21);
+   * 'showing' → after a valid declaration, the others meld and show their hands (R25); 'over' → the deal has ended.
+   */
+  readonly phase: 'draw' | 'discard' | 'showing' | 'over';
+  /** House rules for this game, fixed at setup. */
+  readonly rules: HouseRules;
+  /** R21: the 14th card the declarer placed face down. */
+  readonly finishSlot: Card | null;
+  /** R21: who declared and the melds they showed. */
+  readonly declaration: { readonly seat: Seat; readonly groups: readonly (readonly CardId[])[] } | null;
+  /** R25: the groups each other player arranged before showing; null until they show. */
+  readonly shown: readonly (readonly (readonly CardId[])[] | null)[];
   /** R19: the card the current player just took from the open pile, which they may not discard. */
   readonly takenFromOpen: CardId | null;
   /** R20: how many times the stock has been rebuilt this deal (at most once). */
@@ -43,7 +55,10 @@ export type DealState = {
 
 export type UndoableDiscard = { readonly seat: Seat; readonly card: CardId; readonly takenFromOpen: CardId | null };
 
-export type DealOutcome = { readonly kind: 'void'; readonly rule: 'R20' };
+export type DealOutcome =
+  | { readonly kind: 'void'; readonly rule: 'R20' }
+  | { readonly kind: 'declared'; readonly winner: Seat } // R21, R25: scored in milestone 3
+  | { readonly kind: 'wrong-declaration'; readonly seat: Seat }; // R24, classic mode only
 
 /** R6: play and the deal both pass clockwise; seat + 1 is the next seat clockwise. */
 export const nextSeat = (seat: Seat, players: number): Seat => (seat + 1) % players;
@@ -106,10 +121,25 @@ export function startDeal(setup: GameSetup, seed: string, dealIndex: number, dea
     undoable: null,
     hadTurn: Array.from({ length: players }, () => false),
     outcome: null,
+    rules: setup.rules,
+    finishSlot: null,
+    declaration: null,
+    shown: Array.from({ length: players }, () => null),
   };
 }
 
 /** Every card in the deal, wherever it is. Useful for conservation checks. */
 export function allCards(deal: DealState): Card[] {
-  return [...deal.hands.flat(), ...deal.stock, ...deal.openPile, ...(deal.wildJoker ? [deal.wildJoker] : [])];
+  return [
+    ...deal.hands.flat(),
+    ...deal.stock,
+    ...deal.openPile,
+    ...(deal.wildJoker ? [deal.wildJoker] : []),
+    ...(deal.finishSlot ? [deal.finishSlot] : []),
+  ];
+}
+
+/** R8, R14: what `seat` knows about jokers right now. Every meld check for that player uses this. */
+export function meldContextFor(deal: DealState, seat: Seat): MeldContext {
+  return { wildRank: deal.wildJoker?.rank ?? null, knowsWild: deal.sawWildJoker[seat] ?? false };
 }

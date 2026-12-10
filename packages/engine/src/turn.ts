@@ -1,19 +1,24 @@
-// Turn actions within one deal. Rulebook: R18 (draw), R19 (discard),
-// R20 (stock runs out), P4 (undo discard).
+// Actions within one deal. Rulebook: R8 (seeing the wild joker), R18 (draw), R19 (discard),
+// R20 (stock runs out), R21–R25 (declaring and showing), P4 (undo discard).
 //
 // Two pure functions:
 //   legalDealActions(deal, seat) → what that seat may do now
 //   applyDealAction(deal, action) → the next deal state, or the rule that blocks the move
-// Declaring, drops, redeals and seeing the wild joker plug in here later.
+// Drops (R17) and redeals (R16) plug in here later.
 
 import type { Card, CardId } from './cards.ts';
-import { nextSeat, type DealState, type Seat } from './deal.ts';
+import { checkDeclaration } from './declaration.ts';
+import { hasPureMeld } from './melds.ts';
+import { meldContextFor, nextSeat, type DealState, type Seat } from './deal.ts';
 import { createRng, shuffle } from './rng.ts';
 
 export type DealAction =
   | { readonly type: 'draw'; readonly player: Seat; readonly from: 'stock' | 'open' } // R18
   | { readonly type: 'discard'; readonly player: Seat; readonly card: CardId } // R19
-  | { readonly type: 'undoDiscard'; readonly player: Seat }; // P4
+  | { readonly type: 'undoDiscard'; readonly player: Seat } // P4
+  | { readonly type: 'seeWildJoker'; readonly player: Seat } // R8
+  | { readonly type: 'declare'; readonly player: Seat; readonly finish: CardId; readonly groups: readonly (readonly CardId[])[] } // R21
+  | { readonly type: 'showHand'; readonly player: Seat; readonly groups: readonly (readonly CardId[])[] }; // R25
 
 export type RuleError = { readonly rule: string; readonly message: string };
 
@@ -24,13 +29,17 @@ const fail = (rule: string, message: string): Result<never> => ({ ok: false, err
 
 const replaceAt = <T>(items: readonly T[], index: number, value: T): T[] => items.map((v, i) => (i === index ? value : v));
 
-/** Every action `seat` may take right now. The UI enables buttons from this; bots choose from it. */
+/**
+ * Every enumerable action `seat` may take right now. The UI enables buttons from this; bots choose from it.
+ * `declare` and `showHand` take free-form groups, so they aren't listed; `applyDealAction` validates them.
+ */
 export function legalDealActions(deal: DealState, seat: Seat): DealAction[] {
-  if (deal.phase === 'over') return [];
+  if (deal.phase === 'over' || deal.phase === 'showing') return [];
   const actions: DealAction[] = [];
 
   if (deal.undoable?.seat === seat) actions.push({ type: 'undoDiscard', player: seat });
   if (deal.turn !== seat) return actions;
+  if (canSeeWildJoker(deal, seat)) actions.push({ type: 'seeWildJoker', player: seat });
 
   if (deal.phase === 'draw') {
     actions.push({ type: 'draw', player: seat, from: 'stock' });
@@ -54,6 +63,12 @@ export function applyDealAction(deal: DealState, action: DealAction): Result<Dea
       return discard(deal, action.player, action.card);
     case 'undoDiscard':
       return undoDiscard(deal, action.player);
+    case 'seeWildJoker':
+      return seeWildJoker(deal, action.player);
+    case 'declare':
+      return declare(deal, action.player, action.finish, action.groups);
+    case 'showHand':
+      return showHand(deal, action.player, action.groups);
   }
 }
 
@@ -134,5 +149,99 @@ function undoDiscard(deal: DealState, seat: Seat): Result<DealState> {
     phase: 'discard',
     takenFromOpen: undo.takenFromOpen, // R19 still applies after an undo
     undoable: null,
+  });
+}
+
+/** R8: on their turn, a player holding a pure sequence or a London may look at the hidden wild joker. */
+function canSeeWildJoker(deal: DealState, seat: Seat): boolean {
+  return (
+    deal.turn === seat &&
+    (deal.phase === 'draw' || deal.phase === 'discard') &&
+    deal.wildJoker !== null &&
+    !deal.sawWildJoker[seat] &&
+    hasPureMeld(deal.hands[seat] ?? [])
+  );
+}
+
+function seeWildJoker(deal: DealState, seat: Seat): Result<DealState> {
+  if (deal.turn !== seat) return fail('R8', 'You can only look at the wild joker on your turn');
+  if (deal.phase !== 'draw' && deal.phase !== 'discard') return fail('R8', 'The wild joker can only be seen during play');
+  if (deal.wildJoker === null) return fail('R7', 'There is no wild joker this deal');
+  if (deal.sawWildJoker[seat]) return fail('R8', 'You have already seen the wild joker');
+  if (!hasPureMeld(deal.hands[seat] ?? [])) return fail('R8', 'You need a pure sequence or a London to look at the wild joker');
+  // Looking is an action, so it closes the previous player's undo window (P4).
+  return ok({ ...deal, sawWildJoker: replaceAt(deal.sawWildJoker, seat, true), undoable: null });
+}
+
+/**
+ * Checks that `groups` use only cards from `hand`, each at most once (R15).
+ * Returns the cards per group, or the error.
+ */
+function resolveGroups(hand: readonly Card[], groups: readonly (readonly CardId[])[]): Result<Card[][]> {
+  const byId = new Map(hand.map((c) => [c.id, c]));
+  const used = new Set<CardId>();
+  const resolved: Card[][] = [];
+  for (const group of groups) {
+    const cards: Card[] = [];
+    for (const id of group) {
+      const card = byId.get(id);
+      if (!card) return fail('R21', `Card ${id} isn't in your hand`);
+      if (used.has(id)) return fail('R15', 'A card can only be in one meld');
+      used.add(id);
+      cards.push(card);
+    }
+    resolved.push(cards);
+  }
+  return ok(resolved);
+}
+
+function declare(deal: DealState, seat: Seat, finishId: CardId, groups: readonly (readonly CardId[])[]): Result<DealState> {
+  if (deal.turn !== seat) return fail('R6', `It's seat ${deal.turn}'s turn`);
+  if (deal.phase !== 'discard') return fail('R21', 'You can only declare after drawing');
+  if (finishId === deal.takenFromOpen) return fail('R19', "The card you just took from the open pile can't go on the finish slot");
+
+  const hand = deal.hands[seat] ?? [];
+  const finish = hand.find((c) => c.id === finishId);
+  if (!finish) return fail('R21', "The finish card isn't in your hand");
+  const rest = hand.filter((c) => c.id !== finishId);
+
+  const resolved = resolveGroups(rest, groups);
+  if (!resolved.ok) return resolved;
+  const covered = resolved.value.reduce((n, g) => n + g.length, 0);
+  if (covered !== rest.length) return fail('R21', `All ${rest.length} cards must be in melds; ${covered} are`);
+
+  const check = checkDeclaration(resolved.value, meldContextFor(deal, seat), deal.rules);
+  const declared = {
+    ...deal,
+    hands: replaceAt(deal.hands, seat, rest),
+    finishSlot: finish,
+    declaration: { seat, groups },
+    takenFromOpen: null,
+    undoable: null,
+  };
+
+  if (!check.valid) {
+    // R21: by default the game blocks an invalid declaration (P2).
+    if (!deal.rules.classicDeclarations) return fail(check.rule, check.reason);
+    // R24, classic mode: a wrong declaration ends the deal at once.
+    return ok({ ...declared, phase: 'over', outcome: { kind: 'wrong-declaration', seat } });
+  }
+  return ok({ ...declared, phase: 'showing', shown: replaceAt(deal.shown, seat, groups) });
+}
+
+/** R25: after a valid declaration, every other player arranges what melds they can and shows. */
+function showHand(deal: DealState, seat: Seat, groups: readonly (readonly CardId[])[]): Result<DealState> {
+  if (deal.phase !== 'showing' || !deal.declaration) return fail('R25', 'Hands are shown only after a valid declaration');
+  if (deal.shown[seat] !== null) return fail('R25', 'You have already shown your hand');
+
+  const resolved = resolveGroups(deal.hands[seat] ?? [], groups);
+  if (!resolved.ok) return resolved;
+
+  const shown = replaceAt(deal.shown, seat, groups);
+  const everyoneShown = shown.every((s) => s !== null);
+  return ok({
+    ...deal,
+    shown,
+    ...(everyoneShown ? { phase: 'over' as const, outcome: { kind: 'declared' as const, winner: deal.declaration.seat } } : {}),
   });
 }
