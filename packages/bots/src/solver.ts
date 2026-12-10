@@ -57,7 +57,7 @@ function enumerateMelds(cards: readonly Card[], ctx: MeldContext): Meld[] {
  * (for declaring); otherwise cards may be left over. Returns the combination that
  * protects the most points while meeting R22 (a pure sequence and a second sequence).
  */
-function searchCovers(cards: readonly Card[], melds: readonly Meld[], points: readonly number[], requireAll: boolean): Meld[] | null {
+function searchCovers(cards: readonly Card[], melds: readonly Meld[], points: readonly number[], requireAll: boolean, needR22 = true): Meld[] | null {
   const n = cards.length;
   const byLowest: Meld[][] = Array.from({ length: n }, () => []);
   for (const m of melds) byLowest[31 - Math.clz32(m.mask & -m.mask)]!.push(m);
@@ -71,7 +71,7 @@ function searchCovers(cards: readonly Card[], melds: readonly Meld[], points: re
   const dfs = (i: number, used: number, covered: number, pure: number, sequences: number) => {
     while (i < n && used & (1 << i)) i++;
     if (i === n) {
-      if (pure >= 1 && sequences >= 2 && covered > bestCovered) {
+      if ((!needR22 || (pure >= 1 && sequences >= 2)) && covered > bestCovered) {
         best = [...chosen];
         bestCovered = covered;
       }
@@ -151,4 +151,17 @@ export function solveDeclaration(hand: readonly Card[], ctx: MeldContext): { fin
     if (cover) return { finish: finish.id, groups: cover.map((m) => m.cards.map((card) => card.id)) };
   }
   return null;
+}
+
+/**
+ * The melds already formed in a hand, whether or not they protect points yet (bots use this
+ * to judge a hand's shape mid-deal). Leaves out the R22/R26 conditions and keeps the most
+ * points in melds.
+ */
+export function formedMelds(hand: readonly Card[], ctx: MeldContext): { groups: Card[][]; leftover: Card[]; kinds: GroupKind[] } {
+  const cards = [...hand];
+  const points = cards.map((c) => cardPoints(c, ctx));
+  const cover = searchCovers(cards, enumerateMelds(cards, ctx), points, false, false) ?? [];
+  const covered = cover.reduce((m, g) => m | g.mask, 0);
+  return { groups: cover.map((m) => m.cards), leftover: cards.filter((_, i) => !(covered & (1 << i))), kinds: cover.map((m) => m.kind) };
 }

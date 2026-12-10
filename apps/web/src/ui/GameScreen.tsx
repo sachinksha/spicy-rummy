@@ -85,7 +85,7 @@ export function GameScreen({ service, onNewGame }: { service: GameService; onNew
       </header>
 
       <main className="board">
-        <Table view={view} canDrawStock={canDraw('stock')} canDrawOpen={canDraw('open')} onDraw={(from) => send({ type: 'draw', player: view.seat, from })} />
+        <Table view={view} botLabels={service.botLabels} canDrawStock={canDraw('stock')} canDrawOpen={canDraw('open')} onDraw={(from) => send({ type: 'draw', player: view.seat, from })} />
 
         <p className="turn-banner" aria-live="polite">
           {mustShow

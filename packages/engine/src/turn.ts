@@ -115,6 +115,7 @@ function draw(deal: DealState, seat: Seat, from: 'stock' | 'open'): Result<DealS
     takenFromOpen: from === 'open' ? taken.id : null,
     undoable: null, // P4: the previous player's undo window closes once this player acts
     hadTurn: replaceAt(deal.hadTurn, seat, true),
+    openPickups: from === 'open' ? [...deal.openPickups, { seat, card: taken }] : deal.openPickups,
   });
 }
 

@@ -1,3 +1,4 @@
+import type { BotLevel } from '@my-rummy/bots';
 import { DEFAULT_HOUSE_RULES, type DealCount, type GameSetup, type HouseRules } from '@my-rummy/engine';
 import { useState } from 'react';
 
@@ -8,17 +9,27 @@ const RULE_OPTIONS: { key: keyof HouseRules; label: string; hint: string }[] = [
   { key: 'drops', label: 'Drops', hint: 'R17, not built yet' },
 ];
 
-export function SetupScreen({ onStart }: { onStart: (setup: GameSetup) => void }) {
+export type BotChoice = BotLevel | 'mixed';
+
+const BOT_OPTIONS: { value: BotChoice; label: string }[] = [
+  { value: 'easy', label: 'Easy' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'hard', label: 'Hard' },
+  { value: 'mixed', label: 'Mixed' },
+];
+
+export function SetupScreen({ onStart }: { onStart: (setup: GameSetup, bots: BotChoice) => void }) {
   const [players, setPlayers] = useState(3);
   const [deals, setDeals] = useState<DealCount>(3);
   const [rules, setRules] = useState<HouseRules>(DEFAULT_HOUSE_RULES);
+  const [bots, setBots] = useState<BotChoice>('medium');
 
   return (
     <form
       className="setup"
       onSubmit={(e) => {
         e.preventDefault();
-        onStart({ players, deals, rules });
+        onStart({ players, deals, rules }, bots);
       }}
     >
       <h1>My Rummy</h1>
@@ -40,6 +51,17 @@ export function SetupScreen({ onStart }: { onStart: (setup: GameSetup) => void }
             <label key={n} className="choice">
               <input type="radio" name="deals" checked={deals === n} onChange={() => setDeals(n)} />
               {n}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Bots</legend>
+        <div className="choices">
+          {BOT_OPTIONS.map(({ value, label }) => (
+            <label key={value} className="choice">
+              <input type="radio" name="bots" checked={bots === value} onChange={() => setBots(value)} />
+              {label}
             </label>
           ))}
         </div>

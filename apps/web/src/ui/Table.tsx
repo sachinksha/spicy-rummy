@@ -7,10 +7,12 @@ type TableProps = {
   canDrawStock: boolean;
   canDrawOpen: boolean;
   onDraw: (from: 'stock' | 'open') => void;
+  /** Bot level per seat, shown as a small tag. */
+  botLabels?: readonly (string | null)[];
 };
 
 /** Opponents, stock, open pile, wild joker and finish slot. */
-export function Table({ view, canDrawStock, canDrawOpen, onDraw }: TableProps) {
+export function Table({ view, canDrawStock, canDrawOpen, onDraw, botLabels = [] }: TableProps) {
   const { players } = view.setup;
   const opponents = Array.from({ length: players - 1 }, (_, i) => (view.seat + 1 + i) % players); // clockwise from me (R6)
   const top = view.openPile.at(-1);
@@ -24,6 +26,7 @@ export function Table({ view, canDrawStock, canDrawOpen, onDraw }: TableProps) {
             <li key={seat} className={`opponent${view.turn === seat && view.phase !== 'over' ? ' active' : ''}`}>
               <span className="opponent-name">
                 {seatName(seat)}
+                {botLabels[seat] && <span className="tag level">{botLabels[seat]}</span>}
                 {seat === view.dealer && <span className="tag">dealer</span>}
                 {s.sawWildJoker && <span className="tag seen" title="Has seen the wild joker (R8)">saw joker</span>}
               </span>

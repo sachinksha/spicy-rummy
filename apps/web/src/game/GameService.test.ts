@@ -113,3 +113,12 @@ describe('GameService', () => {
     expect(service.getView(0).status).not.toBe('playing');
   });
 });
+
+describe('GameService bot levels', () => {
+  it('uses a bot per seat and exposes their labels', async () => {
+    const { easyBot, hardBot } = await import('@my-rummy/bots');
+    const timers = fakeTimers();
+    const service = new GameService({ setup: SETUP, seed: 'levels', bot: [easyBot, easyBot, hardBot], ...timers });
+    expect(service.botLabels).toEqual([null, 'Easy', 'Hard']);
+  });
+});

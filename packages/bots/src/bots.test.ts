@@ -2,7 +2,8 @@ import { applyGameAction, classifyGroup, newGame, NO_WILD, parseCards, pendingSh
 import { DEFAULT_HOUSE_RULES, type DealCount } from '@my-rummy/engine';
 import { describe, expect, it } from 'vitest';
 import { arrangeHand, findDeclaration } from './arrange.ts';
-import { simpleBot } from './bot.ts';
+import { easyBot, hardBot, mediumBot, simpleBot } from './bot.ts';
+import { playGame, runTournament } from './tournament.ts';
 
 describe('arrangeHand', () => {
   it('finds pure sequences, sets and joker melds', () => {
@@ -64,5 +65,30 @@ describe('simpleBot', () => {
     expect(game.status).toBe('finished');
     expect(game.history.filter((d) => d.counted)).toHaveLength(3);
     expect(game.winners?.length).toBeGreaterThan(0);
+  });
+});
+
+describe('bot levels (milestone 5)', () => {
+  it.each([easyBot, mediumBot, hardBot])('$id finishes games with 2, 4 and 6 players using only legal moves', (bot) => {
+    for (const players of [2, 4, 6]) {
+      const game = playGame(Array.from({ length: players }, () => bot), 3, DEFAULT_HOUSE_RULES, `${bot.id}-${players}`);
+      expect(game.status).toBe('finished');
+    }
+  });
+
+  it('plays stronger at each level (seats rotate; same seeds every run)', () => {
+    const [easy, medium, hard] = runTournament({ bots: [easyBot, mediumBot, hardBot], games: 30, seed: 'levels' });
+    expect(medium!.avgPoints).toBeLessThan(easy!.avgPoints);
+    expect(hard!.avgPoints).toBeLessThan(easy!.avgPoints);
+    expect(hard!.wins).toBeGreaterThan(easy!.wins);
+    expect(medium!.wins).toBeGreaterThan(easy!.wins);
+  });
+
+  it('never looks at cards it is not allowed to see', () => {
+    // Bots get only a PlayerView; this checks the view hides the stock and other hands.
+    const game = newGame({ players: 3, deals: 3, rules: DEFAULT_HOUSE_RULES }, 'peek');
+    const view = viewFor(game, 1) as unknown as Record<string, unknown>;
+    expect(view).not.toHaveProperty('stock');
+    expect(view).not.toHaveProperty('hands');
   });
 });

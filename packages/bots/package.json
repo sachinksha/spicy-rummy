@@ -9,5 +9,8 @@
   },
   "dependencies": {
     "@my-rummy/engine": "*"
+  },
+  "scripts": {
+    "tournament": "node --experimental-strip-types scripts/tournament.ts"
   }
 }

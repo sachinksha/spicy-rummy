@@ -54,6 +54,7 @@ describe('R18 draw', () => {
     const after = play(before, { type: 'draw', player: 1, from: 'open' });
     expect(after.hands[1]).toContainEqual(top);
     expect(after.openPile).toHaveLength(0);
+    expect(after.openPickups).toEqual([{ seat: 1, card: top }]); // public record of pickups
   });
 
   it('allows only one draw per turn', () => {

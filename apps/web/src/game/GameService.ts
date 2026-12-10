@@ -2,7 +2,7 @@
 // React reads it through useSyncExternalStore; later the same interface can wrap a
 // WebSocket connection to a server (architecture doc: "Online play later").
 
-import { simpleBot, type Bot } from '@my-rummy/bots';
+import { mediumBot, type Bot } from '@my-rummy/bots';
 import {
   applyGameAction,
   newGame,
@@ -31,7 +31,8 @@ export type GameServiceOptions = {
   /** Start from an existing game state instead of a new game (tests, and replays later). */
   readonly game?: GameState;
   readonly humanSeat?: Seat;
-  readonly bot?: Bot;
+  /** One bot for every other seat, or a bot per seat (the human's entry is ignored). */
+  readonly bot?: Bot | readonly Bot[];
   readonly now?: () => number;
   readonly schedule?: (fn: () => void, ms: number) => unknown;
   readonly cancel?: (handle: unknown) => void;
@@ -44,6 +45,8 @@ export type GameServiceOptions = {
 export class GameService {
   readonly humanSeat: Seat;
   readonly startedAt: number;
+  /** Each seat's bot label (Easy, Medium, Hard); null for the human. */
+  readonly botLabels: readonly (string | null)[];
   #game: GameState;
   #log: LogEntry[] = [];
   #version = 0;
@@ -56,7 +59,7 @@ export class GameService {
   constructor({ setup, seed, game, ...options }: GameServiceOptions) {
     this.#opts = {
       humanSeat: 0,
-      bot: simpleBot,
+      bot: mediumBot,
       now: Date.now,
       schedule: (fn, ms) => setTimeout(fn, ms),
       cancel: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
@@ -66,6 +69,7 @@ export class GameService {
     };
     this.humanSeat = this.#opts.humanSeat;
     this.#game = game ?? newGame(setup, seed);
+    this.botLabels = Array.from({ length: this.#game.setup.players }, (_, s) => (s === this.humanSeat ? null : this.#botFor(s).label));
     this.startedAt = this.#opts.now();
     this.#scheduleBots();
   }
@@ -106,6 +110,11 @@ export class GameService {
     this.#listeners.clear();
   }
 
+  #botFor(seat: Seat): Bot {
+    const { bot } = this.#opts;
+    return Array.isArray(bot) ? (bot as readonly Bot[])[seat]! : (bot as Bot);
+  }
+
   /** Which bot seat should act next, if any. The human starts each deal with "Next deal". */
   #nextBotSeat(): Seat | null {
     const game = this.#game;
@@ -129,7 +138,7 @@ export class GameService {
       this.#timer = null;
       if (this.#disposed || this.#nextBotSeat() !== seat) return;
       const view = this.getView(seat);
-      const choice = this.#opts.bot.choose(view);
+      const choice = this.#botFor(seat).choose(view);
       const result = choice ? this.dispatch(choice) : null;
       if (!result?.ok) {
         // A bot bug must never stall the table: fall back to the first legal move.

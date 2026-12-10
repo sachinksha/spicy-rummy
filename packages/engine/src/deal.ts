@@ -39,6 +39,8 @@ export type DealState = {
   readonly finishSlot: Card | null;
   /** R21: who declared and the melds they showed. */
   readonly declaration: { readonly seat: Seat; readonly groups: readonly (readonly CardId[])[] } | null;
+  /** Cards taken from the open pile this deal, and by whom. Public: everyone at the table sees it. */
+  readonly openPickups: readonly { readonly seat: Seat; readonly card: Card }[];
   /** R24: the groups each other player arranged before showing; null until they show. */
   readonly shown: readonly (readonly (readonly CardId[])[] | null)[];
   /** R19: the card the current player just took from the open pile, which they may not discard. */
@@ -126,6 +128,7 @@ export function startDeal(setup: GameSetup, seed: string, dealIndex: number, dea
     finishSlot: null,
     declaration: null,
     shown: Array.from({ length: players }, () => null),
+    openPickups: [],
   };
 }
 
