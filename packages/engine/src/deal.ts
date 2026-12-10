@@ -1,10 +1,10 @@
 // Starting a deal. Rulebook: R4 (decks), R6 (dealer and direction),
 // R7 (wild joker), R8 (wild joker starts hidden), R9 (stock and open pile).
 
-import { buildShoe, decksFor, isPrintedJoker, type Card, type CardId, type NormalCard } from './cards.ts';
+import { buildShoe, isPrintedJoker, type DeckCount, type Card, type CardId, type NormalCard } from './cards.ts';
 import { createRng, shuffle } from './rng.ts';
 import type { MeldContext } from './melds.ts';
-import { isSpecialDeal, wildJokerUpfront, type GameSetup, type HouseRules } from './rules.ts';
+import { deckCount, isSpecialDeal, wildJokerUpfront, type GameSetup, type HouseRules } from './rules.ts';
 
 export const HAND_SIZE = 13;
 
@@ -12,6 +12,8 @@ export type Seat = number;
 
 export type DealState = {
   readonly dealIndex: number;
+  /** R4: decks in the shoe. Londons (R13) and redeals (R16) need 3. */
+  readonly decks: DeckCount;
   readonly dealer: Seat;
   /** hands[seat] */
   readonly hands: readonly (readonly Card[])[];
@@ -96,7 +98,8 @@ export function startDeal(setup: GameSetup, seed: string, dealIndex: number, dea
   const { players } = setup;
   const dealSeed = `${seed}/deal:${dealIndex}/attempt:${attempt}`;
   const rng = createRng(dealSeed);
-  let stock = shuffle(buildShoe(decksFor(players)), rng);
+  const decks = deckCount(setup);
+  let stock = shuffle(buildShoe(decks), rng);
 
   // R6: 13 cards each, one at a time, starting with the player after the dealer.
   const hands: Card[][] = Array.from({ length: players }, () => []);
@@ -131,6 +134,7 @@ export function startDeal(setup: GameSetup, seed: string, dealIndex: number, dea
 
   return {
     dealIndex,
+    decks,
     dealer,
     hands,
     stock,

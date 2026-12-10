@@ -1,5 +1,5 @@
 import { bestArrangement, formedMelds, solveDeclaration } from '@spicy-rummy/bots';
-import type { CardId, GameAction } from '@spicy-rummy/engine';
+import { countDoubles, deckCount, type CardId, type GameAction } from '@spicy-rummy/engine';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { GameClient } from '@spicy-rummy/protocol';
 import { SeatNamesContext } from '../game/names.ts';
@@ -143,6 +143,10 @@ export function GameScreen({ service, onNewGame, online, header }: GameScreenPro
 
   const latest = log.at(-1)?.text ?? '';
   const myTurn = view.turn === view.seat && (view.phase === 'draw' || view.phase === 'discard');
+  // R16: three doubles, at the moment a redeal could be asked for, but this game has too few decks.
+  // Without this the missing button looks like a bug.
+  const redealBarred =
+    myTurn && view.phase === 'draw' && !view.seats[view.seat]?.hadTurn && !has('requestRedeal') && deckCount(view.setup) < 3 && countDoubles(view.hand) >= 3;
 
   return (
     <SeatNamesContext.Provider value={service.nameOf}>
@@ -281,6 +285,15 @@ export function GameScreen({ service, onNewGame, online, header }: GameScreenPro
             {advice?.note && (
               <p className="discard-note" aria-live="polite">
                 {advice.note}
+              </p>
+            )}
+            {redealBarred && (
+              <p className="discard-note redeal-note">
+                You have three doubles, but a redeal needs 3 decks, so only games of 3–6 players have one (
+                <button type="button" className="rule-link" onClick={() => setRulesAt('R16')}>
+                  R16
+                </button>
+                ).
               </p>
             )}
           </>

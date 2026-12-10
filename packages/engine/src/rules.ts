@@ -1,6 +1,8 @@
 // Game setup and house rules. Rulebook: "Game setup and house rules" table.
 // Every optional rule lives here; no rule reads a global.
 
+import { decksFor, legacyDecksFor, type DeckCount } from './cards.ts';
+
 /** R2: a game is 1, 3, 5 or 7 deals. 2 is still accepted so games saved before that change can finish. */
 export type DealCount = 1 | 2 | 3 | 5 | 7;
 /** The deal counts a new game can choose (R2). */
@@ -39,7 +41,21 @@ export type GameSetup = {
   /** R2 */
   readonly deals: DealCount;
   readonly rules: HouseRules;
+  /**
+   * R4: how many decks are in the shoe. `newGame` fills it in from the player count, so it is
+   * saved with the game; setups saved before it existed get `legacyDecksFor` via `setupFromSave`.
+   */
+  readonly decks?: DeckCount;
 };
+
+/** The deck count for this setup: what was saved with it, else today's rule (R4). */
+export const deckCount = (setup: Pick<GameSetup, 'players' | 'decks'>): DeckCount => setup.decks ?? decksFor(setup.players);
+
+/**
+ * For a setup read back from a save (a game record, a server room): fills in house rules added
+ * since, and the deck count the game was actually dealt with.
+ */
+export const setupFromSave = (setup: GameSetup): GameSetup => ({ ...withDefaultRules(setup), decks: setup.decks ?? legacyDecksFor(setup.players) });
 
 /**
  * R7, R28: with the joker-free ends house rule (on by default) in a game of 3 or more deals,

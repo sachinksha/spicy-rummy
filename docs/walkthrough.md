@@ -90,7 +90,7 @@ Four things to notice:
 
 **Seeded randomness.** `rng.ts` is a small seeded generator (a string hash into mulberry32). Each deal is shuffled from `${seed}/deal:${dealIndex}/attempt:${attempt}`, so deal 3 is the same whatever happened in deals 1 and 2, and a void deal's replay (attempt 1) gets a fresh shuffle. The seed is secret: whoever has it can rebuild every hand. Online it never leaves the server.
 
-**Card IDs.** The shoe is built in a fixed order and each card's ID is its position in it (0 to 107, or 0 to 161 with three decks). Two 7♥s from different decks are different cards with different IDs. IDs are stable within a deal and reused across deals.
+**Card IDs.** The shoe is built in a fixed order and each card's ID is its position in it (0 to 53 with one deck, 0 to 161 with three). Two 7♥s from different decks are different cards with different IDs. IDs are stable within a deal and reused across deals.
 
 ## Stop 3: hidden information
 

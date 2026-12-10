@@ -134,3 +134,26 @@ describe('GameScreen between deals', () => {
     expect(screen.getByText('Ungrouped (13)')).toBeTruthy();
   });
 });
+
+describe('R16 redeal note', () => {
+  // You hold three doubles at the start of your first turn.
+  function withDoubles(decks: 2 | 3): GameService {
+    const setup = { players: 3, deals: 3 as const, decks, rules: DEFAULT_HOUSE_RULES };
+    const g = newGame(setup, 'redeal-note');
+    const hand = parseCards('4H 4H 9C 9C KS KS 2D 5D 7S JC QH 3S 8D', 5000);
+    const game = { ...g, deal: { ...g.deal, turn: 0, phase: 'draw' as const, hands: [hand, g.deal.hands[1]!, g.deal.hands[2]!] } };
+    return new GameService({ setup, seed: 'redeal-note', game, schedule: () => null, cancel: () => {} });
+  }
+
+  it('offers the redeal with 3 decks', () => {
+    render(<GameScreen service={withDoubles(3)} onNewGame={() => {}} />);
+    expect(screen.getByText('Ask for redeal (three doubles)')).toBeTruthy();
+    expect(screen.queryByText(/a redeal needs 3 decks/)).toBeNull();
+  });
+
+  it('explains why there is no redeal with fewer decks (a game saved with 2 decks)', () => {
+    render(<GameScreen service={withDoubles(2)} onNewGame={() => {}} />);
+    expect(screen.queryByText('Ask for redeal (three doubles)')).toBeNull();
+    expect(screen.getByText(/a redeal needs 3 decks/)).toBeTruthy();
+  });
+});

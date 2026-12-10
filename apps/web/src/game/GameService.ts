@@ -3,6 +3,7 @@
 
 import { BOTS, mediumBot, type Bot, type BotLevel } from '@spicy-rummy/bots';
 import {
+  setupFromSave,
   applyGameAction,
   newGame,
   pendingShows,
@@ -86,7 +87,7 @@ export class GameService implements GameClient {
   static fromRecord(record: GameRecord, options: Omit<GameServiceOptions, 'setup' | 'seed' | 'replay' | 'startedAt' | 'humanSeat' | 'bot'> = {}): GameService {
     return new GameService({
       ...options,
-      setup: record.setup,
+      setup: setupFromSave(record.setup), // records from before a rule or deck change replay as they were dealt
       seed: record.seed,
       humanSeat: record.humanSeat,
       startedAt: record.startedAt,

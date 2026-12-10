@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parseCards } from './cards.ts';
 import type { Seat } from './deal.ts';
 import { applyGameAction, gameWinners, legalGameActions, newGame, type GameAction, type GameState } from './game.ts';
-import { DEFAULT_HOUSE_RULES, type DealCount } from './rules.ts';
+import { DEFAULT_HOUSE_RULES, setupFromSave, type DealCount } from './rules.ts';
 import type { Result } from './turn.ts';
 
 const game = (players = 3, deals: DealCount = 3) => newGame({ players, deals, rules: DEFAULT_HOUSE_RULES }, 'game-tests');
@@ -208,9 +208,16 @@ describe('R16 redeal for three doubles', () => {
     expect(replay.dealer).toBe(g.dealer);
   });
 
-  it('is not possible with 2 decks (2–3 players)', () => {
+  it('is possible with 3 players, who play with 3 decks', () => {
     const g = withHand(game(3, 3), DOUBLES);
-    expect(ruleOf(applyGameAction(g, { type: 'requestRedeal', player: g.deal.turn }))).toBe('R16');
+    expect(legalGameActions(g, g.deal.turn)).toContainEqual({ type: 'requestRedeal', player: g.deal.turn });
+  });
+
+  it('is not possible with fewer than 3 decks: a 2-player game, or a 3-player game saved with 2 decks', () => {
+    const two = withHand(game(2, 3), DOUBLES);
+    expect(ruleOf(applyGameAction(two, { type: 'requestRedeal', player: two.deal.turn }))).toBe('R16');
+    const old = withHand(newGame(setupFromSave({ players: 3, deals: 3, rules: DEFAULT_HOUSE_RULES }), 'game-tests'), DOUBLES);
+    expect(ruleOf(applyGameAction(old, { type: 'requestRedeal', player: old.deal.turn }))).toBe('R16');
   });
 
   it('is not possible after the first draw', () => {

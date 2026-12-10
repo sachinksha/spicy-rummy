@@ -4,7 +4,7 @@ import { looseCardOuts } from './outs.ts';
 
 /** Seat 0 of 2 holds `hand`; deal 1 of 3, so there is no wild joker. Two decks: 2 copies of a face, 4 jokers. */
 function viewWith(hand: string): PlayerView {
-  const g = newGame({ players: 2, deals: 3, rules: DEFAULT_HOUSE_RULES }, 'outs');
+  const g = newGame({ players: 2, deals: 3, decks: 2, rules: DEFAULT_HOUSE_RULES }, 'outs');
   return viewFor({ ...g, deal: { ...g.deal, hands: [parseCards(hand, 500), g.deal.hands[1]!], turn: 0, phase: 'discard', openPile: parseCards('2C', 900) } }, 0);
 }
 const outsOf = (view: PlayerView, label: string) => {

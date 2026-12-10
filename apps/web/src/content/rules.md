@@ -16,8 +16,8 @@
 
 | Players | Decks | Printed jokers | Total cards |
 | --- | --- | --- | --- |
-| 2–3 | 2 | 4 | 108 |
-| 4–6 | 3 | 6 | 162 |
+| 2 | 1 | 2 | 54 |
+| 3–6 | 3 | 6 | 162 |
 
 **R5. Card rank.** A, 2, 3 … 10, J, Q, K. The ace can be low or high: A-2-3 and Q-K-A are both sequences, but K-A-2 is not.
 
@@ -35,9 +35,9 @@
 
 **R11. Impure sequence.** 3 or more consecutive cards of the same suit, with one or more jokers standing in for missing cards, for example 5♥ 🃏 7♥.
 
-**R12. Set.** 3 or 4 cards of the same rank, each in a different suit. Jokers can fill gaps. Even with two decks, a suit can't repeat inside a set.
+**R12. Set.** 3 or 4 cards of the same rank, each in a different suit. Jokers can fill gaps. Even with three decks, a suit can't repeat inside a set.
 
-**R13. London (3 decks only).** 3 identical cards, same rank and same suit, for example 7♥ 7♥ 7♥. It's only possible with 3 decks (4–6 players). No joker can stand in for a missing card. A London counts as a pure sequence everywhere: for a valid declaration (R22), for counting a loser's hand (R26) and for seeing the wild joker (R8).
+**R13. London (3 decks only).** 3 identical cards, same rank and same suit, for example 7♥ 7♥ 7♥. It's only possible with 3 decks (3–6 players). No joker can stand in for a missing card. A London counts as a pure sequence everywhere: for a valid declaration (R22), for counting a loser's hand (R26) and for seeing the wild joker (R8).
 
 **R14. Jokers.** Printed jokers and wild jokers (R7) can stand in for any card in an impure sequence or a set. A printed joker never counts toward a pure sequence. A wild-joker card in its **natural place** keeps a sequence pure: if 5s are wild, 4♥ 5♥ 6♥ is still a pure sequence. Unused jokers in your hand cost nothing when points are counted. Until a player has seen the wild joker (R8), wild-joker cards are plain cards for them: they can't stand in for anything and score at face value. A meld needs at least one card that isn't standing in as a joker: three printed jokers on their own aren't a meld.
 
@@ -59,7 +59,7 @@
 
 Every turn is draw, then discard, until someone can declare. Play starts with the player next to the dealer, in the direction from R6.
 
-**R16. Redeal for three doubles (3 decks only).** A **double** is two identical cards, same rank and suit; a London or a pair of printed jokers doesn't count. A player whose starting hand holds three or more doubles may ask for a redeal at the start of their first turn, before their first draw. The game offers this only when the hand qualifies. The requester's hand is shown to everyone, then the deal is void as in R20: everyone scores 0 and the same dealer deals again. The redeal doesn't count toward the number of deals, so a redealt first deal is still the first deal (R7, R28).
+**R16. Redeal for three doubles (3 decks only).** A **double** is two identical cards, same rank and suit; a London or a pair of printed jokers doesn't count. A player whose starting hand holds three or more doubles may ask for a redeal at the start of their first turn, before their first draw. The game offers this only when the hand qualifies. A 2-player game uses one deck, so it has no doubles and no redeals. The requester's hand is shown to everyone, then the deal is void as in R20: everyone scores 0 and the same dealer deals again. The redeal doesn't count toward the number of deals, so a redealt first deal is still the first deal (R7, R28).
 
 **R17. Drop (house rule, off by default).** With drops off, nobody can leave a deal, at the start or later; every hand is played to the end. The only way out is to abandon the whole game by starting or setting up a new one. With drops on, a player may drop at the start of their turn, before drawing: a **first drop**, before their first draw, costs 20 points; a **middle drop**, any time after that, costs 40.
 

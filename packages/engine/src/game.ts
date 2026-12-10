@@ -7,7 +7,7 @@
 
 import { startDeal, nextSeat, type DealOutcome, type DealState, type Seat } from './deal.ts';
 import { createRng } from './rng.ts';
-import { withDefaultRules, type GameSetup } from './rules.ts';
+import { deckCount, withDefaultRules, type GameSetup } from './rules.ts';
 import { scoreDeal, type DealScore } from './scoring.ts';
 import { applyDealAction, legalDealActions, type DealAction, type Result } from './turn.ts';
 
@@ -43,7 +43,8 @@ export type GameState = {
 
 /** R6: players cut and the lowest card deals first; here the seeded generator stands in for the cut. */
 export function newGame(given: GameSetup, seed: string): GameState {
-  const setup = withDefaultRules(given);
+  // The deck count is fixed here and kept in the setup, so a saved game replays with the same shoe.
+  const setup = { ...withDefaultRules(given), decks: deckCount(given) };
   const dealer = createRng(`${seed}/cut`).int(setup.players);
   const zeros = Array.from({ length: setup.players }, () => 0);
   return {

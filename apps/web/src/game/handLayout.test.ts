@@ -4,7 +4,7 @@ import { calledOffLayout, declareStatus, discardAdvice, labelGroup, openCardHint
 
 /** A view where seat 0 holds `hand` and is in `phase` on their own turn. */
 function viewWith(hand: string, phase: 'draw' | 'discard' = 'discard', open?: string, hints = true): PlayerView {
-  const g = newGame({ players: 2, deals: 3, rules: { ...DEFAULT_HOUSE_RULES, classicDeclarations: false, hints } }, 'layout'); // P2 check on // deal 1 of 3: no wild joker
+  const g = newGame({ players: 2, deals: 3, decks: 2, rules: { ...DEFAULT_HOUSE_RULES, classicDeclarations: false, hints } }, 'layout'); // two decks, as these hands were written for // P2 check on // deal 1 of 3: no wild joker
   const cards = parseCards(hand, 500);
   const openPile = open ? parseCards(open, 900) : g.deal.openPile;
   return viewFor({ ...g, setup: { ...g.setup, rules: { ...g.setup.rules, hints } }, deal: { ...g.deal, hands: [cards, g.deal.hands[1]!], turn: 0, phase, openPile, rules: { ...g.deal.rules, hints } } }, 0);

@@ -290,11 +290,11 @@ export function countDoubles(hand: readonly Card[]): number {
   return [...faces.values()].filter((n) => n === 2).length;
 }
 
-/** R16: 3 decks only, at the start of the player's first turn, before their first draw, with three or more doubles. */
+/** R16: 3 decks only (3–6 players), at the start of the player's first turn, before their first draw, with three or more doubles. */
 function redealBlocker(deal: DealState, seat: Seat): RuleError | null {
   if (deal.turn !== seat) return { rule: 'R16', message: 'A redeal can only be asked for on your own turn' };
   if (deal.phase !== 'draw' || deal.hadTurn[seat]) return { rule: 'R16', message: 'A redeal can only be asked for before your first draw' };
-  if (deal.hands.length < 4) return { rule: 'R16', message: 'Redeals are only for games with 3 decks (4–6 players)' };
+  if (deal.decks < 3) return { rule: 'R16', message: 'Redeals are only for games with 3 decks (3–6 players)' };
   if (countDoubles(deal.hands[seat] ?? []) < 3) return { rule: 'R16', message: 'A redeal needs three doubles in your starting hand' };
   return null;
 }
