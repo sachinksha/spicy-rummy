@@ -129,7 +129,7 @@ Multipliers combine, so ×2 and ×½ cancel out. Example: in the first deal, a l
 
 **R29. Settling up.** The winner of a deal scores 0. Each loser's points for the deal are added to their game total (R2): their card points after the cap and multipliers (R27, R28), or a drop penalty (R17), or a wrong-declaration penalty (R23).
 
-**R30. Discards by player.** There is still one open pile with one card on top (R18), but everyone can see every card each player has discarded this deal, in the order they threw it: who picked it up from the open pile, which cards went back into the stock when it was rebuilt (R20), and which were thrown after that player had seen the wild joker (R8). An undone discard (P4) leaves no trace. This is our house variant, in which each player keeps their own discard stack.
+**R30. Discards by player.** There is still one open pile with one card on top (R18), but everyone can see every card each player has discarded this deal, in the order they threw it: who picked it up from the open pile, which cards went back into the stock when it was rebuilt (R20), and which were thrown after that player had seen the wild joker (R8). An undone discard (P4) leaves no trace. This is our house variant, in which each player keeps their own discard stack. At the table, each player's last three discards sit beside their seat, newest on the right; tap them to see every player's full list.
 
 ## Player aids
 

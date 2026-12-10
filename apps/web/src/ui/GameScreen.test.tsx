@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GameService } from '../game/GameService.ts';
 import { GameScreen } from './GameScreen.tsx';
+import { SEAT_DISCARDS_SHOWN, SeatDiscards } from './DiscardPiles.tsx';
 
 afterEach(cleanup);
 
@@ -133,5 +134,37 @@ describe('GameScreen between deals', () => {
     // The bug needs card ids from the old groups to come back in the new hand; make sure they do.
     expect(s.getView(0).hand.some((c) => firstHand.has(c.id))).toBe(true);
     expect(screen.getByText('Ungrouped (13)')).toBeTruthy();
+  });
+});
+
+describe('R30 discards at each seat', () => {
+  it('shows your latest discards at your seat and opens every player’s full list from there', () => {
+    const s = service();
+    render(<GameScreen service={s} onNewGame={() => {}} />);
+    expect(screen.queryByRole('button', { name: /Show all discards/ })).toBeNull(); // nothing thrown yet
+    fireEvent.click(screen.getByLabelText('Draw from the stock'));
+    const card = s.getView(0).hand[0]!;
+    act(() => void s.dispatch({ type: 'discard', player: 0, card: card.id }));
+    const seat = screen.getByRole('button', { name: /^You discarded 1, latest .*Show all discards/ });
+    expect(seat.querySelectorAll(`[data-discard-id="${card.id}"]`)).toHaveLength(1);
+    fireEvent.click(seat);
+    const dialog = screen.getByRole('dialog', { name: 'Discards this deal' });
+    expect(within(dialog).getByLabelText('You discarded 1 cards')).toBeTruthy();
+    expect(dialog.querySelector('.discard-row.focus')?.textContent).toContain('You');
+    fireEvent.click(within(dialog).getByText('Close'));
+    expect(screen.queryByRole('dialog', { name: 'Discards this deal' })).toBeNull();
+  });
+
+  it('keeps only the last few on the table, with a count of the rest', () => {
+    const view = service().getView(0);
+    const thrown = view.hand.slice(0, 5).map((card) => ({ seat: 1, card, takenBy: null, reshuffled: false, sawWildJoker: false }));
+    const onOpen = vi.fn();
+    render(<SeatDiscards view={{ ...view, discards: thrown }} seat={1} onOpen={onOpen} />);
+    const button = screen.getByRole('button', { name: /discarded 5, latest .*Show all discards/ });
+    const shown = [...button.querySelectorAll('[data-discard-id]')].map((e) => Number(e.getAttribute('data-discard-id')));
+    expect(shown).toEqual(thrown.slice(-SEAT_DISCARDS_SHOWN).map((d) => d.card.id)); // newest last
+    expect(button.textContent).toContain(`+${5 - SEAT_DISCARDS_SHOWN}`);
+    fireEvent.click(button);
+    expect(onOpen).toHaveBeenCalledWith(1);
   });
 });

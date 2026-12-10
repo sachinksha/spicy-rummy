@@ -133,7 +133,7 @@ button.card:hover:not(:disabled) { background: var(--card); transform: translate
 .table-top {
   /* A round table (oval felt) with seats placed by seatPosition() in Table.tsx. */
   position: relative;
-  height: 380px;
+  height: 440px;
   border-radius: 50% / 46%;
   background: radial-gradient(ellipse at center, #2a7a52 0%, #1c5c3d 70%, #164a31 100%);
   box-shadow: inset 0 0 0 10px #5a3a22, inset 0 0 0 13px #7a5232, inset 0 0 40px rgb(0 0 0 / 0.5);
@@ -149,7 +149,7 @@ button.card:hover:not(:disabled) { background: var(--card); transform: translate
   border-radius: var(--radius);
   background: rgb(0 0 0 / 0.35);
   border: 2px solid transparent;
-  max-width: 140px;
+  max-width: 160px;
   text-align: center;
 }
 .opponent.active, .seat-you.active { border-color: var(--accent); }
@@ -168,9 +168,9 @@ button.card:hover:not(:disabled) { background: var(--card); transform: translate
 }
 @media (max-width: 520px) {
   .table-top { height: 380px; border-radius: 40% / 26%; }
-  .piles { gap: 5px; top: 52%; }
-  .piles .card { width: 46px; height: 64px; }
-  .pile-label { font-size: 0.6rem; max-width: 44px; line-height: 1.1; }
+  .piles { gap: 4px; top: 52%; }
+  .piles .card { width: 40px; height: 56px; }
+  .pile-label { font-size: 0.6rem; max-width: 40px; line-height: 1.1; }
   .opponent { padding: 3px 5px; max-width: 78px; font-size: 0.75rem; gap: 2px; }
   .opponent .tag { font-size: 0.55rem; padding: 0 4px; }
   .opponent-cards .card { width: 20px; height: 28px; }
@@ -239,8 +239,28 @@ button.card:hover:not(:disabled) { background: var(--card); transform: translate
 .winner { font-size: 1.2rem; font-weight: 700; color: var(--accent); }
 .card-badge.new { background: #7fd1ff; color: #0b2a3a; top: 48%; bottom: auto; }
 
+/* R30: a seat's latest discards, on the table, newest on the right (outlined); tap for the full list. */
+.seat-discards {
+  display: flex; align-items: center; gap: 4px; padding: 3px 5px; min-height: 0;
+  background: rgb(0 0 0 / 0.25); border: 1px solid rgb(255 255 255 / 0.15); border-radius: 6px; cursor: pointer; color: inherit;
+}
+.seat-discards:hover, .seat-discards:focus-visible { border-color: var(--accent); }
+.seat-discards ol { display: flex; gap: 2px; list-style: none; margin: 0; padding: 0; }
+.seat-discards .discard:last-child .card { box-shadow: 0 0 0 2px var(--accent); }
+.seat-discards-more { font-size: 0.7rem; color: var(--felt-quiet); font-weight: 600; }
+.seat-you .seat-discards { margin-left: 6px; }
+.discards-dialog .discards { background: none; padding: 0; }
+.discard-row.focus { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+@media (max-width: 520px) {
+  .table-top { height: 420px; }
+  .seat-discards { padding: 2px 3px; gap: 2px; }
+  .seat-discards .card.small { width: 22px; height: 31px; font-size: 0.6rem; }
+  .seat-discards .discard:nth-last-child(n + 3) { display: none; }
+  .seat-discards-more { font-size: 0.6rem; }
+}
+
 /* R30: discards by player */
-.discards { background: var(--panel); border-radius: var(--radius); padding: 10px 12px; display: grid; gap: 6px; }
+.discards { display: grid; gap: 8px; }
 .discards-title { font-size: 0.95rem; margin: 0; }
 .discard-row { display: grid; grid-template-columns: 4.5rem 1fr auto; gap: 8px; align-items: center; }
 .discard-who { font-weight: 600; font-size: 0.85rem; }

@@ -1,17 +1,19 @@
-import { wildJokerUpfront, type PlayerView } from '@spicy-rummy/engine';
+import { wildJokerUpfront, type PlayerView, type Seat } from '@spicy-rummy/engine';
 import { useSeatName } from '../game/names.ts';
 import { Card, CardBack } from './Card.tsx';
+import { SeatDiscards } from './DiscardPiles.tsx';
 
 type TableProps = {
   view: PlayerView;
   canDrawStock: boolean;
   canDrawOpen: boolean;
   onDraw: (from: 'stock' | 'open') => void;
-  /** Bot level per seat, shown as a small tag. */
   /** A bot level label per seat ("Hard"), or null for people. */
   botLabel?: (seat: number) => string | null;
   /** P3: why the top open card would help you, if it would. */
   openHint?: string | null;
+  /** R30: open the full discard list, at this seat's row. */
+  onShowDiscards?: (seat: Seat) => void;
 };
 
 /**
@@ -26,7 +28,7 @@ export function seatPosition(i: number, players: number): { left: number; top: n
 }
 
 /** A round table: opponents around the edge, stock, open pile, wild joker and finish slot in the middle. */
-export function Table({ view, canDrawStock, canDrawOpen, onDraw, botLabel = () => null, openHint = null }: TableProps) {
+export function Table({ view, canDrawStock, canDrawOpen, onDraw, botLabel = () => null, openHint = null, onShowDiscards = () => {} }: TableProps) {
   const seatName = useSeatName();
   const { players } = view.setup;
   const opponents = Array.from({ length: players - 1 }, (_, i) => (view.seat + 1 + i) % players); // clockwise from me (R6)
@@ -55,6 +57,7 @@ export function Table({ view, canDrawStock, canDrawOpen, onDraw, botLabel = () =
               <span className="opponent-cards" aria-label={`${s.cardCount} cards`}>
                 <CardBack small label="" /> × {s.cardCount}
               </span>
+              <SeatDiscards view={view} seat={seat} onOpen={onShowDiscards} />
             </li>
           );
         })}
@@ -96,6 +99,7 @@ export function Table({ view, canDrawStock, canDrawOpen, onDraw, botLabel = () =
         <span className="direction" aria-hidden="true">
           ↻ clockwise
         </span>
+        <SeatDiscards view={view} seat={view.seat} onOpen={onShowDiscards} />
       </div>
     </section>
   );

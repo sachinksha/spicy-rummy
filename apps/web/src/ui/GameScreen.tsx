@@ -1,5 +1,5 @@
 import { bestArrangement, formedMelds, solveDeclaration } from '@spicy-rummy/bots';
-import type { CardId, GameAction } from '@spicy-rummy/engine';
+import type { CardId, GameAction, Seat } from '@spicy-rummy/engine';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { GameClient } from '@spicy-rummy/protocol';
 import { SeatNamesContext } from '../game/names.ts';
@@ -8,7 +8,7 @@ import { cardsOf, declareStatus, sortGroups, discardAdvice, moveCards, openCardH
 import { useGameLog, usePlayerView } from '../game/useGame.ts';
 import { CardFlights } from './CardFlights.tsx';
 import { DealResult } from './DealResult.tsx';
-import { DiscardPiles } from './DiscardPiles.tsx';
+import { DiscardsDialog } from './DiscardPiles.tsx';
 import { Hand } from './Hand.tsx';
 import { RulesDialog } from './Rules.tsx';
 import { SoundToggle } from './SoundToggle.tsx';
@@ -42,6 +42,9 @@ export function GameScreen({ service, onNewGame, online, header }: GameScreenPro
   const [error, setError] = useState<{ message: string; rule: string } | null>(null);
   // The rules dialog, optionally opened at one rule (from an error message).
   const [rulesAt, setRulesAt] = useState<string | null | false>(false);
+  // R30: whose discards the full list opened at; false while it's closed.
+  const [discardsAt, setDiscardsAt] = useState<Seat | null | false>(false);
+  const closeDiscards = useCallback(() => setDiscardsAt(false), []);
   const closeRules = useCallback(() => setRulesAt(false), []);
 
   // Point 5: remember which card just arrived so the hand can highlight it until it leaves or the next draw.
@@ -165,7 +168,7 @@ export function GameScreen({ service, onNewGame, online, header }: GameScreenPro
       {header && <div className="game-subhead">{header}</div>}
 
       <main className="board">
-        <Table view={view} openHint={openHint} botLabel={service.botLabel} canDrawStock={canDraw('stock')} canDrawOpen={canDraw('open')} onDraw={(from) => send({ type: 'draw', player: view.seat, from })} />
+        <Table view={view} openHint={openHint} botLabel={service.botLabel} onShowDiscards={setDiscardsAt} canDrawStock={canDraw('stock')} canDrawOpen={canDraw('open')} onDraw={(from) => send({ type: 'draw', player: view.seat, from })} />
 
         <p className="turn-banner" aria-live="polite">
           {mustShow
@@ -285,7 +288,6 @@ export function GameScreen({ service, onNewGame, online, header }: GameScreenPro
             )}
           </>
         )}
-        <DiscardPiles view={view} />
         {error && (
           <p className="error" role="alert">
             {error.message}
@@ -301,6 +303,7 @@ export function GameScreen({ service, onNewGame, online, header }: GameScreenPro
           </p>
         )}
         {rulesAt !== false && <RulesDialog rule={rulesAt} onClose={closeRules} />}
+        {discardsAt !== false && <DiscardsDialog view={view} focus={discardsAt} onClose={closeDiscards} />}
       </main>
 
       <SidePanel view={view} log={log} startedAt={service.startedAt} {...(service.recordText ? { recordText: service.recordText } : {})} />
