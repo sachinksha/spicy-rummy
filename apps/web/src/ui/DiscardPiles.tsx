@@ -1,4 +1,4 @@
-import type { PlayerView, Seat } from '@my-rummy/engine';
+import { wildJokerUpfront, type PlayerView, type Seat } from '@my-rummy/engine';
 import { useSeatName } from '../game/names.ts';
 import { Card, cardName } from './Card.tsx';
 
@@ -10,6 +10,8 @@ import { Card, cardName } from './Card.tsx';
 export function DiscardPiles({ view }: { view: PlayerView }) {
   const seatName = useSeatName();
   const { players } = view.setup;
+  // In a one-deal game everyone sees the wild joker from the start, so the marker would be on every card.
+  const marksJoker = !wildJokerUpfront(view.setup);
   const order: Seat[] = Array.from({ length: players }, (_, i) => (view.seat + i) % players);
   const pickups = (seat: Seat) => view.discards.filter((d) => d.takenBy === seat);
 
@@ -26,7 +28,7 @@ export function DiscardPiles({ view }: { view: PlayerView }) {
               {thrown.length === 0 && <li className="discard-none">nothing yet</li>}
               {thrown.map((d) => {
                 const notes = [
-                  d.sawWildJoker && 'after seeing the wild joker',
+                  marksJoker && d.sawWildJoker && 'after seeing the wild joker',
                   d.takenBy !== null && `taken by ${seatName(d.takenBy)}`,
                   d.reshuffled && 'back in the stock',
                 ].filter(Boolean);
@@ -34,7 +36,7 @@ export function DiscardPiles({ view }: { view: PlayerView }) {
                   <li
                     key={d.card.id}
                     data-discard-id={d.card.id}
-                    className={['discard', d.takenBy !== null && 'taken', d.reshuffled && 'reshuffled', d.sawWildJoker && 'after-joker'].filter(Boolean).join(' ')}
+                    className={['discard', d.takenBy !== null && 'taken', d.reshuffled && 'reshuffled', marksJoker && d.sawWildJoker && 'after-joker'].filter(Boolean).join(' ')}
                     title={[cardName(d.card), ...notes].join(', ')}
                   >
                     <Card card={d.card} small />
@@ -52,7 +54,12 @@ export function DiscardPiles({ view }: { view: PlayerView }) {
         );
       })}
       <p className="discard-legend">
-        <span className="legend-dot" aria-hidden="true" /> thrown after that player saw the wild joker · faded: picked up or back in the stock
+        {marksJoker && (
+          <>
+            <span className="legend-dot" aria-hidden="true" /> thrown after that player saw the wild joker ·{' '}
+          </>
+        )}
+        faded: picked up or back in the stock
       </p>
     </section>
   );

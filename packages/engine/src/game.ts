@@ -7,7 +7,7 @@
 
 import { startDeal, nextSeat, type DealOutcome, type DealState, type Seat } from './deal.ts';
 import { createRng } from './rng.ts';
-import type { GameSetup } from './rules.ts';
+import { withDefaultRules, type GameSetup } from './rules.ts';
 import { scoreDeal, type DealScore } from './scoring.ts';
 import { applyDealAction, legalDealActions, type DealAction, type Result } from './turn.ts';
 
@@ -42,7 +42,8 @@ export type GameState = {
 };
 
 /** R6: players cut and the lowest card deals first; here the seeded generator stands in for the cut. */
-export function newGame(setup: GameSetup, seed: string): GameState {
+export function newGame(given: GameSetup, seed: string): GameState {
+  const setup = withDefaultRules(given);
   const dealer = createRng(`${seed}/cut`).int(setup.players);
   const zeros = Array.from({ length: setup.players }, () => 0);
   return {

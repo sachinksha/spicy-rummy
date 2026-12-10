@@ -4,7 +4,7 @@
 import { buildShoe, decksFor, isPrintedJoker, type Card, type CardId, type NormalCard } from './cards.ts';
 import { createRng, shuffle } from './rng.ts';
 import type { MeldContext } from './melds.ts';
-import { isSpecialDeal, type GameSetup, type HouseRules } from './rules.ts';
+import { isSpecialDeal, wildJokerUpfront, type GameSetup, type HouseRules } from './rules.ts';
 
 export const HAND_SIZE = 13;
 
@@ -136,7 +136,8 @@ export function startDeal(setup: GameSetup, seed: string, dealIndex: number, dea
     stock,
     openPile: [first],
     wildJoker,
-    sawWildJoker: Array.from({ length: players }, () => false),
+    // R8: hidden until each player looks, except in a one-deal game, where it starts face up.
+    sawWildJoker: Array.from({ length: players }, () => wildJoker !== null && wildJokerUpfront(setup)),
     seed: dealSeed,
     turn: nextSeat(dealer, players), // R6: play starts with the player after the dealer
     phase: 'draw',

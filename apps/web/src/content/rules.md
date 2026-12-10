@@ -6,7 +6,7 @@
 
 **R1. Goal of a hand.** Be the first player to arrange all 13 cards into valid sequences and sets, then declare. Melds stay hidden in your hand until you declare; nothing goes on the table during play.
 
-**R2. Goal of the game.** A game is a fixed number of deals (hands): 2, 3, 5 or 7, chosen at setup. In a game of 3 or more deals, the first and last deals have no wild joker (R7) and score double (R28). In each deal the winner scores 0 and every loser takes penalty points (R25–R29). After the last deal, the lowest total wins. A tie goes to the player who won more deals.
+**R2. Goal of the game.** A game is a fixed number of deals (hands), from 1 to 7, chosen at setup. In a game of 3 or more deals, the first and last deals have no wild joker (R7) and score double (R28), unless the joker-free ends house rule is turned off. In each deal the winner scores 0 and every loser takes penalty points (R25–R29). After the last deal, the lowest total wins. A tie goes to the player who won more deals.
 
 ## Setup
 
@@ -23,9 +23,9 @@
 
 **R6. Dealer and direction.** Players cut, and the lowest card deals first. The dealer deals 13 cards to each player, one at a time. Play passes clockwise, and the deal moves one seat clockwise each hand.
 
-**R7. Wild joker.** After the deal, take a random card from the stock and place it **face down**, crosswise under the stock. Every card of that rank, in all four suits, is a wild joker for this deal. If the card is a printed joker, shuffle it back into the stock and take another; the wild joker is never a printed joker. In a game of 3 or more deals, the **first and last deals have no wild joker**: only the printed jokers are wild.
+**R7. Wild joker.** After the deal, take a random card from the stock and place it **face down**, crosswise under the stock. Every card of that rank, in all four suits, is a wild joker for this deal. If the card is a printed joker, shuffle it back into the stock and take another; the wild joker is never a printed joker. In a game of 3 or more deals, the **first and last deals have no wild joker**: only the printed jokers are wild. This is the joker-free ends house rule, on by default; turned off, every deal has a wild joker.
 
-**R8. Seeing the wild joker.** The wild joker stays hidden until a player chooses to look. On their turn, a player whose hand holds a pure sequence or a London (R13), as checked by the game, may look at it. The others are only told that this player has seen it, and a marker appears beside that player's name. Once every player has seen it, it's turned face up. Until a player has seen it, wild-joker cards are plain cards for that player (R14). A player may choose never to look; R28 says what that's worth.
+**R8. Seeing the wild joker.** The wild joker stays hidden until a player chooses to look. On their turn, a player whose hand holds a pure sequence or a London (R13), as checked by the game, may look at it. The others are only told that this player has seen it, and a marker appears beside that player's name. Once every player has seen it, it's turned face up. Until a player has seen it, wild-joker cards are plain cards for that player (R14). A player may choose never to look; R28 says what that's worth. In a one-deal game the wild joker is turned face up for everyone as soon as it is drawn, so there is nothing to unlock.
 
 **R9. Stock and open pile.** The remaining cards go face down as the **stock**. Turn the top card face up beside it to start the **open pile** (the discard pile).
 
@@ -122,7 +122,7 @@ Not valid, because it has no second sequence:
 **R28. Point multipliers.** After the cap, a loser's card points are multiplied in these cases:
 
 - **First and last deals** of a game of 3 or more deals: ×2.
-- **Winner never saw the wild joker** (R8): ×2. This can't apply in the first and last deals, which have no wild joker.
+- **Winner never saw the wild joker** (R8): ×2. This can't apply in deals with no wild joker, or in a one-deal game, where everyone sees it from the start.
 - **Never got a turn:** ×½, rounded up, for a loser whose first turn never came because someone declared first.
 
 Multipliers combine, so ×2 and ×½ cancel out. Example: in the first deal, a loser with 55 points who never got a turn takes 55 × 2 × ½ = 55. With the cap on, the most a loser can take in one deal is 160. Fixed penalties, for a drop (R17) or a wrong declaration (R23), are never multiplied.
@@ -152,7 +152,8 @@ These settings are chosen when a game is set up. The defaults give the standard 
 | Setting | Rule | Default | Options |
 | --- | --- | --- | --- |
 | Players | R3 | — | 2–6: you plus bots, or friends online plus bots |
-| Number of deals | R2 | — | 2, 3, 5 or 7 |
+| Number of deals | R2 | — | 1 to 7 |
+| Joker-free first and last deals | R7, R28 | On | Off: a wild joker in every deal, and no end-deal doubling (3 or more deals only) |
 | Drops | R17 | Off | On: first drop 20, middle drop 40 |
 | No 80-point cap | R27 | Off | On: losers pay full hand value |
 | Classic declarations | R23 | Off | On: no declaration check; a wrong one costs 80 |

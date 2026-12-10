@@ -1,4 +1,4 @@
-import type { PlayerView } from '@my-rummy/engine';
+import { wildJokerUpfront, type PlayerView } from '@my-rummy/engine';
 import { useSeatName } from '../game/names.ts';
 import { Card, CardBack } from './Card.tsx';
 
@@ -50,7 +50,7 @@ export function Table({ view, canDrawStock, canDrawOpen, onDraw, botLabel = () =
                 {botLabel(seat) && <span className="tag level">{botLabel(seat)}</span>}
                 {seat === view.dealer && <span className="tag">dealer</span>}
                 {s.dropped && <span className="tag dropped">dropped</span>}
-                {s.sawWildJoker && <span className="tag seen" title="Has seen the wild joker (R8)">saw joker</span>}
+                {s.sawWildJoker && !wildJokerUpfront(view.setup) && <span className="tag seen" title="Has seen the wild joker (R8)">saw joker</span>}
               </span>
               <span className="opponent-cards" aria-label={`${s.cardCount} cards`}>
                 <CardBack small label="" /> × {s.cardCount}

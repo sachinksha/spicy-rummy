@@ -7,7 +7,7 @@
 
 import { createHash } from 'node:crypto';
 import { BOTS, type BotLevel } from '@my-rummy/bots';
-import { applyGameAction, newGame, pendingShows, viewFor, type GameAction, type GameSetup, type GameState, type Seat } from '@my-rummy/engine';
+import { applyGameAction, newGame, withDefaultRules, pendingShows, viewFor, type GameAction, type GameSetup, type GameState, type Seat } from '@my-rummy/engine';
 import { describeAction, type ClientMessage, type LogEntry, type RoomInfo, type SeatInfo, type ServerMessage } from '@my-rummy/protocol';
 
 export type SeatState = {
@@ -80,7 +80,9 @@ export class Room {
   #restoring = false;
   readonly #deps: RoomDeps;
 
-  constructor(meta: RoomMeta, moves: readonly StoredMove[], deps: RoomDeps) {
+  constructor(stored: RoomMeta, moves: readonly StoredMove[], deps: RoomDeps) {
+    // Rooms saved before a house rule existed get its default.
+    const meta = { ...stored, setup: withDefaultRules(stored.setup) };
     this.#meta = meta;
     this.#deps = deps;
     if (meta.phase === 'playing') {

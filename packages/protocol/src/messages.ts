@@ -29,10 +29,10 @@ export const actionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('nextDeal') }),
 ]);
 
-const houseRules = z.object({ drops: z.boolean(), noCap: z.boolean(), classicDeclarations: z.boolean(), hints: z.boolean() });
+const houseRules = z.object({ drops: z.boolean(), noCap: z.boolean(), classicDeclarations: z.boolean(), hints: z.boolean(), jokerFreeEnds: z.boolean().default(true) });
 const setupSchema = z.object({
   players: z.number().int().min(2).max(6),
-  deals: z.union([z.literal(2), z.literal(3), z.literal(5), z.literal(7)]),
+  deals: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6), z.literal(7)]),
   rules: houseRules,
 });
 const roomCode = z.string().regex(/^[A-Z0-9]{4,8}$/);

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { isSpecialDeal, type PlayerView } from '@my-rummy/engine';
+import { isSpecialDeal, wildJokerUpfront, type PlayerView } from '@my-rummy/engine';
 import { useSeatName } from '../game/names.ts';
 import type { LogEntry } from '@my-rummy/protocol';
 
@@ -38,6 +38,7 @@ export function SidePanel({ view, log, startedAt, recordText }: SidePanelProps) 
         <h2>
           Deal {view.dealIndex + 1} of {view.setup.deals}
           {special && <span className="tag">double points, no wild joker</span>}
+          {wildJokerUpfront(view.setup) && <span className="tag">wild joker face up for all</span>}
         </h2>
         <table className="scores">
           <thead>
