@@ -130,13 +130,53 @@ button.card:hover:not(:disabled) { background: var(--card); transform: translate
 }
 
 /* Table */
-.table-top { display: grid; gap: 14px; padding: 14px; border-radius: 12px; background: var(--panel); }
-.opponents { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
-.opponent { display: grid; gap: 4px; padding: 8px 12px; border-radius: var(--radius); background: rgb(0 0 0 / 0.15); border: 2px solid transparent; }
-.opponent.active { border-color: var(--accent); }
-.opponent-name { font-weight: 600; }
+.table-top {
+  /* A round table (oval felt) with seats placed by seatPosition() in Table.tsx. */
+  position: relative;
+  height: 380px;
+  border-radius: 50% / 46%;
+  background: radial-gradient(ellipse at center, #2a7a52 0%, #1c5c3d 70%, #164a31 100%);
+  box-shadow: inset 0 0 0 10px #5a3a22, inset 0 0 0 13px #7a5232, inset 0 0 40px rgb(0 0 0 / 0.5);
+}
+.opponents { list-style: none; margin: 0; padding: 0; }
+.opponent, .seat-you {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  padding: 6px 10px;
+  border-radius: var(--radius);
+  background: rgb(0 0 0 / 0.35);
+  border: 2px solid transparent;
+  max-width: 140px;
+  text-align: center;
+}
+.opponent.active, .seat-you.active { border-color: var(--accent); }
+.opponent-name { font-weight: 600; display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; align-items: center; }
 .opponent-cards { display: flex; align-items: center; gap: 6px; color: var(--felt-quiet); }
-.piles { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+.seat-you { grid-auto-flow: column; align-items: center; gap: 6px; font-weight: 600; max-width: none; white-space: nowrap; }
+.direction { font-weight: 400; font-size: 0.7rem; color: var(--felt-quiet); }
+.piles {
+  position: absolute;
+  left: 50%;
+  top: 54%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+@media (max-width: 520px) {
+  .table-top { height: 380px; border-radius: 40% / 26%; }
+  .piles { gap: 5px; top: 52%; }
+  .piles .card { width: 40px; height: 56px; }
+  .pile-label { font-size: 0.6rem; max-width: 44px; line-height: 1.1; }
+  .opponent { padding: 3px 5px; max-width: 78px; font-size: 0.75rem; gap: 2px; }
+  .opponent .tag { font-size: 0.55rem; padding: 0 4px; }
+  .opponent-cards .card { width: 20px; height: 28px; }
+  .opponent-cards { gap: 3px; font-size: 0.75rem; }
+  .hint-text { display: none; }
+}
 .pile { display: grid; gap: 6px; justify-items: center; text-align: center; }
 .pile-label { font-size: 0.8rem; color: var(--felt-quiet); }
 

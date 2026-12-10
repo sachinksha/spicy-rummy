@@ -13,19 +13,36 @@ type TableProps = {
   openHint?: string | null;
 };
 
-/** Opponents, stock, open pile, wild joker and finish slot. */
+/**
+ * Where seat offset `i` (1 = next to play) sits around an oval table of `players`, as left/top
+ * percentages. You are at the bottom; play goes clockwise (R6), so the next player is on your
+ * left, then round the top to your right, as at a real table.
+ */
+export function seatPosition(i: number, players: number): { left: number; top: number } {
+  const angle = Math.PI / 2 + (i * 2 * Math.PI) / players; // screen y points down, so increasing angle is clockwise
+  const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+  return { left: clamp(50 + 41 * Math.cos(angle), 12, 88), top: clamp(48 + 36 * Math.sin(angle), 16, 84) };
+}
+
+/** A round table: opponents around the edge, stock, open pile, wild joker and finish slot in the middle. */
 export function Table({ view, canDrawStock, canDrawOpen, onDraw, botLabels = [], openHint = null }: TableProps) {
   const { players } = view.setup;
   const opponents = Array.from({ length: players - 1 }, (_, i) => (view.seat + 1 + i) % players); // clockwise from me (R6)
   const top = view.openPile.at(-1);
 
   return (
-    <section className="table-top" aria-label="Table">
-      <ul className="opponents">
-        {opponents.map((seat) => {
+    <section className={`table-top players-${players}`} aria-label="Table">
+      <ul className="opponents" aria-label="Players, clockwise from you">
+        {opponents.map((seat, i) => {
           const s = view.seats[seat]!;
+          const { left, top: y } = seatPosition(i + 1, players);
           return (
-            <li key={seat} data-anchor={`seat-${seat}`} className={`opponent${view.turn === seat && view.phase !== 'over' ? ' active' : ''}`}>
+            <li
+              key={seat}
+              data-anchor={`seat-${seat}`}
+              style={{ left: `${left}%`, top: `${y}%` }}
+              className={`opponent${view.turn === seat && view.phase !== 'over' ? ' active' : ''}`}
+            >
               <span className="opponent-name">
                 {seatName(seat)}
                 {botLabels[seat] && <span className="tag level">{botLabels[seat]}</span>}
@@ -69,6 +86,12 @@ export function Table({ view, canDrawStock, canDrawOpen, onDraw, botLabels = [],
           <span className="pile-label">Finish slot</span>
           {view.declaration?.finish ? <Card card={view.declaration.finish} /> : view.declaration ? <CardBack label="Finish card, face down" /> : <span className="card empty" />}
         </div>
+      </div>
+      <div className={`seat-you${view.turn === view.seat && view.phase !== 'over' ? ' active' : ''}`} style={{ left: '50%', top: '93%' }}>
+        You{view.dealer === view.seat && <span className="tag">dealer</span>}
+        <span className="direction" aria-hidden="true">
+          ↻ clockwise
+        </span>
       </div>
     </section>
   );
