@@ -2,9 +2,9 @@
 
 A web version of my own 13-card Indian Rummy variant, played against bots or with friends on the same Wi-Fi. Built in TypeScript and React as a system-design learning project.
 
-- **Rulebook (spec):** https://claude.ai/artifact/1pYrqxkTEuuSR8x9xYQWpb (rules R1–R30, player aids P1–P5). The player-facing part is bundled in the game as `apps/web/src/content/rules.md`; re-export it when the rulebook changes.
-- **Architecture:** https://claude.ai/artifact/EkrxxMv38S3hhAa6iJstaV
-- **Code walkthrough:** https://claude.ai/artifact/FLDzvtCguuAPV7181Fp47j (one move from click to engine to server to every screen, plus interview angles and exercises)
+- **[Rulebook](docs/rulebook.md)** (the spec: rules R1–R30, player aids P1–P5). The player-facing part is bundled in the game as `apps/web/src/content/rules.md`; update it when the rulebook changes.
+- **[Architecture](docs/architecture.md)**: the engine, hidden information, the action log, bots, UI and online play, with the milestone plan.
+- **[Code walkthrough](docs/walkthrough.md)**: one move from click to engine to server to every screen, plus interview angles and exercises.
 
 ## Layout
 
@@ -14,6 +14,7 @@ packages/bots      exact hand solver, outs counting, easy/medium/hard bots, tour
 packages/protocol  what browser and server say to each other: message schemas, log lines, the GameClient interface
 apps/web           Vite + React: offline GameService, online RemoteGameService, the table, lobby and rules
 apps/server        Node + ws game server: rooms, seat tokens, bots, logs on disk
+docs               rulebook, architecture and walkthrough (the source of truth)
 docs/decisions     short records of design trade-offs (ADRs)
 ```
 
