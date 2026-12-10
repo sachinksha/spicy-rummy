@@ -92,8 +92,8 @@ button.link { padding: 0 4px; border: 0; background: none; text-decoration: unde
   position: relative;
   display: inline-grid;
   place-items: center;
-  width: 60px;
-  height: 84px;
+  width: 76px;
+  height: 106px;
   overflow: hidden;
   padding: 0;
   border-radius: 6px;
@@ -169,7 +169,7 @@ button.card:hover:not(:disabled) { background: var(--card); transform: translate
 @media (max-width: 520px) {
   .table-top { height: 380px; border-radius: 40% / 26%; }
   .piles { gap: 5px; top: 52%; }
-  .piles .card { width: 40px; height: 56px; }
+  .piles .card { width: 46px; height: 64px; }
   .pile-label { font-size: 0.6rem; max-width: 44px; line-height: 1.1; }
   .opponent { padding: 3px 5px; max-width: 78px; font-size: 0.75rem; gap: 2px; }
   .opponent .tag { font-size: 0.55rem; padding: 0 4px; }
@@ -195,7 +195,7 @@ button.card:hover:not(:disabled) { background: var(--card); transform: translate
 .cards { display: flex; flex-wrap: wrap; gap: 4px; padding-top: 10px; }
 .group { min-width: 0; max-width: 100%; }
 @media (max-width: 520px) {
-  .card { width: 46px; height: 65px; font-size: 0.95rem; }
+  .card { width: 58px; height: 81px; font-size: 0.95rem; }
   .game { padding: 12px; }
 }
 
@@ -237,7 +237,7 @@ button.card:hover:not(:disabled) { background: var(--card); transform: translate
 .result-group small { width: 100%; }
 .multiplier { display: block; }
 .winner { font-size: 1.2rem; font-weight: 700; color: var(--accent); }
-.card-badge.new { background: #7fd1ff; color: #0b2a3a; top: 3px; bottom: auto; }
+.card-badge.new { background: #7fd1ff; color: #0b2a3a; top: 48%; bottom: auto; }
 
 /* R30: discards by player */
 .discards { background: var(--panel); border-radius: var(--radius); padding: 10px 12px; display: grid; gap: 6px; }
@@ -255,27 +255,27 @@ button.card:hover:not(:disabled) { background: var(--card); transform: translate
 
 /* Card faces (CardFace.tsx). Colours follow the card's red/black via currentColor. */
 .card-svg { width: 100%; height: 100%; display: block; fill: currentColor; font-family: Georgia, "Times New Roman", serif; }
-.cf-rank { font-size: 20px; font-weight: 700; }
-.cf-corner-suit { font-size: 16px; }
+.cf-rank { font-size: 24px; font-weight: 700; letter-spacing: -1px; }
+.cf-corner-suit { font-size: 19px; }
 .cf-pip { font-size: 22px; }
-.cf-ace { font-size: 56px; }
-.cf-court-suit { font-size: 13px; }
-.cf-frame { fill: none; stroke: currentColor; stroke-width: 1.2; opacity: 0.6; }
-.cf-divider { stroke: currentColor; stroke-width: 0.8; opacity: 0.4; }
-.cf-robe { fill: currentColor; }
-.cf-trim, .cf-gold-line { fill: none; stroke: #d4a017; stroke-width: 2; }
-.cf-gold { fill: #d4a017; }
-.cf-skin { fill: #f3d2b3; stroke: #8a6a4f; stroke-width: 0.8; }
-.cf-beard { fill: #6b4a2b; }
-.cf-hair { fill: #6b4a2b; }
-.cf-ink { fill: #1d1d1f; }
-.cf-smile { fill: none; stroke: #1d1d1f; stroke-width: 1.6; stroke-linecap: round; }
-.cf-jester-a { fill: #6a3fb5; }
-.cf-jester-b { fill: #c0262d; }
-.cf-joker-index { font-size: 10px; font-weight: 700; fill: #6a3fb5; }
+.cf-ace { font-size: 60px; }
+.cf-panel { fill: color-mix(in srgb, currentColor 7%, white); stroke: currentColor; stroke-width: 1; stroke-opacity: 0.55; }
+.cf-panel-line { fill: none; stroke: #c9a227; stroke-width: 0.8; }
+.cf-court-letter { font-size: 34px; font-weight: 700; }
+.cf-court-suit { font-size: 16px; }
+.cf-gold { fill: #c9a227; stroke: #8a6d12; stroke-width: 0.8; stroke-linejoin: round; }
+.cf-gold-dark { fill: #a8841a; }
+.cf-gold-line { fill: none; stroke: #8a6d12; stroke-width: 0.8; }
+.cf-pearl { fill: #fbf7ec; stroke: #8a6d12; stroke-width: 0.7; }
+.cf-jewel { fill: currentColor; }
+.cf-shield-field { fill: currentColor; }
+.cf-joker-panel { fill: #f3effa; stroke: #4b2a86; stroke-width: 1; stroke-opacity: 0.5; }
+.cf-joker-hat { fill: #4b2a86; stroke: #2e1957; stroke-width: 0.8; stroke-linejoin: round; }
+.cf-joker-hat-mid { fill: #7a4fc4; }
+.cf-joker-index { font-size: 10.5px; font-weight: 700; fill: #4b2a86; }
 .cf-compact-rank { font-size: 58px; font-weight: 700; }
 .cf-compact-suit { font-size: 50px; }
-.cf-compact-joker { font-size: 20px; font-weight: 700; fill: #6a3fb5; letter-spacing: 1px; }
+.cf-compact-joker { font-size: 20px; font-weight: 700; fill: #4b2a86; letter-spacing: 1px; }
 .card.joker { font-size: inherit; }
 
 /* Point 3: drag and drop */
@@ -311,3 +311,15 @@ button.card:hover:not(:disabled) { background: var(--card); transform: translate
 .group.dragging { opacity: 0.4; }
 .group-ghost { padding: 10px 14px; font-weight: 600; background: var(--panel); border: 2px solid var(--accent); }
 .group-head { padding-right: 20px; }
+
+/* Hands fan out: cards overlap so 14 fit in a row; the left strip (corner index) stays visible. */
+/* Every card overlaps the one before; the row's left padding makes room, so wrapped rows line up too.
+   Natural stacking keeps each card's left strip visible; hover and selection only lift a card. */
+.hand .cards { gap: 0; padding-left: 26px; row-gap: 8px; }
+.hand .cards .sortable { position: relative; margin-left: -26px; }
+.card-badge { left: 4px; }
+@media (max-width: 520px) {
+  .hand .cards { padding-left: 28px; }
+  .hand .cards .sortable { margin-left: -28px; }
+}
+.cf-rank-10 { font-size: 21px; letter-spacing: -2.5px; }

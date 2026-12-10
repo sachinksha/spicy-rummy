@@ -8,9 +8,9 @@ import type { Card, NormalCard, Rank, Suit } from '@my-rummy/engine';
 const SUIT_GLYPH: Record<Suit, string> = { S: '♠︎', H: '♥︎', D: '♦︎', C: '♣︎' };
 const RANK_TEXT: Record<Rank, string> = { 1: 'A', 2: '2', 3: '3', 4: '4', 5: '5', 6: '6', 7: '7', 8: '8', 9: '9', 10: '10', 11: 'J', 12: 'Q', 13: 'K' };
 
-const L = 32;
+const L = 34;
 const C = 50;
-const R = 68;
+const R = 66;
 /** Pip centres for each rank; pips below the middle are drawn upside down, as on real cards. */
 const PIPS: Partial<Record<Rank, readonly [number, number][]>> = {
   2: [[C, 30], [C, 110]],
@@ -29,10 +29,10 @@ const flip = 'rotate(180 50 70)';
 function Corner({ rank, suit }: { rank: string; suit: string }) {
   const corner = (
     <>
-      <text x="11" y="23" className="cf-rank" textAnchor="middle">
+      <text x="12" y="25" className={rank === '10' ? 'cf-rank cf-rank-10' : 'cf-rank'} textAnchor="middle">
         {rank}
       </text>
-      <text x="11" y="39" className="cf-corner-suit" textAnchor="middle">
+      <text x="12" y="44" className="cf-corner-suit" textAnchor="middle">
         {suit}
       </text>
     </>
@@ -65,87 +65,95 @@ function Pips({ card }: { card: NormalCard }) {
   );
 }
 
-/** The top half of a court figure; the bottom half is the same, turned around. */
-function CourtHalf({ rank, glyph }: { rank: 11 | 12 | 13; glyph: string }) {
+/** Emblems for the court cards, drawn in a 40 × 28 box centred on (50, 42). */
+function Emblem({ rank }: { rank: 11 | 12 | 13 }) {
+  if (rank === 13) {
+    // Crown: five points with pearls, a jewelled band.
+    return (
+      <g className="cf-emblem">
+        <path d="M32 54 L30 34 L39 43 L44 30 L50 40 L56 30 L61 43 L70 34 L68 54 Z" className="cf-gold" />
+        <rect x="31" y="51" width="38" height="6" rx="1.5" className="cf-gold-dark" />
+        {[30, 44, 56, 70].map((x) => (
+          <circle key={x} cx={x} cy={x === 30 || x === 70 ? 33 : 29} r="2.2" className="cf-pearl" />
+        ))}
+        <circle cx="50" cy="38.5" r="2.4" className="cf-pearl" />
+        <circle cx="50" cy="54" r="1.8" className="cf-jewel" />
+        <circle cx="40" cy="54" r="1.4" className="cf-jewel" />
+        <circle cx="60" cy="54" r="1.4" className="cf-jewel" />
+      </g>
+    );
+  }
+  if (rank === 12) {
+    // Tiara: three peaks rising from a band, the centre one tallest, each tipped with a pearl.
+    return (
+      <g className="cf-emblem">
+        <path d="M31 54 L33 44 Q37 47 40 40 Q44 46 47 36 Q48.5 32 50 28 Q51.5 32 53 36 Q56 46 60 40 Q63 47 67 44 L69 54 Z" className="cf-gold" />
+        <path d="M36 52 Q42 47 50 47 Q58 47 64 52" className="cf-gold-line" />
+        <rect x="30" y="52" width="40" height="5" rx="2" className="cf-gold-dark" />
+        <circle cx="50" cy="27" r="2.6" className="cf-pearl" />
+        <circle cx="40" cy="39" r="2" className="cf-pearl" />
+        <circle cx="60" cy="39" r="2" className="cf-pearl" />
+        <circle cx="33" cy="43" r="1.6" className="cf-pearl" />
+        <circle cx="67" cy="43" r="1.6" className="cf-pearl" />
+        <circle cx="50" cy="42" r="2.8" className="cf-jewel" />
+      </g>
+    );
+  }
+  // Jack: a heater shield with a chevron.
   return (
-    <g>
-      {/* robe */}
-      <path d="M30 70 L34 56 Q50 48 66 56 L70 70 Z" className="cf-robe" />
-      <path d="M46 52 L50 70 L54 52" className="cf-trim" />
-      {/* head */}
-      <circle cx="50" cy="42" r="8" className="cf-skin" />
-      {rank === 13 && (
-        <>
-          <path d="M40 34 L40 24 L45 29 L50 21 L55 29 L60 24 L60 34 Z" className="cf-gold" />
-          <path d="M43 46 Q50 56 57 46 Q50 50 43 46 Z" className="cf-beard" />
-        </>
-      )}
-      {rank === 12 && (
-        <>
-          <path d="M41 40 Q41 30 50 30 Q59 30 59 40 Q59 34 50 34 Q41 34 41 40 Z" className="cf-hair" />
-          <path d="M42 30 Q50 22 58 30" className="cf-gold-line" />
-          <circle cx="50" cy="25" r="2" className="cf-gold" />
-        </>
-      )}
-      {rank === 11 && (
-        <>
-          <path d="M40 37 Q42 27 52 28 Q60 29 61 35 Z" className="cf-robe" />
-          <path d="M58 30 Q66 22 70 26 Q64 27 60 33 Z" className="cf-gold" />
-        </>
-      )}
-      <text x="36" y="66" className="cf-court-suit" textAnchor="middle">
-        {glyph}
-      </text>
+    <g className="cf-emblem">
+      <path d="M36 28 H64 V42 Q64 54 50 60 Q36 54 36 42 Z" className="cf-gold" />
+      <path d="M39 31 H61 V42 Q61 51.5 50 56.5 Q39 51.5 39 42 Z" className="cf-shield-field" />
+      <path d="M39 48 L50 38 L61 48 L61 43 L50 33 L39 43 Z" className="cf-gold" />
     </g>
   );
 }
 
 function Court({ card }: { card: NormalCard & { rank: 11 | 12 | 13 } }) {
-  const glyph = SUIT_GLYPH[card.suit];
   return (
     <>
-      <rect x="22" y="20" width="56" height="100" rx="3" className="cf-frame" />
-      <CourtHalf rank={card.rank} glyph={glyph} />
-      <g transform={flip}>
-        <CourtHalf rank={card.rank} glyph={glyph} />
-      </g>
-      <line x1="24" y1="70" x2="76" y2="70" className="cf-divider" />
+      <rect x="20" y="17" width="60" height="106" rx="5" className="cf-panel" />
+      <rect x="23" y="20" width="54" height="100" rx="3.5" className="cf-panel-line" />
+      <Emblem rank={card.rank} />
+      <text x="50" y="98" className="cf-court-letter" textAnchor="middle">
+        {RANK_TEXT[card.rank]}
+      </text>
+      <text x="50" y="116" className="cf-court-suit" textAnchor="middle">
+        {SUIT_GLYPH[card.suit]}
+      </text>
     </>
+  );
+}
+
+function JokerIndex() {
+  return (
+    <text x="12" y="20" className="cf-joker-index" textAnchor="middle">
+      {['J', 'O', 'K', 'E', 'R'].map((ch, i) => (
+        <tspan key={i} x="12" dy={i === 0 ? 0 : 11}>
+          {ch}
+        </tspan>
+      ))}
+    </text>
   );
 }
 
 function Joker() {
   return (
     <>
-      <text x="11" y="20" className="cf-joker-index" textAnchor="middle">
-        {['J', 'O', 'K', 'E', 'R'].map((ch, i) => (
-          <tspan key={i} x="11" dy={i === 0 ? 0 : 11}>
-            {ch}
-          </tspan>
-        ))}
-      </text>
+      <JokerIndex />
       <g transform={flip}>
-        <text x="11" y="20" className="cf-joker-index" textAnchor="middle">
-          {['J', 'O', 'K', 'E', 'R'].map((ch, i) => (
-            <tspan key={i} x="11" dy={i === 0 ? 0 : 11}>
-              {ch}
-            </tspan>
-          ))}
-        </text>
+        <JokerIndex />
       </g>
-      {/* jester hat with three bells */}
-      <path d="M32 66 Q30 44 22 40 Q38 40 44 54 Q46 30 50 26 Q54 30 56 54 Q62 40 78 40 Q70 44 68 66 Z" className="cf-jester-a" />
-      <path d="M44 54 Q46 30 50 26 Q54 30 56 54 Q53 62 50 66 Q47 62 44 54 Z" className="cf-jester-b" />
-      <circle cx="22" cy="40" r="3.5" className="cf-gold" />
-      <circle cx="50" cy="25" r="3.5" className="cf-gold" />
-      <circle cx="78" cy="40" r="3.5" className="cf-gold" />
-      <rect x="32" y="64" width="36" height="6" rx="3" className="cf-gold" />
-      {/* face */}
-      <circle cx="50" cy="82" r="13" className="cf-skin" />
-      <circle cx="45" cy="79" r="1.6" className="cf-ink" />
-      <circle cx="55" cy="79" r="1.6" className="cf-ink" />
-      <path d="M43 86 Q50 93 57 86" className="cf-smile" />
-      <path d="M34 100 L40 96 L46 101 L50 96 L54 101 L60 96 L66 100 L62 112 L38 112 Z" className="cf-jester-b" />
+      <rect x="24" y="17" width="52" height="106" rx="5" className="cf-joker-panel" />
+      {/* jester's hat: three curling points with bells, on a band */}
+      <path d="M33 74 C31 60 26 52 20 50 C30 47 38 53 42 62 C42 48 45 38 50 32 C55 38 58 48 58 62 C62 53 70 47 80 50 C74 52 69 60 67 74 Z" className="cf-joker-hat" />
+      <path d="M42 62 C42 48 45 38 50 32 C55 38 58 48 58 62 C56 68 53 72 50 74 C47 72 44 68 42 62 Z" className="cf-joker-hat-mid" />
+      <rect x="31" y="72" width="38" height="7" rx="3.5" className="cf-gold" />
+      <circle cx="20" cy="50" r="3.2" className="cf-gold" />
+      <circle cx="50" cy="31" r="3.2" className="cf-gold" />
+      <circle cx="80" cy="50" r="3.2" className="cf-gold" />
+      {/* a star below */}
+      <path d="M50 88 L53.2 96.2 L62 96.6 L55.2 102 L57.6 110.6 L50 105.6 L42.4 110.6 L44.8 102 L38 96.6 L46.8 96.2 Z" className="cf-gold" />
     </>
   );
 }
@@ -155,7 +163,7 @@ function Compact({ card }: { card: Card }) {
   if (card.kind === 'joker') {
     return (
       <>
-        <path d="M30 70 Q28 46 18 42 Q36 42 42 56 Q46 30 50 24 Q54 30 58 56 Q64 42 82 42 Q72 46 70 70 Z" className="cf-jester-a" />
+        <path d="M30 70 C28 56 23 48 16 46 C27 43 36 49 41 58 C41 44 45 32 50 26 C55 32 59 44 59 58 C64 49 73 43 84 46 C77 48 72 56 70 70 Z" className="cf-joker-hat" />
         <rect x="28" y="70" width="44" height="10" rx="5" className="cf-gold" />
         <text x="50" y="118" className="cf-compact-joker" textAnchor="middle">
           JOKER
