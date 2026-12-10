@@ -56,9 +56,9 @@ describe('R21 how to declare', () => {
     expect(ruleOf(applyDealAction(deal, { type: 'declare', player: 1, finish: ids(deal, 1, 13)[0]!, groups }))).toBe('R21');
   });
 
-  it('blocks an invalid declaration by default (P2)', () => {
+  it('blocks an invalid declaration when classic declarations is off (P2)', () => {
     // No pure sequence: 3H JK 5H 6H is impure.
-    const deal = rigged('3H JK 5H 6H 9C JK JC 7S 7D 7C QS QH QD 2D');
+    const deal = rigged('3H JK 5H 6H 9C JK JC 7S 7D 7C QS QH QD 2D', { rules: { classicDeclarations: false } });
     expect(ruleOf(applyDealAction(deal, declareWinning(deal)))).toBe('R22');
     expect(deal.phase).toBe('discard');
   });
@@ -80,7 +80,7 @@ describe('R15 one meld per card', () => {
 
 describe('R23 wrong declaration (classic mode)', () => {
   it('ends the deal with a wrong-declaration outcome instead of blocking', () => {
-    const deal = rigged('3H JK 5H 6H 9C JK JC 7S 7D 7C QS QH QD 2D', { rules: { classicDeclarations: true } });
+    const deal = rigged('3H JK 5H 6H 9C JK JC 7S 7D 7C QS QH QD 2D'); // classic declarations is the default
     const after = must(applyDealAction(deal, declareWinning(deal)));
     expect(after.phase).toBe('over');
     expect(after.outcome).toEqual({ kind: 'wrong-declaration', seat: 1 });
@@ -142,7 +142,7 @@ describe('R8 seeing the wild joker', () => {
   });
 
   it('turns wild-joker cards into jokers for that player only (R14)', () => {
-    const deal = rigged(HAND, { wild: '5D' });
+    const deal = rigged(HAND, { wild: '5D', rules: { classicDeclarations: false } });
     const finish = ids(deal, 1, 13)[0]!;
     // Before looking, 5C is a plain card, so 9H 5C JH is invalid.
     expect(ruleOf(applyDealAction(deal, { type: 'declare', player: 1, finish, groups: groups(deal) }))).toBe('R21');

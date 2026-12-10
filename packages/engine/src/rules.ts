@@ -24,7 +24,7 @@ export type HouseRules = {
 export const DEFAULT_HOUSE_RULES: HouseRules = {
   drops: false,
   noCap: false,
-  classicDeclarations: false,
+  classicDeclarations: true,
   hints: true,
   jokerFreeEnds: true,
   jokerFaceUp: true,

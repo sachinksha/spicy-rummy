@@ -73,7 +73,7 @@ A dropped player's cards are out of play and are never shown, and play skips the
 
 ## Declaring
 
-**R21. How to declare.** After drawing, if 13 of your 14 cards form valid melds, place the 14th card face down on the **finish slot** instead of discarding, then show your melds. Any of the 14 cards can go on the finish slot, including one just taken from the open pile. The game checks the hand first: **Declare** is only available when the declaration is valid (P2).
+**R21. How to declare.** After drawing, if 13 of your 14 cards form valid melds, place the 14th card face down on the **finish slot** instead of discarding, then show your melds. Any of the 14 cards can go on the finish slot, including one just taken from the open pile. By default the game doesn't check the hand: you judge it yourself, and a wrong declaration costs 80 points (R23). With **classic declarations** turned off, the game checks first and **Declare** is only available when the declaration is valid (P2).
 
 **R22. Valid declaration.** All 13 cards are in melds, with **at least two sequences**, and **at least one of them pure**. The second sequence can be pure or impure, and a London counts as a pure sequence (R13), so a London and an impure sequence are enough. Sets are optional.
 
@@ -95,7 +95,7 @@ Not valid, because it has no second sequence:
 | Set | 7♠ 7♦ 7♣ |
 | Set | Q♠ Q♥ Q♦ |
 
-**R23. Wrong declaration (classic mode only).** By default an invalid declaration can't happen (R21). With the **classic declarations** house rule on, the game doesn't check declarations. A wrong one ends the deal at once: the declarer takes 80 points and everyone else scores 0, since the declarer's cards have been seen.
+**R23. Wrong declaration (classic declarations, on by default).** With the **classic declarations** house rule on, the game doesn't check declarations. A wrong one ends the deal at once: the declarer takes 80 points and everyone else scores 0, since the declarer's cards have been seen. With it off, an invalid declaration can't happen (R21).
 
 **R24. After a valid declaration.** Every other player arranges their own cards into melds to cut their penalty points (R26), then shows their hand.
 
@@ -137,7 +137,7 @@ These help players avoid mistakes. They change the interface only, never the rul
 
 **P1. Meld grouping (always on).** Players drag cards into groups. The game labels each group live as a pure sequence, impure sequence, set, London or invalid, and shows any cards left ungrouped.
 
-**P2. Declaration check (always on).** A ready-to-declare indicator lights up when the groups make a valid declaration (R22). Declare is disabled until then, unless classic declarations is on (R23).
+**P2. Declaration check (when classic declarations is off).** A ready-to-declare indicator lights up when the groups make a valid declaration (R22), and Declare is disabled until then. With classic declarations on, the default, players judge their own hands and a wrong declaration is penalised instead (R23).
 
 **P3. Hints (house rule, on by default).** The game highlights the top open-pile card when it fits one of your groups or near-groups. The game can't know your plan, so it only asks before a discard that is almost certainly a mistake: throwing a joker, or breaking a meld while you hold a card that is in no meld (it names that card). For any other discard it never asks; it may show a note while the card is selected, when that card could still join a meld in clearly more ways than your weakest loose card. The note gives the numbers: how many unseen cards would put each card into a meld, counting run extensions, rearrangements and jokers. After someone declares, it shows how many points your groups leave and the lowest possible, offers the best grouping, and asks before you show a hand that could cost fewer points (R24, R26).
 
@@ -157,5 +157,5 @@ These settings are chosen when a game is set up. The defaults give the standard 
 | Wild joker face up | R8 | On | Off: each player unlocks the wild joker as usual; still no doubling (1-deal games only) |
 | Drops | R17 | Off | On: first drop 20, middle drop 40 |
 | No 80-point cap | R27 | Off | On: losers pay full hand value |
-| Classic declarations | R23 | Off | On: no declaration check; a wrong one costs 80 |
+| Classic declarations | R23 | On | Off: the game checks declarations, so a wrong one can't happen (P2) |
 | Hints | P3 | On | Off: no highlights or discard confirmations |
