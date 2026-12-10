@@ -1,4 +1,4 @@
-import { DEFAULT_HOUSE_RULES, newGame, parseCards } from '@spicy-rummy/engine';
+import { DEFAULT_HOUSE_RULES, newGame, parseCards, type Seat } from '@spicy-rummy/engine';
 import { mediumBot } from '@spicy-rummy/bots';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -158,7 +158,7 @@ describe('R30 discards at each seat', () => {
   it('keeps only the last few on the table, with a count of the rest', () => {
     const view = service().getView(0);
     const thrown = view.hand.slice(0, 5).map((card) => ({ seat: 1, card, takenBy: null, reshuffled: false, sawWildJoker: false }));
-    const onOpen = vi.fn();
+    const onOpen = vi.fn<(seat: Seat) => void>();
     render(<SeatDiscards view={{ ...view, discards: thrown }} seat={1} onOpen={onOpen} />);
     const button = screen.getByRole('button', { name: /discarded 5, latest .*Show all discards/ });
     const shown = [...button.querySelectorAll('[data-discard-id]')].map((e) => Number(e.getAttribute('data-discard-id')));

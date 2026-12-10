@@ -28,10 +28,13 @@ export function DealResult({ view, onNext, onNewGame }: { view: PlayerView; onNe
   const finished = view.status === 'finished';
   // After a deal ends the wild joker is face up for everyone; each player's melds use their own knowledge (R14).
   const wildRank = view.wildJoker.state === 'visible' ? view.wildJoker.card.rank : null;
+  const o = record.outcome;
+  const dealWinner = o.kind === 'declared' || o.kind === 'others-dropped' ? o.winner : null;
+  const youWon = finished ? view.winners?.includes(view.seat) : dealWinner === view.seat;
 
   return (
     <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="result-title">
-      <div className="result">
+      <div className={`result${youWon ? ' result-won' : ''}${finished ? ' result-final' : ''}`}>
         <h2 id="result-title">{finished ? 'Game over' : `Deal ${record.dealIndex + 1} result`}</h2>
         <p>{outcomeText(record, seatName)}</p>
         {/* Point 8: say what the wild joker was, since some players may never have looked (R8). */}
@@ -66,7 +69,7 @@ export function DealResult({ view, onNext, onNewGame }: { view: PlayerView; onNe
                 ? calledOffLayout(hand, ctx, record.outcome.rule === 'R16' && record.outcome.seat === s.seat)
                 : null;
               return (
-                <tr key={s.seat}>
+                <tr key={s.seat} className={(finished ? view.winners?.includes(s.seat) : dealWinner === s.seat) ? 'result-winner' : undefined}>
                   <th scope="row">{seatName(s.seat)}</th>
                   <td>
                     {s.role === 'dropped' && s.seat !== view.seat ? (

@@ -13,6 +13,7 @@ import { Hand } from './Hand.tsx';
 import { RulesDialog } from './Rules.tsx';
 import { SoundToggle } from './SoundToggle.tsx';
 import { useSounds } from '../game/useSounds.ts';
+import { Celebration, useEndMoment } from './Celebration.tsx';
 import { SidePanel } from './SidePanel.tsx';
 import { Table } from './Table.tsx';
 
@@ -32,6 +33,7 @@ export function GameScreen({ service, onNewGame, online, header }: GameScreenPro
   const view = usePlayerView(service);
   const log = useGameLog(service);
   useSounds(view, log);
+  const [endMoment, clearEndMoment] = useEndMoment(view);
   // Groups belong to one deal. Card ids are positions in the shoe and every deal reuses the
   // shoe, so groups kept from the last deal would regroup whichever of those ids came back.
   const dealKey = `${view.dealIndex}:${view.history.length}`;
@@ -317,6 +319,7 @@ export function GameScreen({ service, onNewGame, online, header }: GameScreenPro
       {(view.status === 'between-deals' || view.status === 'finished') && (
         <DealResult view={view} onNext={() => send({ type: 'nextDeal' })} onNewGame={onNewGame} />
       )}
+      {endMoment && <Celebration moment={endMoment} onDone={clearEndMoment} />}
     </div>
     </SeatNamesContext.Provider>
   );

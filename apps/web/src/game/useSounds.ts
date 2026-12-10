@@ -30,8 +30,11 @@ export function soundFor(entry: LogEntry, after: PlayerView): SoundName | null {
   }
 }
 
+/** How a deal or the game ended, from one seat's point of view: the jingle, and the effect on screen. */
+export type EndMoment = Extract<SoundName, 'dealWon' | 'dealLost' | 'gameWon' | 'gameOver'>;
+
 /** The jingle when a deal or the game ends, from this seat's point of view. */
-export function endSound(before: PlayerView['status'], view: PlayerView): SoundName | null {
+export function endSound(before: PlayerView['status'], view: PlayerView): EndMoment | null {
   if (before === view.status) return null;
   if (view.status === 'finished') return view.winners?.includes(view.seat) ? 'gameWon' : 'gameOver';
   if (view.status === 'between-deals') {
