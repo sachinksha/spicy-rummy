@@ -4,12 +4,12 @@
 // Two pure functions:
 //   legalDealActions(deal, seat) → what that seat may do now
 //   applyDealAction(deal, action) → the next deal state, or the rule that blocks the move
-// R16 (redeal for three doubles). Drops (R17) plug in here later.
+// R16 (redeal for three doubles), R17 (drops).
 
 import type { Card, CardId } from './cards.ts';
 import { checkDeclaration } from './declaration.ts';
 import { hasPureMeld } from './melds.ts';
-import { meldContextFor, nextSeat, type DealState, type Seat } from './deal.ts';
+import { meldContextFor, nextActiveSeat, type DealState, type Seat } from './deal.ts';
 import { createRng, shuffle } from './rng.ts';
 
 export type DealAction =
@@ -18,6 +18,7 @@ export type DealAction =
   | { readonly type: 'undoDiscard'; readonly player: Seat } // P4
   | { readonly type: 'seeWildJoker'; readonly player: Seat } // R8
   | { readonly type: 'requestRedeal'; readonly player: Seat } // R16
+  | { readonly type: 'drop'; readonly player: Seat } // R17
   | { readonly type: 'declare'; readonly player: Seat; readonly finish: CardId; readonly groups: readonly (readonly CardId[])[] } // R21
   | { readonly type: 'showHand'; readonly player: Seat; readonly groups: readonly (readonly CardId[])[] }; // R24
 
@@ -44,6 +45,7 @@ export function legalDealActions(deal: DealState, seat: Seat): DealAction[] {
   if (canRequestRedeal(deal, seat)) actions.push({ type: 'requestRedeal', player: seat });
 
   if (deal.phase === 'draw') {
+    if (deal.rules.drops) actions.push({ type: 'drop', player: seat });
     actions.push({ type: 'draw', player: seat, from: 'stock' });
     if (deal.openPile.length > 0) actions.push({ type: 'draw', player: seat, from: 'open' });
   } else {
@@ -69,6 +71,8 @@ export function applyDealAction(deal: DealState, action: DealAction): Result<Dea
       return seeWildJoker(deal, action.player);
     case 'requestRedeal':
       return requestRedeal(deal, action.player);
+    case 'drop':
+      return drop(deal, action.player);
     case 'declare':
       return declare(deal, action.player, action.finish, action.groups);
     case 'showHand':
@@ -138,7 +142,7 @@ function discard(deal: DealState, seat: Seat, cardId: CardId): Result<DealState>
     hands: replaceAt(deal.hands, seat, hand.filter((c) => c.id !== cardId)),
     openPile: [...deal.openPile, card],
     discards: [...deal.discards, { card, seat, takenBy: null, sawWildJoker: deal.sawWildJoker[seat] ?? false, reshuffled: false }],
-    turn: nextSeat(seat, deal.hands.length),
+    turn: nextActiveSeat(deal, seat),
     phase: 'draw',
     takenFromOpen: null,
     undoable: { seat, card: cardId, takenFromOpen: deal.takenFromOpen },
@@ -237,7 +241,26 @@ function declare(deal: DealState, seat: Seat, finishId: CardId, groups: readonly
     // R23, classic mode: a wrong declaration ends the deal at once.
     return ok({ ...declared, phase: 'over', outcome: { kind: 'wrong-declaration', seat } });
   }
-  return ok({ ...declared, phase: 'showing', shown: replaceAt(deal.shown, seat, groups) });
+  // Dropped players have nothing to show (R17), so they count as shown.
+  const shown = deal.shown.map((s, i) => (i === seat ? groups : deal.dropped[i] !== null ? [] : s));
+  return ok({ ...declared, phase: 'showing', shown });
+}
+
+/**
+ * R17: with drops on, a player may leave the deal at the start of their turn, before drawing.
+ * Before their first draw it is a first drop (20 points), later a middle drop (40). Their cards
+ * are out of play and stay hidden. If only one player is left, that player wins the deal.
+ */
+function drop(deal: DealState, seat: Seat): Result<DealState> {
+  if (!deal.rules.drops) return fail('R17', 'Drops are off in this game');
+  if (deal.turn !== seat) return fail('R6', `It's seat ${deal.turn}'s turn`);
+  if (deal.phase !== 'draw') return fail('R17', 'You can only drop at the start of your turn, before drawing');
+
+  const dropped = replaceAt(deal.dropped, seat, deal.hadTurn[seat] ? 'middle' : 'first');
+  const left = dropped.flatMap((d, s) => (d === null ? [s] : []));
+  const base = { ...deal, dropped, undoable: null, takenFromOpen: null };
+  if (left.length === 1) return ok({ ...base, phase: 'over', outcome: { kind: 'others-dropped', winner: left[0]! } });
+  return ok({ ...base, turn: nextActiveSeat(base, seat), phase: 'draw' });
 }
 
 /** R24: after a valid declaration, every other player arranges what melds they can and shows. */

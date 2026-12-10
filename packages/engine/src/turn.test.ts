@@ -230,3 +230,49 @@ describe('R30 discard history', () => {
     expect(deal.discards.at(-1)).toMatchObject({ seat: 1, takenBy: next });
   });
 });
+
+describe('R17 drops', () => {
+  const withDrops = (players = 3): DealState => startDeal({ players, deals: 5, rules: { ...DEFAULT_HOUSE_RULES, drops: true } }, 'drops', 1, 0);
+
+  it('is not allowed when the house rule is off', () => {
+    expect(legalDealActions(fresh(), 1).some((a) => a.type === 'drop')).toBe(false);
+    expect(ruleOf(applyDealAction(fresh(), { type: 'drop', player: 1 }))).toBe('R17');
+  });
+
+  it('is a first drop before the first draw, and play skips that seat afterwards', () => {
+    let deal = withDrops();
+    expect(legalDealActions(deal, 1)).toContainEqual({ type: 'drop', player: 1 });
+    deal = play(deal, { type: 'drop', player: 1 });
+    expect(deal.dropped).toEqual([null, 'first', null]);
+    expect(deal.turn).toBe(2);
+    deal = play(deal, { type: 'draw', player: 2, from: 'stock' }, { type: 'discard', player: 2, card: firstCard(deal, 2) });
+    expect(deal.turn).toBe(0);
+    deal = play(deal, { type: 'draw', player: 0, from: 'stock' }, { type: 'discard', player: 0, card: firstCard(deal, 0) });
+    expect(deal.turn).toBe(2); // seat 1 is skipped
+  });
+
+  it('is a middle drop after the first draw, and only before drawing', () => {
+    let deal = withDrops();
+    deal = play(deal, { type: 'draw', player: 1, from: 'stock' });
+    expect(ruleOf(applyDealAction(deal, { type: 'drop', player: 1 }))).toBe('R17');
+    deal = play(deal, { type: 'discard', player: 1, card: firstCard(deal, 1) });
+    deal = play(deal, { type: 'draw', player: 2, from: 'stock' }, { type: 'discard', player: 2, card: firstCard(deal, 2) });
+    deal = play(deal, { type: 'draw', player: 0, from: 'stock' }, { type: 'discard', player: 0, card: firstCard(deal, 0) });
+    deal = play(deal, { type: 'drop', player: 1 });
+    expect(deal.dropped[1]).toBe('middle');
+  });
+
+  it('ends the deal when only one player is left, who wins it', () => {
+    let deal = withDrops();
+    deal = play(deal, { type: 'drop', player: 1 }, { type: 'drop', player: 2 });
+    expect(deal.phase).toBe('over');
+    expect(deal.outcome).toEqual({ kind: 'others-dropped', winner: 0 });
+  });
+
+  it('closes the previous player\'s undo window (P4)', () => {
+    let deal = withDrops();
+    deal = play(deal, { type: 'draw', player: 1, from: 'stock' }, { type: 'discard', player: 1, card: firstCard(deal, 1) });
+    deal = play(deal, { type: 'drop', player: 2 });
+    expect(deal.undoable).toBeNull();
+  });
+});

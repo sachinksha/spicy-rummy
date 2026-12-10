@@ -21,6 +21,8 @@ type Strategy = {
   takeOpen(view: PlayerView, top: Card): boolean;
   /** Which card to throw, from the cards it may legally discard. */
   discard(view: PlayerView, options: readonly Card[]): Card;
+  /** R17: leave the deal now? Only asked at the start of a turn when drops are on. */
+  drop?(view: PlayerView): boolean;
 };
 
 function makeBot(id: string, label: string, strategy: Strategy): Bot {
@@ -39,6 +41,10 @@ function makeBot(id: string, label: string, strategy: Strategy): Bot {
       if (legal.some((a) => a.type === 'requestRedeal')) return { type: 'requestRedeal', player: seat };
       if (legal.some((a) => a.type === 'seeWildJoker')) return { type: 'seeWildJoker', player: seat };
       if (view.turn !== seat) return null;
+
+      if (view.phase === 'draw' && strategy.drop && legal.some((a) => a.type === 'drop') && strategy.drop(view)) {
+        return { type: 'drop', player: seat };
+      }
 
       if (view.phase === 'draw') {
         const top = view.openPile.at(-1);
@@ -71,8 +77,29 @@ export const easyBot: Bot = makeBot('easy', 'Easy', {
   },
 });
 
+/** How promising a hand is for R17 decisions: run partners (same suit, 1–2 apart) and jokers. */
+function handShape(view: PlayerView) {
+  const ctx = view.meldContext;
+  const { kinds } = formedMelds(view.hand, ctx);
+  const jokers = view.hand.filter((c) => actsAsJoker(c, ctx)).length;
+  const naturals = view.hand.filter((c): c is NormalCard => c.kind === 'normal' && !actsAsJoker(c, ctx));
+  let runPairs = 0;
+  for (let i = 0; i < naturals.length; i++)
+    for (let j = i + 1; j < naturals.length; j++)
+      if (naturals[i]!.suit === naturals[j]!.suit && Math.abs(naturals[i]!.rank - naturals[j]!.rank) <= 2 && naturals[i]!.rank !== naturals[j]!.rank) runPairs++;
+  return { hasPure: kinds.some(countsAsPure), sequences: kinds.filter(isSequence).length, jokers, runPairs };
+}
+
+/** First drop (20) on a hopeless opening: no pure sequence, no jokers, and few run partners. */
+const hopelessOpening = (view: PlayerView, maxRunPairs: number) => {
+  if (view.seats[view.seat]?.hadTurn) return false;
+  const shape = handShape(view);
+  return !shape.hasPure && shape.jokers === 0 && shape.runPairs <= maxRunPairs;
+};
+
 /** Medium: takes open cards that join a meld and throws its least connected, highest-value spare card. */
 export const mediumBot: Bot = makeBot('medium', 'Medium', {
+  drop: (view) => hopelessOpening(view, 1),
   takeOpen: (view, top) => joinsMeld(view, top),
   discard(view, options) {
     const { leftover } = bestArrangement(view.hand, view.meldContext);
@@ -87,11 +114,17 @@ export const mediumBot: Bot = makeBot('medium', 'Medium', {
  * would join a meld), then the fewest points. Avoids feeding the next player cards close
  * to ones they picked up from the open pile, and only takes an open card that lowers its points.
  */
-export type HardWeights = { readonly loose: number; readonly outs: number; readonly melded: number; readonly pure: number; readonly sequence: number; readonly danger: number; readonly strictOpen: boolean };
-export const HARD_WEIGHTS: HardWeights = { loose: 1, outs: 2, melded: 10, pure: 40, sequence: 20, danger: 6, strictOpen: true };
+export type HardWeights = { readonly loose: number; readonly outs: number; readonly melded: number; readonly pure: number; readonly sequence: number; readonly danger: number; readonly strictOpen: boolean; readonly dropRunPairs: number; readonly middleDropTurns: number; readonly middleDropPoints: number };
+export const HARD_WEIGHTS: HardWeights = { loose: 1, outs: 2, melded: 10, pure: 40, sequence: 20, danger: 6, strictOpen: true, dropRunPairs: 2, middleDropTurns: 5, middleDropPoints: 60 };
 
 /** Builds the hard bot with given weights (exported for tuning with the tournament). */
 export const makeHardBot = (w: HardWeights = HARD_WEIGHTS): Bot => makeBot('hard', 'Hard', {
+  drop(view) {
+    if (hopelessOpening(view, w.dropRunPairs)) return true;
+    // Middle drop (40): still no pure sequence after many turns with a heavy hand.
+    const turns = view.discards.filter((d) => d.seat === view.seat).length;
+    return turns >= w.middleDropTurns && !handShape(view).hasPure && bestArrangement(view.hand, view.meldContext).points >= w.middleDropPoints;
+  },
   takeOpen(view, top) {
     if (actsAsJoker(top, view.meldContext)) return true;
     if (!joinsMeld(view, top)) return false;

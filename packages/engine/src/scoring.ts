@@ -8,6 +8,7 @@ import { isSpecialDeal, type GameSetup } from './rules.ts';
 
 export const POINT_CAP = 80; // R27
 export const WRONG_DECLARATION_PENALTY = 80; // R23
+export const DROP_PENALTY = { first: 20, middle: 40 } as const; // R17
 
 /** R25: A, K, Q, J = 10; 2–10 = face value; printed jokers and (once seen) wild jokers = 0. */
 export function cardPoints(card: Card, ctx: MeldContext): number {
@@ -47,7 +48,7 @@ export type Multiplier = { readonly rule: 'R28'; readonly reason: 'special-deal'
 
 export type SeatScore = {
   readonly seat: Seat;
-  readonly role: 'winner' | 'loser' | 'wrong-declaration';
+  readonly role: 'winner' | 'loser' | 'wrong-declaration' | 'dropped';
   /** Card points before the cap (R26); 0 for the winner. */
   readonly raw: number;
   /** After the 80-point cap (R27). */
@@ -69,15 +70,23 @@ export function scoreDeal(deal: DealState, setup: Pick<GameSetup, 'deals' | 'rul
   const seats = deal.hands.map((_, seat) => seat);
   const zero = (seat: Seat, role: SeatScore['role'] = 'loser'): SeatScore => ({ seat, role, raw: 0, capped: 0, multipliers: [], points: 0 });
 
+  // R17: a dropped player pays the fixed drop penalty, never multiplied (R28).
+  const dropScore = (seat: Seat): SeatScore | null => {
+    const kind = deal.dropped[seat];
+    if (!kind) return null;
+    const p = DROP_PENALTY[kind];
+    return { seat, role: 'dropped', raw: p, capped: p, multipliers: [], points: p };
+  };
+
   if (outcome.kind === 'void') return { seats: seats.map((s) => zero(s)) };
 
   if (outcome.kind === 'wrong-declaration') {
-    // R23: the declarer takes 80, everyone else 0. Fixed penalties are never multiplied (R28).
+    // R23: the declarer takes 80, everyone else 0 (players who dropped still pay their drop, R17). Fixed penalties are never multiplied (R28).
     return {
       seats: seats.map((s) =>
         s === outcome.seat
           ? { seat: s, role: 'wrong-declaration', raw: WRONG_DECLARATION_PENALTY, capped: WRONG_DECLARATION_PENALTY, multipliers: [], points: WRONG_DECLARATION_PENALTY }
-          : zero(s),
+          : (dropScore(s) ?? zero(s)),
       ),
     };
   }
@@ -89,6 +98,8 @@ export function scoreDeal(deal: DealState, setup: Pick<GameSetup, 'deals' | 'rul
   return {
     seats: seats.map((seat): SeatScore => {
       if (seat === winner) return zero(seat, 'winner');
+      const dropped = dropScore(seat);
+      if (dropped) return dropped;
       const raw = countLoserHand(deal.hands[seat] ?? [], deal.shown[seat] ?? [], meldContextFor(deal, seat));
       const capped = setup.rules.noCap ? raw : Math.min(raw, POINT_CAP);
 

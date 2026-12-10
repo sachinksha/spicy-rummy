@@ -145,7 +145,9 @@ export function GameScreen({ service, onNewGame }: { service: GameService; onNew
                 : 'Discard a card, or declare if your groups are ready.'
               : view.phase === 'over'
                 ? ''
-                : 'Waiting for the bots…'}
+                : view.seats[view.seat]?.dropped
+                  ? 'You dropped out of this deal. Waiting for the others to finish…'
+                  : 'Waiting for the bots…'}
         </p>
 
         <Hand
@@ -194,6 +196,18 @@ export function GameScreen({ service, onNewGame }: { service: GameService; onNew
           {has('seeWildJoker') && (
             <button type="button" onClick={() => send({ type: 'seeWildJoker', player: view.seat })}>
               See wild joker
+            </button>
+          )}
+          {has('drop') && (
+            <button
+              type="button"
+              className="danger"
+              onClick={() => {
+                const cost = view.seats[view.seat]?.hadTurn ? 40 : 20;
+                if (confirm(`Drop out of this deal for ${cost} points? (R17)`)) send({ type: 'drop', player: view.seat });
+              }}
+            >
+              Drop ({view.seats[view.seat]?.hadTurn ? 40 : 20})
             </button>
           )}
           {has('requestRedeal') && (

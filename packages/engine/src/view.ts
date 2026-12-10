@@ -18,6 +18,8 @@ export type SeatView = {
   readonly cardCount: number;
   readonly sawWildJoker: boolean;
   readonly hadTurn: boolean;
+  /** R17: dropped out of this deal ('first' or 'middle'), or null. */
+  readonly dropped: DealState['dropped'][number];
   /** Visible only when the rules reveal this hand: after a declaration (R24) or to everyone on a redeal (R16). */
   readonly revealedHand: readonly Card[] | null;
   /** Groups this player showed after a declaration, once shown (R24). */
@@ -68,11 +70,13 @@ export function viewFor(game: GameState, seat: Seat): PlayerView {
         ? { state: 'visible', card: deal.wildJoker, faceUp: everyoneSaw || over }
         : { state: 'hidden' };
 
+  // A dropped hand is out of play and never shown to others (R17).
   const isRevealed = (s: Seat): boolean =>
     s === seat ||
-    over ||
-    (deal.phase === 'showing' && (deal.declaration?.seat === s || deal.shown[s] !== null)) ||
-    (deal.outcome?.kind === 'void' && deal.outcome.rule === 'R16' && deal.outcome.seat === s);
+    (deal.dropped[s] === null &&
+      (over ||
+        (deal.phase === 'showing' && (deal.declaration?.seat === s || deal.shown[s] !== null)) ||
+        (deal.outcome?.kind === 'void' && deal.outcome.rule === 'R16' && deal.outcome.seat === s)));
 
   return {
     seat,
@@ -88,6 +92,7 @@ export function viewFor(game: GameState, seat: Seat): PlayerView {
       cardCount: hand.length,
       sawWildJoker: deal.sawWildJoker[s] ?? false,
       hadTurn: deal.hadTurn[s] ?? false,
+      dropped: deal.dropped[s] ?? null,
       revealedHand: s !== seat && isRevealed(s) ? hand : null,
       shownGroups: deal.shown[s] ?? null,
     })),

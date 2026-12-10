@@ -31,6 +31,11 @@ export function describeAction(before: GameState, action: GameAction, after: Gam
       return `${who} looked at the wild joker`;
     case 'requestRedeal':
       return `${who} asked for a redeal with three doubles`;
+    case 'drop': {
+      const kind = after.deal.dropped[action.player];
+      const text = `${who} dropped (${kind === 'first' ? 'first drop, 20' : 'middle drop, 40'})`;
+      return after.deal.outcome?.kind === 'others-dropped' ? `${text}; ${seatName(after.deal.outcome.winner)} won the deal` : text;
+    }
     case 'declare':
       return after.deal.outcome?.kind === 'wrong-declaration' ? `${who} made a wrong declaration` : `${who} declared`;
     case 'showHand':

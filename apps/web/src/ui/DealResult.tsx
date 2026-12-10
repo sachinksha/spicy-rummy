@@ -1,6 +1,6 @@
 import type { DealRecord, Multiplier, PlayerView } from '@my-rummy/engine';
 import { seatName } from '../game/describe.ts';
-import { cardsOf, GROUP_LABEL } from '../game/handLayout.ts';
+import { cardsOf, GROUP_LABEL, orderGroup, sortCards } from '../game/handLayout.ts';
 import { classifyGroup } from '@my-rummy/engine';
 import { Card, cardName } from './Card.tsx';
 
@@ -14,6 +14,7 @@ function outcomeText(record: DealRecord): string {
   const o = record.outcome;
   if (o.kind === 'declared') return `${seatName(o.winner)} won the deal`;
   if (o.kind === 'wrong-declaration') return `${seatName(o.seat)} made a wrong declaration (R23)`;
+  if (o.kind === 'others-dropped') return `Everyone else dropped, so ${seatName(o.winner)} won the deal (R17)`;
   if (o.rule === 'R16') return `${seatName(o.seat)} asked for a redeal with three doubles (R16). The deal is replayed.`;
   return 'The stock ran out twice, so the deal is void (R20). It will be replayed.';
 }
@@ -61,12 +62,16 @@ export function DealResult({ view, onNext, onNewGame }: { view: PlayerView; onNe
                 <tr key={s.seat}>
                   <th scope="row">{seatName(s.seat)}</th>
                   <td>
+                    {s.role === 'dropped' && s.seat !== view.seat ? (
+                      <span className="result-dropped">Dropped; hand not shown</span>
+                    ) : (
                     <div className="result-hand">
                       {groups.map((g) => {
-                        const cards = cardsOf(g, hand);
+                        const ctx = { wildRank: wildRank, knowsWild: seat.sawWildJoker };
+                        const cards = orderGroup(cardsOf(g, hand), ctx);
                         return (
                           <span key={g.join('-')} className="result-group">
-                            <small>{GROUP_LABEL[classifyGroup(cards, { wildRank: wildRank, knowsWild: seat.sawWildJoker })]}</small>
+                            <small>{GROUP_LABEL[classifyGroup(cards, ctx)]}</small>
                             {cards.map((c) => (
                               <Card key={c.id} card={c} small />
                             ))}
@@ -75,16 +80,18 @@ export function DealResult({ view, onNext, onNewGame }: { view: PlayerView; onNe
                       })}
                       {hand.some((c) => !grouped.has(c.id)) && (
                         <span className="result-group">
-                          <small>Unmelded</small>
-                          {hand.filter((c) => !grouped.has(c.id)).map((c) => (
+                          <small>{s.role === 'dropped' ? 'Dropped' : 'Unmelded'}</small>
+                          {sortCards(hand.filter((c) => !grouped.has(c.id))).map((c) => (
                             <Card key={c.id} card={c} small />
                           ))}
                         </span>
                       )}
                     </div>
+                    )}
                   </td>
                   <td>
                     {s.points}
+                    {s.role === 'dropped' && <small className="multiplier">{seat.dropped === 'first' ? 'first drop (R17)' : 'middle drop (R17)'}</small>}
                     {s.raw !== s.capped && <small> (capped from {s.raw})</small>}
                     {s.multipliers.map((m) => (
                       <small key={m.reason} className="multiplier">

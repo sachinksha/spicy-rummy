@@ -41,12 +41,13 @@ export function Table({ view, canDrawStock, canDrawOpen, onDraw, botLabels = [],
               key={seat}
               data-anchor={`seat-${seat}`}
               style={{ left: `${left}%`, top: `${y}%` }}
-              className={`opponent${view.turn === seat && view.phase !== 'over' ? ' active' : ''}`}
+              className={`opponent${view.turn === seat && view.phase !== 'over' ? ' active' : ''}${s.dropped ? ' is-dropped' : ''}`}
             >
               <span className="opponent-name">
                 {seatName(seat)}
                 {botLabels[seat] && <span className="tag level">{botLabels[seat]}</span>}
                 {seat === view.dealer && <span className="tag">dealer</span>}
+                {s.dropped && <span className="tag dropped">dropped</span>}
                 {s.sawWildJoker && <span className="tag seen" title="Has seen the wild joker (R8)">saw joker</span>}
               </span>
               <span className="opponent-cards" aria-label={`${s.cardCount} cards`}>
@@ -89,6 +90,7 @@ export function Table({ view, canDrawStock, canDrawOpen, onDraw, botLabels = [],
       </div>
       <div className={`seat-you${view.turn === view.seat && view.phase !== 'over' ? ' active' : ''}`} style={{ left: '50%', top: '93%' }}>
         You{view.dealer === view.seat && <span className="tag">dealer</span>}
+        {view.seats[view.seat]?.dropped && <span className="tag dropped">dropped</span>}
         <span className="direction" aria-hidden="true">
           ↻ clockwise
         </span>

@@ -157,3 +157,35 @@ describe('R29 settling up', () => {
     expect(pointsOf({ loser: '2S 3S 4S KS QH 9D JK JK JK JK JK JK JK', loserGroups: [3] })).toEqual([29, 0, 29]);
   });
 });
+
+describe('R17 drop penalties', () => {
+  const dropped = (drops: DealState['dropped'], outcome?: DealOutcome) => {
+    const { deal, setup } = finishedDeal({ loser: FIFTY_FIVE, dealIndex: 0, deals: 3, winnerSaw: false, wild: '7H', rules: { drops: true }, ...(outcome ? { outcome } : {}) });
+    return scoreDeal({ ...deal, dropped: drops }, setup).seats;
+  };
+
+  it('charges 20 for a first drop and 40 for a middle drop, never multiplied', () => {
+    // First deal of three (x2) and a winner who never saw the joker (x2) would multiply card points, not drops.
+    const seats = dropped(['first', null, 'middle']);
+    expect(seats.map((s) => s.points)).toEqual([20, 0, 40]);
+    expect(seats[0]).toMatchObject({ role: 'dropped', multipliers: [] });
+  });
+
+  it('scores the others normally', () => {
+    const seats = dropped(['first', null, null]);
+    expect(seats[0]!.points).toBe(20);
+    expect(seats[2]!.role).toBe('loser');
+    expect(seats[2]!.points).toBeGreaterThan(20);
+  });
+
+  it('gives the last player standing the deal at 0', () => {
+    const seats = dropped(['first', null, 'middle'], { kind: 'others-dropped', winner: 1 });
+    expect(seats.map((s) => s.points)).toEqual([20, 0, 40]);
+    expect(seats[1]!.role).toBe('winner');
+  });
+
+  it('still charges drops when someone else declares wrongly (R23)', () => {
+    const seats = dropped(['first', null, null], { kind: 'wrong-declaration', seat: 2 });
+    expect(seats.map((s) => s.points)).toEqual([20, 0, 80]);
+  });
+});

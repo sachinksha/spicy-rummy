@@ -323,3 +323,9 @@ button.card:hover:not(:disabled) { background: var(--card); transform: translate
   .hand .cards .sortable { margin-left: -28px; }
 }
 .cf-rank-10 { font-size: 21px; letter-spacing: -2.5px; }
+
+/* R17 drops */
+.opponent.is-dropped { opacity: 0.5; }
+.tag.dropped { background: var(--bad); color: #fff; }
+button.danger { border-color: var(--bad); color: #ffd7d7; }
+.result-dropped { color: var(--felt-quiet); font-style: italic; }

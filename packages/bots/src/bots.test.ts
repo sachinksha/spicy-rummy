@@ -92,3 +92,22 @@ describe('bot levels (milestone 5)', () => {
     expect(view).not.toHaveProperty('hands');
   });
 });
+
+describe('R17 drops by bots', () => {
+  const rules = { ...DEFAULT_HOUSE_RULES, drops: true };
+
+  it('finish games with drops on, and medium and hard do drop sometimes', () => {
+    let drops = 0;
+    for (let g = 0; g < 6; g++) {
+      const game = playGame([easyBot, mediumBot, hardBot], 3, rules, `drops-${g}`);
+      expect(game.status).toBe('finished');
+      drops += game.history.reduce((n, d) => n + d.score.seats.filter((s) => s.role === 'dropped').length, 0);
+    }
+    expect(drops).toBeGreaterThan(0);
+  });
+
+  it('never drop when the house rule is off', () => {
+    const game = playGame([mediumBot, hardBot, hardBot], 3, DEFAULT_HOUSE_RULES, 'no-drops');
+    expect(game.history.every((d) => d.score.seats.every((s) => s.role !== 'dropped'))).toBe(true);
+  });
+});

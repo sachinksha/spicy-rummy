@@ -90,7 +90,7 @@ function settle(game: GameState): GameState {
   const counted = outcome.kind !== 'void';
 
   const totals = game.totals.map((t, seat) => t + (score.seats[seat]?.points ?? 0));
-  const dealsWon = game.dealsWon.map((w, seat) => w + (outcome.kind === 'declared' && outcome.winner === seat ? 1 : 0));
+  const dealsWon = game.dealsWon.map((w, seat) => w + ((outcome.kind === 'declared' || outcome.kind === 'others-dropped') && outcome.winner === seat ? 1 : 0));
   const history = [...game.history, { dealIndex: game.dealIndex, attempt: game.attempt, dealer: game.dealer, outcome, counted, score }];
 
   const finished = counted && game.dealIndex === setup.deals - 1;

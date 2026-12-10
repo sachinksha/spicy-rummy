@@ -8,7 +8,7 @@ const RULE_OPTIONS: { key: keyof HouseRules; label: string; hint: string }[] = [
   { key: 'hints', label: 'Hints', hint: 'P3: suggests the lowest-points grouping after a declaration' },
   { key: 'classicDeclarations', label: 'Classic declarations', hint: 'R23: no declaration check; a wrong one costs 80' },
   { key: 'noCap', label: 'No 80-point cap', hint: 'R27: losers pay full hand value' },
-  { key: 'drops', label: 'Drops', hint: 'R17, not built yet' },
+  { key: 'drops', label: 'Drops', hint: 'R17: leave a deal before drawing, 20 points first, 40 later' },
 ];
 
 export type BotChoice = BotLevel | 'mixed';
@@ -124,7 +124,7 @@ export function SetupScreen({ onStart, saved: savedRecord = null, onResume }: Se
         <legend>House rules</legend>
         {RULE_OPTIONS.map(({ key, label, hint }) => (
           <label key={key} className="toggle">
-            <input type="checkbox" checked={rules[key]} disabled={key === 'drops'} onChange={(e) => setRules({ ...rules, [key]: e.target.checked })} />
+            <input type="checkbox" checked={rules[key]} onChange={(e) => setRules({ ...rules, [key]: e.target.checked })} />
             <span>
               {label} <small>{hint}</small>
             </span>
