@@ -9,6 +9,7 @@ import { useRoute } from './game/useRoute.ts';
 import { GameScreen } from './ui/GameScreen.tsx';
 import { OnlineRoom } from './ui/OnlineRoom.tsx';
 import { SetupScreen, type BotChoice } from './ui/SetupScreen.tsx';
+import { newSeed } from './game/seed.ts';
 
 const MIXED: BotLevel[] = ['easy', 'medium', 'hard'];
 
@@ -45,7 +46,7 @@ function OfflineGame({ onOnline }: { onOnline: (code: string) => void }) {
     return (
       <SetupScreen
         saved={saved}
-        onStart={(setup: GameSetup, choice: BotChoice) => setService(new GameService({ setup, seed: crypto.randomUUID(), bot: botsFor(setup.players, choice) }))}
+        onStart={(setup: GameSetup, choice: BotChoice) => setService(new GameService({ setup, seed: newSeed(), bot: botsFor(setup.players, choice) }))}
         onResume={(record) => setService(GameService.fromRecord(record))}
         onOnline={onOnline}
       />
