@@ -6,7 +6,8 @@
 // and show their lowest-points grouping after someone else declares (R24, R26).
 // They differ only in how they draw and what they throw away.
 
-import { actsAsJoker, cardPoints, countsAsPure, createRng, decksFor, isSequence, isPrintedJoker, RANKS, SUITS, type Card, type GameAction, type MeldContext, type NormalCard, type PlayerView } from '@my-rummy/engine';
+import { actsAsJoker, cardPoints, countsAsPure, createRng, isSequence, isPrintedJoker, type Card, type GameAction, type MeldContext, type NormalCard, type PlayerView } from '@my-rummy/engine';
+import { PROBES, unseenCopies } from './outs.ts';
 import { bestArrangement, formedMelds, solveDeclaration } from './solver.ts';
 
 export interface Bot {
@@ -174,22 +175,6 @@ function completesPair(probe: NormalCard, loose: readonly Card[]): boolean {
     }
   }
   return false;
-}
-
-/** One card of every face, used to ask "would this card help?". Ids are far from real ones. */
-const PROBES: readonly Card[] = [
-  ...SUITS.flatMap((suit, s) => RANKS.map((rank, r): Card => ({ id: -1 - (s * 13 + r), kind: 'normal', rank, suit, deck: 0 }))),
-  { id: -100, kind: 'joker', deck: 0 },
-];
-
-/** How many copies of a face this player can't see: the shoe minus their hand, the open pile and known pickups. */
-function unseenCopies(view: PlayerView): (probe: Card) => number {
-  const decks = decksFor(view.seats.length);
-  const seen = [...view.hand, ...view.openPile, ...view.openPickups.filter((p) => p.seat !== view.seat).map((p) => p.card)];
-  const key = (c: Card) => (c.kind === 'joker' ? 'JK' : `${c.rank}${c.suit}`);
-  const counts = new Map<string, number>();
-  for (const c of seen) counts.set(key(c), (counts.get(key(c)) ?? 0) + 1);
-  return (probe) => Math.max(0, (probe.kind === 'joker' ? 2 * decks : decks) - (counts.get(key(probe)) ?? 0));
 }
 
 export const hardBot: Bot = makeHardBot();

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { GameClient } from '@my-rummy/protocol';
 import { SeatNamesContext } from '../game/names.ts';
 import { arrayMove } from '@dnd-kit/sortable';
-import { cardsOf, declareStatus, sortGroups, discardWarning, moveCards, openCardHint, moveToGroup, orderGroup, previewPoints, reconcile, removeFromGroups } from '../game/handLayout.ts';
+import { cardsOf, declareStatus, sortGroups, discardAdvice, moveCards, openCardHint, moveToGroup, orderGroup, previewPoints, reconcile, removeFromGroups } from '../game/handLayout.ts';
 import { useGameLog, usePlayerView } from '../game/useGame.ts';
 import { CardFlights } from './CardFlights.tsx';
 import { DealResult } from './DealResult.tsx';
@@ -125,11 +125,11 @@ export function GameScreen({ service, onNewGame, online, header }: GameScreenPro
     send({ type: 'showHand', player: view.seat, groups: layout.groups });
   };
 
-  // P3: confirm before throwing a card that is in a meld or close to one.
+  // P3: ask only before near-certain mistakes; otherwise a note shows while the card is selected.
+  const advice = useMemo(() => (canDiscard && onlySelected !== null ? discardAdvice(view, layout, onlySelected) : null), [canDiscard, onlySelected, view, layout]);
   const discardSelected = () => {
     if (onlySelected === null) return;
-    const warning = discardWarning(view, layout, onlySelected);
-    if (warning && !confirm(`${warning}. Discard it anyway?`)) return;
+    if (advice?.confirm && !confirm(`${advice.confirm}. Discard it anyway?`)) return;
     send({ type: 'discard', player: view.seat, card: onlySelected });
   };
   const openHint = openCardHint(view);
@@ -265,7 +265,14 @@ export function GameScreen({ service, onNewGame, online, header }: GameScreenPro
             )}
           </div>
         ) : (
-          <p className={`declare-status${status.ready ? ' ready' : ''}`}>{myTurn && view.phase === 'discard' ? status.message : ''}</p>
+          <>
+            <p className={`declare-status${status.ready ? ' ready' : ''}`}>{myTurn && view.phase === 'discard' ? status.message : ''}</p>
+            {advice?.note && (
+              <p className="discard-note" aria-live="polite">
+                {advice.note}
+              </p>
+            )}
+          </>
         )}
         <DiscardPiles view={view} />
         {error && (

@@ -2,7 +2,7 @@
 // rearranging cards isn't a move, so it never enters the log. Groups are sent only
 // with declare or showHand, where the engine checks them again.
 
-import { formedMelds } from '@my-rummy/bots';
+import { formedMelds, looseCardOuts, type CardOuts } from '@my-rummy/bots';
 import { actsAsJoker, cardLabel, cardPoints, checkDeclaration, classifyGroup, countLoserHand, type Card, type CardId, type GroupKind, type MeldContext, type NormalCard, type PlayerView } from '@my-rummy/engine';
 
 export type Layout = { readonly groups: readonly (readonly CardId[])[]; readonly ungrouped: readonly CardId[] };
@@ -206,35 +206,70 @@ export function openCardHint(view: PlayerView): string | null {
   return partner ? `It goes with your ${cardLabel(partner)}.` : null;
 }
 
-/**
- * Why discarding this card may be a mistake, or null (P3 asks before such a discard). It only
- * speaks up when a better discard exists: a card in no meld, or one that goes with nothing.
- */
-export function discardWarning(view: PlayerView, layout: Layout, cardId: CardId): string | null {
-  if (!view.setup.rules.hints) return null;
-  const card = view.hand.find((c) => c.id === cardId);
-  if (!card) return null;
-  const ctx = view.meldContext;
-  const formed = formedMelds(view.hand, ctx);
-  const mine = (c: Card) => layout.groups.find((g) => g.includes(c.id));
-  const inMeld = (c: Card) => actsAsJoker(c, ctx) || formed.groups.some((g) => g.includes(c)) || (mine(c) !== undefined && labelGroup(mine(c)!, view) !== 'invalid');
-  const connected = (c: Card) => inMeld(c) || formed.leftover.some((o) => isNear(o, c));
-  const legal = view.hand.filter((c) => c.id !== view.takenFromOpen);
+export type DiscardAdvice = {
+  /** A near-certain mistake: ask before discarding. */
+  readonly confirm: string | null;
+  /** Worth knowing, never blocking: shown while the card is selected. */
+  readonly note: string | null;
+};
 
-  // Suggest the highest-points card that fails the test: throwing it lowers your risk most.
-  const instead = (test: (c: Card) => boolean) =>
-    legal.filter((c) => c.id !== cardId && !test(c)).sort((x, y) => cardPoints(y, ctx) - cardPoints(x, ctx))[0];
-  if (inMeld(card)) {
-    const better = instead(connected) ?? instead(inMeld);
-    if (!better) return null;
-    const why = actsAsJoker(card, ctx)
-      ? 'is a joker for you'
-      : mine(card) && labelGroup(mine(card)!, view) !== 'invalid'
-        ? `is part of your ${GROUP_LABEL[labelGroup(mine(card)!, view)].toLowerCase()}`
-        : 'is part of a meld in your hand';
-    return `${cardLabel(card)} ${why}; ${cardLabel(better)} would be a safer discard`;
+const NO_ADVICE: DiscardAdvice = { confirm: null, note: null };
+/** How many more outs the selected card needs than your weakest loose card before a note appears. */
+const NOTE_MARGIN = 4;
+
+/**
+ * P3 discard hint. The game can't know your plan (holding a card to deny the next player,
+ * waiting on a joker), so it only stops you for near-certain mistakes and otherwise shows
+ * the numbers:
+ *
+ * - confirm: throwing a joker, or breaking a meld while a card that is in no meld is
+ *   available. The message states facts, not a verdict.
+ * - note: the card you picked could still join a meld in clearly more ways than your weakest
+ *   loose card. Outs count unseen cards that would put a card into a meld, including run
+ *   extensions, rearrangements and jokers (looseCardOuts, shared with the hard bot).
+ */
+export function discardAdvice(view: PlayerView, layout: Layout, cardId: CardId): DiscardAdvice {
+  if (!view.setup.rules.hints) return NO_ADVICE;
+  const card = view.hand.find((c) => c.id === cardId);
+  if (!card) return NO_ADVICE;
+  const ctx = view.meldContext;
+  const outs = looseCardOuts(view);
+  const legal = view.hand.filter((c) => c.id !== view.takenFromOpen && c.id !== cardId);
+  // Cards in no meld that aren't jokers: the natural things to throw.
+  const loose = legal.filter((c) => outs.has(c.id) && !actsAsJoker(c, ctx));
+  // The weakest of them: fewest outs, then most points (it costs most if someone declares).
+  const weakest = [...loose].sort((x, y) => outs.get(x.id)!.outs - outs.get(y.id)!.outs || cardPoints(y, ctx) - cardPoints(x, ctx))[0];
+
+  if (actsAsJoker(card, ctx)) {
+    return { confirm: `${cardLabel(card)} is a joker for you: it can stand in for any card in a sequence or set`, note: null };
   }
-  const partner = formed.leftover.find((c) => isNear(c, card));
-  const better = instead(connected);
-  return partner && better ? `${cardLabel(card)} goes with your ${cardLabel(partner)}; ${cardLabel(better)} goes with nothing` : null;
+
+  if (!outs.has(card.id)) {
+    // In a meld: yours if you grouped it validly, otherwise the one the solver sees.
+    if (!weakest) return NO_ADVICE; // every card is in a meld: something has to go
+    const own = layout.groups.find((g) => g.includes(card.id));
+    const ownKind = own ? labelGroup(own, view) : 'invalid';
+    const meld = ownKind !== 'invalid' ? cardsOf(own!, view.hand) : formedMelds(view.hand, ctx).groups.find((g) => g.includes(card));
+    if (!meld) return NO_ADVICE;
+    const kind = ownKind !== 'invalid' ? ownKind : classifyGroup(meld, ctx);
+    const others = orderGroup(meld, ctx).filter((c) => c !== card).map(cardLabel).join(' ');
+    const w = outs.get(weakest.id)!;
+    return {
+      confirm: `${cardLabel(card)} is in your ${GROUP_LABEL[kind].toLowerCase()} with ${others}. ${cardLabel(weakest)} is in no meld (${describeOuts(w)})`,
+      note: null,
+    };
+  }
+
+  const mine = outs.get(card.id)!;
+  if (!weakest || mine.outs - outs.get(weakest.id)!.outs < NOTE_MARGIN) return NO_ADVICE;
+  return { confirm: null, note: `${cardLabel(card)}: ${describeOuts(mine)}. ${cardLabel(weakest)}: ${describeOuts(outs.get(weakest.id)!)}` };
+}
+
+/** "8 unseen cards would put it in a meld: 7♥, 5♥ or a joker", or "nothing unseen would put it in a meld". */
+function describeOuts({ outs, helpers }: CardOuts): string {
+  if (outs === 0) return 'no single card would put it in a meld';
+  const names = helpers.filter((h) => h.kind === 'normal').map(cardLabel);
+  if (helpers.some((h) => h.kind === 'joker')) names.push('a joker');
+  const shown = names.length > 4 ? [...names.slice(0, 4), '…'] : names;
+  return `${outs} unseen card${outs === 1 ? '' : 's'} would put it in a meld (${shown.join(', ')})`;
 }

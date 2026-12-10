@@ -360,3 +360,4 @@ button.danger { border-color: var(--bad); color: #ffd7d7; }
 .game:has(> .game-subhead) { grid-template-rows: auto auto 1fr; }
 .game-subhead:empty { display: none; }
 .game-subhead .presence { margin: 0; }
+.discard-note { margin: 0; color: var(--felt-quiet); font-size: 0.85rem; max-width: 60ch; }

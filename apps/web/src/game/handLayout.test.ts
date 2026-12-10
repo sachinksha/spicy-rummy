@@ -1,6 +1,6 @@
 import { cardLabel, DEFAULT_HOUSE_RULES, newGame, parseCards, viewFor, type PlayerView } from '@my-rummy/engine';
 import { describe, expect, it } from 'vitest';
-import { declareStatus, discardWarning, labelGroup, openCardHint, sortGroups, moveCards, moveToGroup, orderGroup, reconcile, removeFromGroups } from './handLayout.ts';
+import { declareStatus, discardAdvice, labelGroup, openCardHint, sortGroups, moveCards, moveToGroup, orderGroup, reconcile, removeFromGroups } from './handLayout.ts';
 
 /** A view where seat 0 holds `hand` and is in `phase` on their own turn. */
 function viewWith(hand: string, phase: 'draw' | 'discard' = 'discard', open?: string, hints = true): PlayerView {
@@ -110,19 +110,40 @@ describe('P3 turn hints', () => {
     expect(openCardHint(viewWith(HAND, 'draw', '7H'))).toBeNull(); // no 7s, and no hearts near 7
     expect(openCardHint(viewWith(HAND, 'draw', '5H', false))).toBeNull();
   });
-  it('warns before discarding a card in a meld or close to one', () => {
+  it('asks before breaking a meld when a card in no meld is available, and says which', () => {
     const view = viewWith('3H 4H 5H 9C 9D KS 2C 6D JS QH 5S 8C 10D AH');
     const id = (label: string) => view.hand.find((c) => cardLabel(c) === label)!.id;
-    const layout = reconcile([], view.hand);
-    expect(discardWarning(view, layout, id('4♥'))).toMatch(/part of a meld.*Q♥ would be a safer discard/);
-    expect(discardWarning(view, layout, id('9♣'))).toMatch(/goes with your 9♦; Q♥ goes with nothing/);
-    expect(discardWarning(view, layout, id('6♦'))).toBeNull(); // no 6s, and no diamonds near 6
+    const advice = discardAdvice(view, reconcile([], view.hand), id('4♥'));
+    expect(advice.confirm).toMatch(/4♥ is in your pure sequence with 3♥ 5♥\. .+ is in no meld/);
+    expect(advice.note).toBeNull();
   });
 
-  it('stays quiet when every card is connected, since there is no better discard', () => {
-    const view = viewWith('3H 4H 5H 9C 9D KS QS 2C 3C 7D 8D 10H JH AH');
-    const id = view.hand.find((c) => cardLabel(c) === '9♣')!.id;
-    expect(discardWarning(view, reconcile([], view.hand), id)).toBeNull();
+  it('never blocks throwing a loose card; a note appears only when it clearly has more outs than another', () => {
+    // 6♥ beside the run 8♥ 9♥ 10♥ waits for a 7♥ or a joker; K♣ waits for nothing.
+    const view = viewWith('6H 8H 9H 10H 2S 2D KC QD 5C 7S 3D 9C JS AD');
+    const id = (label: string) => view.hand.find((c) => cardLabel(c) === label)!.id;
+    const six = discardAdvice(view, reconcile([], view.hand), id('6♥'));
+    expect(six.confirm).toBeNull();
+    expect(six.note).toMatch(/^6♥: \d+ unseen cards would put it in a meld \(7♥.*a joker\)\. .+: no single card would put it in a meld$/);
+    // Throwing the K♣ (no outs) gets no note at all.
+    expect(discardAdvice(view, reconcile([], view.hand), id('K♣'))).toEqual({ confirm: null, note: null });
+  });
+
+  it('asks before throwing a joker', () => {
+    const view = viewWith('3H 4H 5H JK 9D KS 2C 6D JS QH 5S 8C 10D AH');
+    const joker = view.hand.find((c) => c.kind === 'joker')!.id;
+    expect(discardAdvice(view, reconcile([], view.hand), joker).confirm).toMatch(/is a joker for you/);
+  });
+
+  it('stays quiet when every card is in a meld, or with hints off', () => {
+    const full = viewWith('3H 4H 5H 6H 7S 8S 9S 2C 2D 2H KS KD KC QD');
+    // 3♥–6♥, 7♠–9♠, 2♣ 2♦ 2♥, K♠ K♦ K♣ are all melds; only Q♦ is loose, so breaking a meld names it.
+    const four = full.hand.find((c) => cardLabel(c) === '4♥')!;
+    expect(discardAdvice(full, reconcile([], full.hand), four.id).confirm).toMatch(/Q♦ is in no meld/);
+    const allMelded = viewWith('3H 4H 5H 6H 7H 7S 8S 9S 2C 2D 2H KS KD KC');
+    expect(discardAdvice(allMelded, reconcile([], allMelded.hand), allMelded.hand[1]!.id).confirm).toBeNull();
+    const off = viewWith('3H 4H 5H 9C 9D KS 2C 6D JS QH 5S 8C 10D AH', 'discard', undefined, false);
+    expect(discardAdvice(off, reconcile([], off.hand), off.hand[1]!.id)).toEqual({ confirm: null, note: null });
   });
 });
 
