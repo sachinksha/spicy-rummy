@@ -11,6 +11,9 @@ import { OnlineRoom } from './ui/OnlineRoom.tsx';
 import { SetupScreen, type BotChoice } from './ui/SetupScreen.tsx';
 import { newSeed } from './game/seed.ts';
 
+const PROFILE_URL = 'https://github.com/sachinksha';
+const REPO_URL = `${PROFILE_URL}/spicy-rummy`;
+
 const MIXED: BotLevel[] = ['easy', 'medium', 'hard'];
 
 /** Seat 0 is you; bots fill the rest. Mixed cycles easy, medium, hard. */
@@ -21,8 +24,29 @@ function botsFor(players: number, choice: BotChoice) {
 export function App() {
   const [path, navigate] = useRoute();
   const room = ROOM_PATH.exec(path)?.[1]?.toUpperCase();
-  if (room) return <OnlineRoom key={room} code={room} onLeave={() => navigate('/')} />;
-  return <OfflineGame onOnline={(code) => navigate(`/r/${code}`)} />;
+  return (
+    <>
+      {room ? (
+        <OnlineRoom key={room} code={room} onLeave={() => navigate('/')} />
+      ) : (
+        <OfflineGame onOnline={(code) => navigate(`/r/${code}`)} />
+      )}
+      <footer className="site-footer">
+        <a href={REPO_URL} target="_blank" rel="noopener noreferrer">
+          Source on GitHub
+        </a>
+        <span aria-hidden="true">·</span>
+        <span>
+          Made by{' '}
+          <a href={PROFILE_URL} target="_blank" rel="noopener noreferrer">
+            @sachinksha
+          </a>
+        </span>
+        <span aria-hidden="true">·</span>
+        <span>GPL-3.0</span>
+      </footer>
+    </>
+  );
 }
 
 /** Playing against bots in this browser, saved after every move. */

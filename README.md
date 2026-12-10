@@ -58,3 +58,9 @@ Compare bot strength (seats rotate, seeded):
 ```sh
 npm run tournament -w @spicy-rummy/bots -- 60
 ```
+
+## Licence
+
+Copyright (C) 2026 Sachin Kiran Shah.
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. See [LICENSE](LICENSE).

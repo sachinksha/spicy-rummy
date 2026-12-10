@@ -26,6 +26,10 @@ body {
   color: var(--felt-ink);
 }
 
+.site-footer { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; padding: 1rem; font-size: 0.85rem; color: var(--felt-quiet); border-top: 1px solid rgb(255 255 255 / 0.12); }
+.site-footer a { color: var(--accent); text-decoration: none; }
+.site-footer a:hover, .site-footer a:focus-visible { text-decoration: underline; }
+
 h1, h2 { margin: 0; }
 h2 { font-size: 1rem; }
 small { color: var(--felt-quiet); }
