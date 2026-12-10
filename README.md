@@ -4,6 +4,7 @@ A web version of my own 13-card Indian Rummy variant, played against bots or wit
 
 - **Rulebook (spec):** https://claude.ai/artifact/1pYrqxkTEuuSR8x9xYQWpb (rules R1–R30, player aids P1–P5). The player-facing part is bundled in the game as `apps/web/src/content/rules.md`; re-export it when the rulebook changes.
 - **Architecture:** https://claude.ai/artifact/EkrxxMv38S3hhAa6iJstaV
+- **Code walkthrough:** https://claude.ai/artifact/FLDzvtCguuAPV7181Fp47j (one move from click to engine to server to every screen, plus interview angles and exercises)
 
 ## Layout
 
