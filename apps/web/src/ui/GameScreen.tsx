@@ -1,4 +1,4 @@
-import { bestArrangement, solveDeclaration } from '@my-rummy/bots';
+import { bestArrangement, formedMelds, solveDeclaration } from '@my-rummy/bots';
 import type { CardId, GameAction } from '@my-rummy/engine';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { GameService } from '../game/GameService.ts';
@@ -83,7 +83,12 @@ export function GameScreen({ service, onNewGame }: { service: GameService; onNew
   // otherwise the grouping with the fewest points.
   const autoArrange = () => {
     const win = view.turn === view.seat && view.phase === 'discard' ? solveDeclaration(view.hand, view.meldContext) : null;
-    applyGroups(win ? win.groups : bestArrangement(view.hand, view.meldContext).groups.map((g) => g.map((c) => c.id)));
+    if (win) return applyGroups(win.groups);
+    // Without a pure sequence every card counts (R26), so the lowest-points grouping is empty;
+    // show the melds the hand already forms instead, which is what a player would lay out.
+    const best = bestArrangement(view.hand, view.meldContext).groups;
+    const groups = best.length > 0 ? best : formedMelds(view.hand, view.meldContext).groups;
+    applyGroups(groups.map((g) => g.map((c) => c.id)));
   };
 
   const showHand = () => {

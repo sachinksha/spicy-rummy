@@ -92,8 +92,9 @@ button.link { padding: 0 4px; border: 0; background: none; text-decoration: unde
   position: relative;
   display: inline-grid;
   place-items: center;
-  width: 52px;
-  height: 74px;
+  width: 60px;
+  height: 84px;
+  overflow: hidden;
   padding: 0;
   border-radius: 6px;
   border: 0;
@@ -108,7 +109,7 @@ button.card:hover:not(:disabled) { background: var(--card); transform: translate
 .card.red { color: var(--card-red); }
 .card.joker { font-size: 1.6rem; }
 .card.selected { transform: translateY(-10px); box-shadow: 0 0 0 3px var(--accent), 0 6px 10px rgb(0 0 0 / 0.4); }
-.card.small { width: 32px; height: 46px; font-size: 0.75rem; }
+.card.small { width: 32px; height: 45px; font-size: 0.75rem; }
 .card.back {
   background: repeating-linear-gradient(45deg, var(--card-back), var(--card-back) 6px, #8f2e3c 6px, #8f2e3c 12px);
   border: 3px solid var(--card);
@@ -154,7 +155,7 @@ button.card:hover:not(:disabled) { background: var(--card); transform: translate
 .cards { display: flex; flex-wrap: wrap; gap: 4px; padding-top: 10px; }
 .group { min-width: 0; max-width: 100%; }
 @media (max-width: 520px) {
-  .card { width: 44px; height: 64px; font-size: 0.95rem; }
+  .card { width: 46px; height: 65px; font-size: 0.95rem; }
   .game { padding: 12px; }
 }
 
@@ -211,3 +212,28 @@ button.card:hover:not(:disabled) { background: var(--card); transform: translate
 .discard-none, .discard-took, .discard-legend { font-size: 0.75rem; color: var(--felt-quiet); }
 .discard-legend { margin: 0; display: flex; align-items: center; gap: 6px; }
 .legend-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); display: inline-block; }
+
+/* Card faces (CardFace.tsx). Colours follow the card's red/black via currentColor. */
+.card-svg { width: 100%; height: 100%; display: block; fill: currentColor; font-family: Georgia, "Times New Roman", serif; }
+.cf-rank { font-size: 20px; font-weight: 700; }
+.cf-corner-suit { font-size: 16px; }
+.cf-pip { font-size: 22px; }
+.cf-ace { font-size: 56px; }
+.cf-court-suit { font-size: 13px; }
+.cf-frame { fill: none; stroke: currentColor; stroke-width: 1.2; opacity: 0.6; }
+.cf-divider { stroke: currentColor; stroke-width: 0.8; opacity: 0.4; }
+.cf-robe { fill: currentColor; }
+.cf-trim, .cf-gold-line { fill: none; stroke: #d4a017; stroke-width: 2; }
+.cf-gold { fill: #d4a017; }
+.cf-skin { fill: #f3d2b3; stroke: #8a6a4f; stroke-width: 0.8; }
+.cf-beard { fill: #6b4a2b; }
+.cf-hair { fill: #6b4a2b; }
+.cf-ink { fill: #1d1d1f; }
+.cf-smile { fill: none; stroke: #1d1d1f; stroke-width: 1.6; stroke-linecap: round; }
+.cf-jester-a { fill: #6a3fb5; }
+.cf-jester-b { fill: #c0262d; }
+.cf-joker-index { font-size: 10px; font-weight: 700; fill: #6a3fb5; }
+.cf-compact-rank { font-size: 58px; font-weight: 700; }
+.cf-compact-suit { font-size: 50px; }
+.cf-compact-joker { font-size: 20px; font-weight: 700; fill: #6a3fb5; letter-spacing: 1px; }
+.card.joker { font-size: inherit; }

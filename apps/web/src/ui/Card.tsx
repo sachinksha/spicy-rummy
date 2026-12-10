@@ -1,4 +1,5 @@
-import { actsAsJoker, cardLabel, type Card as CardData, type MeldContext } from '@my-rummy/engine';
+import { actsAsJoker, type Card as CardData, type MeldContext } from '@my-rummy/engine';
+import { CardFace } from './CardFace.tsx';
 
 const SUIT_NAME = { S: 'spades', H: 'hearts', D: 'diamonds', C: 'clubs' } as const;
 const RANK_NAME: Record<number, string> = { 1: 'ace', 11: 'jack', 12: 'queen', 13: 'king' };
@@ -26,7 +27,7 @@ export function Card({ card, ctx, selected = false, onClick, small = false, fres
   const label = `${cardName(card)}${wild ? ', wild joker' : ''}${fresh ? ', just drawn' : ''}`;
   const face = (
     <>
-      <span className="card-face">{card.kind === 'joker' ? '🃏' : cardLabel(card)}</span>
+      <CardFace card={card} compact={small} />
       {wild && <span className="card-badge">wild</span>}
       {fresh && <span className="card-badge new">new</span>}
     </>
