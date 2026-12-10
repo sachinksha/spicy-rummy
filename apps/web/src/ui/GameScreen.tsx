@@ -86,9 +86,9 @@ export function GameScreen({ service, onNewGame }: { service: GameService; onNew
     if (win) return applyGroups(win.groups);
     // Without a pure sequence every card counts (R26), so the lowest-points grouping is empty;
     // show the melds the hand already forms instead, which is what a player would lay out.
-    const best = bestArrangement(view.hand, view.meldContext).groups;
-    const groups = best.length > 0 ? best : formedMelds(view.hand, view.meldContext).groups;
-    applyGroups(groups.map((g) => g.map((c) => c.id)));
+    const lowest = bestArrangement(view.hand, view.meldContext).groups;
+    const arranged = lowest.length > 0 ? lowest : formedMelds(view.hand, view.meldContext).groups;
+    applyGroups(arranged.map((g) => g.map((c) => c.id)));
   };
 
   const showHand = () => {
