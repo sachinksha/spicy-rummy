@@ -1,7 +1,8 @@
 import { bestArrangement, formedMelds, solveDeclaration } from '@my-rummy/bots';
 import type { CardId, GameAction } from '@my-rummy/engine';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { GameService } from '../game/GameService.ts';
+import type { GameClient } from '@my-rummy/protocol';
+import { SeatNamesContext } from '../game/names.ts';
 import { arrayMove } from '@dnd-kit/sortable';
 import { cardsOf, declareStatus, sortGroups, discardWarning, moveCards, openCardHint, moveToGroup, orderGroup, previewPoints, reconcile, removeFromGroups } from '../game/handLayout.ts';
 import { useGameLog, usePlayerView } from '../game/useGame.ts';
@@ -12,7 +13,7 @@ import { Hand } from './Hand.tsx';
 import { SidePanel } from './SidePanel.tsx';
 import { Table } from './Table.tsx';
 
-export function GameScreen({ service, onNewGame }: { service: GameService; onNewGame: () => void }) {
+export function GameScreen({ service, onNewGame }: { service: GameClient; onNewGame: () => void }) {
   const view = usePlayerView(service);
   const log = useGameLog(service);
   const [groups, setGroups] = useState<CardId[][]>([]);
@@ -56,8 +57,9 @@ export function GameScreen({ service, onNewGame }: { service: GameService; onNew
   const best = useMemo(() => (mustShow && hintsOn ? bestArrangement(view.hand, view.meldContext) : null), [mustShow, hintsOn, view.hand, view.meldContext]);
   const canSave = best !== null && myPoints > best.points;
 
-  const send = (action: GameAction) => {
-    const result = service.dispatch(action);
+  // Offline the answer is immediate; online it comes back from the server.
+  const send = async (action: GameAction) => {
+    const result = await service.dispatch(action);
     setError(result.ok ? null : `${result.error.message} (${result.error.rule})`);
     if (result.ok) setSelected(new Set());
   };
@@ -120,6 +122,7 @@ export function GameScreen({ service, onNewGame }: { service: GameService; onNew
   const myTurn = view.turn === view.seat && (view.phase === 'draw' || view.phase === 'discard');
 
   return (
+    <SeatNamesContext.Provider value={service.nameOf}>
     <div className="game">
       <header className="game-head">
         <h1>My Rummy</h1>
@@ -134,7 +137,7 @@ export function GameScreen({ service, onNewGame }: { service: GameService; onNew
       </header>
 
       <main className="board">
-        <Table view={view} openHint={openHint} botLabels={service.botLabels} canDrawStock={canDraw('stock')} canDrawOpen={canDraw('open')} onDraw={(from) => send({ type: 'draw', player: view.seat, from })} />
+        <Table view={view} openHint={openHint} botLabel={service.botLabel} canDrawStock={canDraw('stock')} canDrawOpen={canDraw('open')} onDraw={(from) => send({ type: 'draw', player: view.seat, from })} />
 
         <p className="turn-banner" aria-live="polite">
           {mustShow
@@ -253,7 +256,7 @@ export function GameScreen({ service, onNewGame }: { service: GameService; onNew
         )}
       </main>
 
-      <SidePanel view={view} log={log} startedAt={service.startedAt} recordText={() => JSON.stringify(service.toRecord(), null, 1)} />
+      <SidePanel view={view} log={log} startedAt={service.startedAt} recordText={service.recordText} />
 
       <CardFlights view={view} log={log} />
 
@@ -265,5 +268,6 @@ export function GameScreen({ service, onNewGame }: { service: GameService; onNew
         <DealResult view={view} onNext={() => send({ type: 'nextDeal' })} onNewGame={onNewGame} />
       )}
     </div>
+    </SeatNamesContext.Provider>
   );
 }

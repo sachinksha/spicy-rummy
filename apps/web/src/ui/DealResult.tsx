@@ -1,5 +1,6 @@
 import type { DealRecord, Multiplier, PlayerView } from '@my-rummy/engine';
-import { seatName } from '../game/describe.ts';
+import { useSeatName } from '../game/names.ts';
+import type { SeatNamer } from '@my-rummy/protocol';
 import { cardsOf, GROUP_LABEL, orderGroup, sortCards } from '../game/handLayout.ts';
 import { classifyGroup } from '@my-rummy/engine';
 import { Card, cardName } from './Card.tsx';
@@ -10,7 +11,7 @@ const MULTIPLIER_TEXT: Record<Multiplier['reason'], string> = {
   'never-had-turn': '×½ never got a turn',
 };
 
-function outcomeText(record: DealRecord): string {
+function outcomeText(record: DealRecord, seatName: SeatNamer): string {
   const o = record.outcome;
   if (o.kind === 'declared') return `${seatName(o.winner)} won the deal`;
   if (o.kind === 'wrong-declaration') return `${seatName(o.seat)} made a wrong declaration (R23)`;
@@ -21,6 +22,7 @@ function outcomeText(record: DealRecord): string {
 
 /** Shown between deals and at the end: every hand, its melds, and the points (R24–R29). */
 export function DealResult({ view, onNext, onNewGame }: { view: PlayerView; onNext: () => void; onNewGame: () => void }) {
+  const seatName = useSeatName();
   const record = view.history.at(-1);
   if (!record) return null;
   const finished = view.status === 'finished';
@@ -31,7 +33,7 @@ export function DealResult({ view, onNext, onNewGame }: { view: PlayerView; onNe
     <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="result-title">
       <div className="result">
         <h2 id="result-title">{finished ? 'Game over' : `Deal ${record.dealIndex + 1} result`}</h2>
-        <p>{outcomeText(record)}</p>
+        <p>{outcomeText(record, seatName)}</p>
         {/* Point 8: say what the wild joker was, since some players may never have looked (R8). */}
         <p className="result-wild">
           {view.wildJoker.state === 'visible' ? (

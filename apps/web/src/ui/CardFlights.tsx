@@ -6,7 +6,7 @@
 
 import type { PlayerView } from '@my-rummy/engine';
 import { useLayoutEffect, useRef } from 'react';
-import type { LogEntry } from '../game/GameService.ts';
+import type { LogEntry } from '@my-rummy/protocol';
 
 const DURATION_MS = 380;
 

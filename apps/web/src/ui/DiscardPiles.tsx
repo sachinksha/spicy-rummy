@@ -1,5 +1,5 @@
 import type { PlayerView, Seat } from '@my-rummy/engine';
-import { seatName } from '../game/describe.ts';
+import { useSeatName } from '../game/names.ts';
 import { Card, cardName } from './Card.tsx';
 
 /**
@@ -8,6 +8,7 @@ import { Card, cardName } from './Card.tsx';
  * pile; this is a record of it.
  */
 export function DiscardPiles({ view }: { view: PlayerView }) {
+  const seatName = useSeatName();
   const { players } = view.setup;
   const order: Seat[] = Array.from({ length: players }, (_, i) => (view.seat + i) % players);
   const pickups = (seat: Seat) => view.discards.filter((d) => d.takenBy === seat);

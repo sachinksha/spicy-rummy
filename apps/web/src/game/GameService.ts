@@ -1,6 +1,5 @@
-// The game service: holds the game, the action log, and the seat controllers.
-// React reads it through useSyncExternalStore; later the same interface can wrap a
-// WebSocket connection to a server (architecture doc: "Online play later").
+// The offline game client: holds the game, the action log, and the bots, all in the
+// browser. RemoteGameService implements the same GameClient interface over a WebSocket.
 
 import { BOTS, mediumBot, type Bot, type BotLevel } from '@my-rummy/bots';
 import {
@@ -15,16 +14,10 @@ import {
   type Result,
   type Seat,
 } from '@my-rummy/engine';
-import { describeAction } from './describe.ts';
+import { describeAction, seatName, type GameClient, type LogEntry } from '@my-rummy/protocol';
 import { RECORD_VERSION, type GameRecord } from './record.ts';
 
-export type LogEntry = {
-  readonly seq: number;
-  /** ms since epoch, stamped when the action was accepted (P5). The engine never reads the clock. */
-  readonly at: number;
-  readonly action: GameAction;
-  readonly text: string;
-};
+export type { LogEntry };
 
 export type GameServiceOptions = {
   readonly setup: GameSetup;
@@ -46,7 +39,7 @@ export type GameServiceOptions = {
   readonly undoWindowMs?: number;
 };
 
-export class GameService {
+export class GameService implements GameClient {
   readonly humanSeat: Seat;
   readonly seed: string;
   readonly startedAt: number;
@@ -84,7 +77,7 @@ export class GameService {
       const result = applyGameAction(before, action);
       if (!result.ok) throw new Error(`Move ${i + 1} in the record is not legal: ${result.error.message} (${result.error.rule})`);
       this.#game = result.value;
-      this.#log.push({ seq: i + 1, at, action, text: describeAction(before, action, result.value) });
+      this.#log.push({ seq: i + 1, at, action, text: describeAction(before, action, result.value, this.nameOf) });
     }
     this.#scheduleBots();
   }
@@ -116,6 +109,16 @@ export class GameService {
     };
   }
 
+  get seat(): Seat {
+    return this.humanSeat;
+  }
+
+  nameOf = (seat: Seat): string => seatName(seat, this.humanSeat);
+
+  botLabel = (seat: Seat): string | null => this.botLabels[seat] ?? null;
+
+  recordText = (): string => JSON.stringify(this.toRecord(), null, 1);
+
   /** Current game status, for deciding whether a saved game can be resumed. */
   get status(): GameState['status'] {
     return this.#game.status;
@@ -127,7 +130,7 @@ export class GameService {
   };
 
   /** Stable between changes, as useSyncExternalStore requires. */
-  getView = (seat: Seat): PlayerView => {
+  getView = (seat: Seat = this.humanSeat): PlayerView => {
     const cached = this.#views.get(seat);
     if (cached?.version === this.#version) return cached.view;
     const view = viewFor(this.#game, seat);
@@ -144,7 +147,7 @@ export class GameService {
     if (!result.ok) return result;
 
     this.#game = result.value;
-    this.#log = [...this.#log, { seq: this.#log.length + 1, at: this.#opts.now(), action, text: describeAction(before, action, result.value) }];
+    this.#log = [...this.#log, { seq: this.#log.length + 1, at: this.#opts.now(), action, text: describeAction(before, action, result.value, this.nameOf) }];
     this.#version += 1;
     for (const listener of this.#listeners) listener();
     this.#scheduleBots();

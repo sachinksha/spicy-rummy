@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { isSpecialDeal, type PlayerView } from '@my-rummy/engine';
-import { seatName } from '../game/describe.ts';
-import type { LogEntry } from '../game/GameService.ts';
+import { useSeatName } from '../game/names.ts';
+import type { LogEntry } from '@my-rummy/protocol';
 
 const clock = (ms: number) => {
   const s = Math.max(0, Math.round(ms / 1000));
@@ -9,13 +9,15 @@ const clock = (ms: number) => {
 };
 
 /** Scores (R29) and the timed game log (P5). */
-type SidePanelProps = { view: PlayerView; log: readonly LogEntry[]; startedAt: number; /** Returns the record as text for "Copy game record". */ recordText?: () => string };
+type SidePanelProps = { view: PlayerView; log: readonly LogEntry[]; startedAt: number; /** Returns the record as text for "Copy game record". */ recordText?: () => string | null };
 
 export function SidePanel({ view, log, startedAt, recordText }: SidePanelProps) {
+  const seatName = useSeatName();
   const [copied, setCopied] = useState<'copied' | 'downloaded' | null>(null);
   const copyRecord = async () => {
     if (!recordText) return;
     const text = recordText();
+    if (text === null) return;
     try {
       await navigator.clipboard.writeText(text);
       setCopied('copied');

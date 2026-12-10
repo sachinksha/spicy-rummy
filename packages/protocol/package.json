@@ -1,0 +1,15 @@
+{
+  "name": "@my-rummy/protocol",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "What the My Rummy server and browser say to each other: message types and schemas, log entries, and the GameClient interface the UI talks to.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@my-rummy/bots": "*",
+    "@my-rummy/engine": "*",
+    "zod": "^4.6.7"
+  }
+}

@@ -1,0 +1,255 @@
+// The online game client: the game lives on the server, and this class keeps a copy of
+// this seat's view in step with it over a WebSocket. Architecture doc: "Milestone 8 plan".
+//
+// - Moves are sent with a clientSeq and resolve when the server answers (ack or reject).
+//   Unanswered moves are sent again after a reconnect; the server answers a repeat with
+//   the same result instead of applying it twice.
+// - Every update carries a log seq. A gap means we missed something, so we say hello
+//   again with the last seq we have and get caught up.
+// - A dropped connection retries with growing pauses (0.5 s doubling to 8 s, with jitter).
+
+import type { GameAction, PlayerView, Result, Seat } from '@my-rummy/engine';
+import { PROTOCOL_VERSION, type ClientMessage, type GameClient, type LogEntry, type RoomInfo, type ServerMessage } from '@my-rummy/protocol';
+
+/** The part of WebSocket this class uses, so tests can pass a fake. */
+export type SocketLike = {
+  send(data: string): void;
+  close(): void;
+  onopen: (() => void) | null;
+  onmessage: ((event: { data: unknown }) => void) | null;
+  onclose: (() => void) | null;
+};
+
+export type ConnectionStatus = 'connecting' | 'open' | 'reconnecting' | 'failed';
+
+export type RemoteOptions = {
+  readonly url: string;
+  readonly room: string;
+  /** Your name when joining for the first time. */
+  readonly name?: string;
+  /** Your seat token from an earlier visit (kept in localStorage by the caller). */
+  readonly token?: string;
+  /** Called when the server hands out a token, so the caller can keep it. */
+  readonly onToken?: (token: string) => void;
+  readonly connect?: (url: string) => SocketLike;
+  readonly schedule?: (fn: () => void, ms: number) => unknown;
+  readonly cancel?: (handle: unknown) => void;
+  readonly random?: () => number;
+};
+
+type Pending = { readonly message: ClientMessage; readonly resolve: (result: Result<void>) => void };
+
+export class RemoteGameService implements GameClient {
+  #socket: SocketLike | null = null;
+  #status: ConnectionStatus = 'connecting';
+  #error: string | null = null;
+  #seat: Seat = 0;
+  #token: string | undefined;
+  #room: RoomInfo | null = null;
+  #view: PlayerView | null = null;
+  #log: LogEntry[] = [];
+  #startedAt = 0;
+  #clientSeq = 0;
+  #pending = new Map<number, Pending>();
+  #attempt = 0;
+  #retry: unknown = null;
+  #disposed = false;
+  #listeners = new Set<() => void>();
+  readonly #opts: Required<Omit<RemoteOptions, 'name' | 'token' | 'onToken'>> & Pick<RemoteOptions, 'name' | 'onToken'>;
+
+  constructor({ token, ...options }: RemoteOptions) {
+    this.#opts = {
+      connect: (url) => new WebSocket(url) as unknown as SocketLike,
+      schedule: (fn, ms) => setTimeout(fn, ms),
+      cancel: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
+      random: Math.random,
+      ...options,
+    };
+    this.#token = token;
+    this.#open();
+  }
+
+  // ---- GameClient ----
+
+  get seat(): Seat {
+    return this.#seat;
+  }
+
+  get startedAt(): number {
+    return this.#startedAt;
+  }
+
+  subscribe = (listener: () => void): (() => void) => {
+    this.#listeners.add(listener);
+    return () => this.#listeners.delete(listener);
+  };
+
+  /** Only call once the game has started (`hasView`); the lobby reads `getRoom()` instead. */
+  getView = (): PlayerView => {
+    if (!this.#view) throw new Error('No game view yet: the game has not started');
+    return this.#view;
+  };
+
+  getLog = (): readonly LogEntry[] => this.#log;
+
+  nameOf = (seat: Seat): string => {
+    if (seat === this.#seat) return 'You';
+    return this.#room?.seats[seat]?.name ?? `Seat ${seat + 1}`;
+  };
+
+  botLabel = (seat: Seat): string | null => {
+    const level = this.#room?.seats[seat]?.bot;
+    return level ? level[0]!.toUpperCase() + level.slice(1) : null;
+  };
+
+  dispatch(action: GameAction): Promise<Result<void>> {
+    return new Promise((resolve) => {
+      const clientSeq = ++this.#clientSeq;
+      const message: ClientMessage = { type: 'act', action, clientSeq };
+      this.#pending.set(clientSeq, { message, resolve });
+      if (this.#status === 'open') this.#send(message);
+    });
+  }
+
+  /** The game record would reveal the seed and every hand, so online it is not handed out during play. */
+  recordText = (): string | null => null;
+
+  dispose(): void {
+    this.#disposed = true;
+    if (this.#retry !== null) this.#opts.cancel(this.#retry);
+    this.#socket?.close();
+    this.#listeners.clear();
+  }
+
+  // ---- Lobby and connection, for the room screens ----
+
+  get hasView(): boolean {
+    return this.#view !== null;
+  }
+
+  getRoom = (): RoomInfo | null => this.#room;
+
+  getStatus = (): ConnectionStatus => this.#status;
+
+  /** The last error from the server (unknown room, room full…), for the lobby to show. */
+  getError = (): string | null => this.#error;
+
+  /** Lobby and host messages: configure, setBot, start, handToBot. */
+  sendRoomMessage(message: Exclude<ClientMessage, { type: 'hello' | 'act' }>): void {
+    this.#send(message);
+  }
+
+  // ---- internals ----
+
+  #open(): void {
+    const socket = this.#opts.connect(this.#opts.url);
+    this.#socket = socket;
+    socket.onopen = () => {
+      this.#attempt = 0;
+      this.#hello();
+    };
+    socket.onmessage = (event) => {
+      if (typeof event.data !== 'string') return;
+      let message: ServerMessage;
+      try {
+        message = JSON.parse(event.data) as ServerMessage;
+      } catch {
+        return;
+      }
+      this.#receive(message);
+    };
+    socket.onclose = () => {
+      if (this.#socket !== socket || this.#disposed) return;
+      this.#socket = null;
+      if (this.#status === 'failed') return;
+      this.#setStatus('reconnecting');
+      const delay = Math.min(8000, 500 * 2 ** this.#attempt) * (0.75 + this.#opts.random() * 0.5);
+      this.#attempt += 1;
+      this.#retry = this.#opts.schedule(() => {
+        this.#retry = null;
+        if (!this.#disposed) this.#open();
+      }, delay);
+    };
+  }
+
+  #hello(): void {
+    const lastSeq = this.#log.at(-1)?.seq ?? 0;
+    this.#send({
+      type: 'hello',
+      version: PROTOCOL_VERSION,
+      room: this.#opts.room,
+      lastSeq,
+      ...(this.#token ? { token: this.#token } : this.#opts.name ? { name: this.#opts.name } : {}),
+    });
+  }
+
+  #send(message: ClientMessage): void {
+    this.#socket?.send(JSON.stringify(message));
+  }
+
+  #receive(message: ServerMessage): void {
+    switch (message.type) {
+      case 'welcome': {
+        this.#seat = message.seat;
+        if (message.token !== this.#token) {
+          this.#token = message.token;
+          this.#opts.onToken?.(message.token);
+        }
+        this.#room = message.room;
+        this.#view = message.view;
+        if (message.startedAt !== null) this.#startedAt = message.startedAt;
+        // The server sends what we missed since lastSeq; keep what we already had.
+        const have = this.#log.at(-1)?.seq ?? 0;
+        this.#log = [...this.#log, ...message.log.filter((e) => e.seq > have)];
+        this.#error = null;
+        this.#setStatus('open');
+        // Moves we sent before the connection dropped go again; the server won't apply one twice.
+        for (const { message: pending } of this.#pending.values()) this.#send(pending);
+        return;
+      }
+      case 'room':
+        this.#room = message.room;
+        return this.#changed();
+      case 'started':
+        this.#view = message.view;
+        this.#startedAt = message.startedAt;
+        this.#log = [];
+        return this.#changed();
+      case 'update': {
+        const have = this.#log.at(-1)?.seq ?? 0;
+        if (message.entry.seq <= have) return; // already have it (a repeat after reconnect)
+        if (message.entry.seq !== have + 1) return this.#hello(); // missed something: catch up
+        this.#log = [...this.#log, message.entry];
+        this.#view = message.view;
+        return this.#changed();
+      }
+      case 'ack':
+      case 'reject': {
+        const pending = this.#pending.get(message.clientSeq);
+        if (!pending) return;
+        this.#pending.delete(message.clientSeq);
+        pending.resolve(message.type === 'ack' ? { ok: true, value: undefined } : { ok: false, error: message.error });
+        return;
+      }
+      case 'error':
+        this.#error = message.message;
+        // These won't fix themselves by retrying.
+        if (message.code === 'no-room' || message.code === 'room-full' || message.code === 'version' || message.code === 'bad-token') {
+          this.#setStatus('failed');
+          this.#socket?.close();
+        } else {
+          this.#changed();
+        }
+        return;
+    }
+  }
+
+  #setStatus(status: ConnectionStatus): void {
+    this.#status = status;
+    this.#changed();
+  }
+
+  #changed(): void {
+    for (const listener of this.#listeners) listener();
+  }
+}

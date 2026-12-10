@@ -1,11 +1,11 @@
 import type { PlayerView } from '@my-rummy/engine';
+import type { GameClient, LogEntry } from '@my-rummy/protocol';
 import { useSyncExternalStore } from 'react';
-import type { GameService, LogEntry } from './GameService.ts';
 
-export function usePlayerView(service: GameService): PlayerView {
-  return useSyncExternalStore(service.subscribe, () => service.getView(service.humanSeat));
+export function usePlayerView(client: GameClient): PlayerView {
+  return useSyncExternalStore(client.subscribe, client.getView);
 }
 
-export function useGameLog(service: GameService): readonly LogEntry[] {
-  return useSyncExternalStore(service.subscribe, service.getLog);
+export function useGameLog(client: GameClient): readonly LogEntry[] {
+  return useSyncExternalStore(client.subscribe, client.getLog);
 }
