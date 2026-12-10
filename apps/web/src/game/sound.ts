@@ -1,0 +1,114 @@
+// Sound effects, synthesized with the Web Audio API: no audio files to ship or license,
+// and every sound is a few lines to tune. Silent where there is no AudioContext (tests,
+// old browsers). Whether sound is on is a per-device preference kept in localStorage.
+
+export type SoundName = 'draw' | 'discard' | 'wild' | 'declare' | 'wrong' | 'drop' | 'shuffle' | 'turn' | 'dealWon' | 'dealLost' | 'gameWon' | 'gameOver';
+
+const KEY = 'my-rummy:sound';
+
+export function soundEnabled(): boolean {
+  try {
+    return localStorage.getItem(KEY) !== 'off';
+  } catch {
+    return true;
+  }
+}
+
+export function setSoundEnabled(on: boolean): void {
+  try {
+    localStorage.setItem(KEY, on ? 'on' : 'off');
+  } catch {
+    // storage blocked: the switch still works for this visit
+  }
+  listeners.forEach((l) => l());
+}
+
+const listeners = new Set<() => void>();
+export const onSoundSetting = (listener: () => void) => {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+};
+
+let ctx: AudioContext | null = null;
+let noise: AudioBuffer | null = null;
+
+function audio(): AudioContext | null {
+  if (ctx) return ctx;
+  const Ctor = (globalThis as { AudioContext?: typeof AudioContext }).AudioContext;
+  if (!Ctor) return null;
+  ctx = new Ctor();
+  // Half a second of white noise, reused for card sounds.
+  noise = ctx.createBuffer(1, ctx.sampleRate / 2, ctx.sampleRate);
+  const data = noise.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  return ctx;
+}
+
+/** Browsers start audio suspended until the page gets a click or key press; call from one. */
+export function unlockAudio(): void {
+  const c = audio();
+  if (c?.state === 'suspended') void c.resume();
+}
+
+/** A burst of filtered noise: the rustle or snap of a card. */
+function swish(c: AudioContext, at: number, { freq, q, length, gain }: { freq: number; q: number; length: number; gain: number }) {
+  const src = c.createBufferSource();
+  src.buffer = noise;
+  const filter = c.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.frequency.value = freq;
+  filter.Q.value = q;
+  const env = c.createGain();
+  env.gain.setValueAtTime(0, at);
+  env.gain.linearRampToValueAtTime(gain, at + 0.005);
+  env.gain.exponentialRampToValueAtTime(0.0001, at + length);
+  src.connect(filter).connect(env).connect(c.destination);
+  src.start(at);
+  src.stop(at + length + 0.02);
+}
+
+/** A soft tone with a quick attack and a decay, like a bell or marimba note. */
+function tone(c: AudioContext, at: number, freq: number, { length = 0.35, gain = 0.12, type = 'sine' as OscillatorType } = {}) {
+  const osc = c.createOscillator();
+  osc.type = type;
+  osc.frequency.value = freq;
+  const env = c.createGain();
+  env.gain.setValueAtTime(0, at);
+  env.gain.linearRampToValueAtTime(gain, at + 0.01);
+  env.gain.exponentialRampToValueAtTime(0.0001, at + length);
+  osc.connect(env).connect(c.destination);
+  osc.start(at);
+  osc.stop(at + length + 0.02);
+}
+
+const NOTE = { C5: 523.25, D5: 587.33, E5: 659.25, G5: 783.99, A5: 880, C6: 1046.5, E6: 1318.5, G4: 392, E4: 329.63, C4: 261.63, A3: 220 };
+
+const RECIPES: Record<SoundName, (c: AudioContext, t: number) => void> = {
+  draw: (c, t) => swish(c, t, { freq: 2600, q: 0.8, length: 0.12, gain: 0.25 }),
+  discard: (c, t) => {
+    swish(c, t, { freq: 1800, q: 1.2, length: 0.07, gain: 0.35 });
+    swish(c, t + 0.01, { freq: 400, q: 2, length: 0.05, gain: 0.25 });
+  },
+  wild: (c, t) => [NOTE.E5, NOTE.G5, NOTE.C6, NOTE.E6].forEach((f, i) => tone(c, t + i * 0.06, f, { length: 0.5, gain: 0.07, type: 'triangle' })),
+  declare: (c, t) => [NOTE.C5, NOTE.E5, NOTE.G5].forEach((f, i) => tone(c, t + i * 0.09, f, { length: 0.45, gain: 0.12 })),
+  wrong: (c, t) => [NOTE.E4, NOTE.C4].forEach((f, i) => tone(c, t + i * 0.18, f, { length: 0.35, gain: 0.1, type: 'square' })),
+  drop: (c, t) => tone(c, t, NOTE.A3, { length: 0.3, gain: 0.14, type: 'triangle' }),
+  shuffle: (c, t) => {
+    for (let i = 0; i < 9; i++) swish(c, t + i * 0.035, { freq: 2200 + (i % 3) * 400, q: 1, length: 0.05, gain: 0.16 });
+  },
+  turn: (c, t) => tone(c, t, NOTE.A5, { length: 0.25, gain: 0.06 }),
+  dealWon: (c, t) => [NOTE.C5, NOTE.E5, NOTE.G5, NOTE.C6].forEach((f, i) => tone(c, t + i * 0.1, f, { length: 0.5, gain: 0.12 })),
+  dealLost: (c, t) => [NOTE.G4, NOTE.E4].forEach((f, i) => tone(c, t + i * 0.15, f, { length: 0.4, gain: 0.08 })),
+  gameWon: (c, t) => {
+    [NOTE.C5, NOTE.E5, NOTE.G5, NOTE.C6].forEach((f, i) => tone(c, t + i * 0.12, f, { length: 0.6, gain: 0.12, type: 'triangle' }));
+    [NOTE.C5, NOTE.E5, NOTE.G5].forEach((f) => tone(c, t + 0.6, f, { length: 1.1, gain: 0.08 }));
+  },
+  gameOver: (c, t) => [NOTE.E5, NOTE.D5, NOTE.C5].forEach((f, i) => tone(c, t + i * 0.16, f, { length: 0.5, gain: 0.08 })),
+};
+
+export function playSound(name: SoundName): void {
+  if (!soundEnabled()) return;
+  const c = audio();
+  if (!c || c.state !== 'running') return; // still locked until the first click
+  RECIPES[name](c, c.currentTime + 0.01);
+}

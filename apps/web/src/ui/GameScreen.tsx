@@ -11,6 +11,8 @@ import { DealResult } from './DealResult.tsx';
 import { DiscardPiles } from './DiscardPiles.tsx';
 import { Hand } from './Hand.tsx';
 import { RulesDialog } from './Rules.tsx';
+import { SoundToggle } from './SoundToggle.tsx';
+import { useSounds } from '../game/useSounds.ts';
 import { SidePanel } from './SidePanel.tsx';
 import { Table } from './Table.tsx';
 
@@ -29,6 +31,7 @@ type GameScreenProps = {
 export function GameScreen({ service, onNewGame, online, header }: GameScreenProps) {
   const view = usePlayerView(service);
   const log = useGameLog(service);
+  useSounds(view, log);
   // Groups belong to one deal. Card ids are positions in the shoe and every deal reuses the
   // shoe, so groups kept from the last deal would regroup whichever of those ids came back.
   const dealKey = `${view.dealIndex}:${view.history.length}`;
@@ -146,7 +149,8 @@ export function GameScreen({ service, onNewGame, online, header }: GameScreenPro
     <div className="game">
       <header className="game-head">
         <h1>My Rummy</h1>
-        <button type="button" className="head-rules" onClick={() => setRulesAt(null)}>
+        <SoundToggle />
+        <button type="button" onClick={() => setRulesAt(null)}>
           Rules
         </button>
         <button
