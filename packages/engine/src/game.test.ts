@@ -102,8 +102,8 @@ describe('R2, R7, R8, R28 one-deal games and the joker-free ends house rule', ()
   const withRules = (deals: DealCount, rules: Partial<typeof DEFAULT_HOUSE_RULES> = {}) => newGame({ players: 3, deals, rules: { ...DEFAULT_HOUSE_RULES, ...rules } }, 'flex');
   const reasons = (g: GameState, seat: Seat) => g.history.at(-1)!.score.seats[seat]!.multipliers.map((m) => m.reason);
 
-  it('allows any number of deals from 1 to 7', () => {
-    for (const deals of [1, 2, 3, 4, 5, 6, 7] as const) {
+  it('plays 1, 3, 5 or 7 deals, and still finishes a 2-deal game saved before that change', () => {
+    for (const deals of [1, 2, 3, 5, 7] as const) {
       let g = withRules(deals);
       for (let d = 0; d < deals; d++) g = d === deals - 1 ? winDeal(g, 0) : act(winDeal(g, 0), { type: 'nextDeal' });
       expect(g.status).toBe('finished');
@@ -120,25 +120,32 @@ describe('R2, R7, R8, R28 one-deal games and the joker-free ends house rule', ()
     expect(reasons(done, 1)).toEqual([]); // not a special deal, and the winner "saw" the joker
   });
 
-  it('keeps 2-deal games as before: a hidden wild joker in both deals, no end-deal doubling', () => {
+  it('with face up off, a one-deal game hides the wild joker but still never doubles', () => {
+    const g = withRules(1, { jokerFaceUp: false });
+    expect(g.deal.wildJoker).not.toBeNull();
+    expect(g.deal.sawWildJoker).toEqual([false, false, false]);
+    expect(reasons(winDeal(g, 0), 1)).toEqual([]); // the winner never looked, but one-deal games don't double
+  });
+
+  it('keeps saved 2-deal games as before: a hidden wild joker in both deals, no end-deal doubling', () => {
     const g = withRules(2);
     expect(g.deal.wildJoker).not.toBeNull();
     expect(g.deal.sawWildJoker).toEqual([false, false, false]);
     expect(reasons(winDeal(g, 0), 1)).toEqual(['winner-never-saw-joker']);
   });
 
-  it('with joker-free ends on (default), a 4-deal game has no joker and double points in deals 1 and 4 only', () => {
-    let g = withRules(4);
+  it('with joker-free ends on (default), a 5-deal game has no joker and double points in deals 1 and 5 only', () => {
+    let g = withRules(5);
     const jokers: boolean[] = [];
     const doubled: boolean[] = [];
-    for (let d = 0; d < 4; d++) {
+    for (let d = 0; d < 5; d++) {
       jokers.push(g.deal.wildJoker !== null);
       const done = winDeal(g, 0);
       doubled.push(reasons(done, 1).includes('special-deal'));
-      g = d < 3 ? act(done, { type: 'nextDeal' }) : done;
+      g = d < 4 ? act(done, { type: 'nextDeal' }) : done;
     }
-    expect(jokers).toEqual([false, true, true, false]);
-    expect(doubled).toEqual([true, false, false, true]);
+    expect(jokers).toEqual([false, true, true, true, false]);
+    expect(doubled).toEqual([true, false, false, false, true]);
   });
 
   it('with joker-free ends off, every deal has a hidden wild joker and only "winner never saw it" doubles', () => {
@@ -148,7 +155,7 @@ describe('R2, R7, R8, R28 one-deal games and the joker-free ends house rule', ()
   });
 
   it('gives games saved before the rule existed today’s default', () => {
-    const { jokerFreeEnds: _, ...oldRules } = DEFAULT_HOUSE_RULES;
+    const { jokerFreeEnds: _, jokerFaceUp: __, ...oldRules } = DEFAULT_HOUSE_RULES;
     const g = newGame({ players: 3, deals: 3, rules: oldRules as typeof DEFAULT_HOUSE_RULES }, 'old');
     expect(g.setup.rules.jokerFreeEnds).toBe(true);
     expect(g.deal.wildJoker).toBeNull();

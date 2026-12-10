@@ -122,7 +122,7 @@ describe('Room lobby', () => {
     room.hello(host, hello({ name: 'Asha' }));
     room.handle(0, { type: 'setBot', seat: 1, level: 'easy' });
     room.hello(friend, hello({ name: 'Ravi' })); // seat 2
-    room.handle(0, { type: 'configure', setup: { players: 2, deals: 2, rules: DEFAULT_HOUSE_RULES } });
+    room.handle(0, { type: 'configure', setup: { players: 2, deals: 3, rules: DEFAULT_HOUSE_RULES } });
     expect(friend.last('room')).toMatchObject({ seat: 1 });
     expect(room.info().seats.map((s) => s.name)).toEqual(['Asha', 'Ravi']);
   });

@@ -2,7 +2,8 @@
 
 import { DEAL_COUNTS, DEFAULT_HOUSE_RULES, type GameSetup, type HouseRules } from '@my-rummy/engine';
 
-export const RULE_OPTIONS: { key: keyof HouseRules; label: string; hint: string; minDeals?: number }[] = [
+export const RULE_OPTIONS: { key: keyof HouseRules; label: string; hint: string; minDeals?: number; maxDeals?: number }[] = [
+  { key: 'jokerFaceUp', label: 'Wild joker face up', hint: 'R8: everyone sees it from the start; off: each player unlocks it (no doubling either way)', maxDeals: 1 },
   { key: 'jokerFreeEnds', label: 'Joker-free first and last deals', hint: 'R7, R28: no wild joker in those deals, and they score double', minDeals: 3 },
   { key: 'hints', label: 'Hints', hint: 'P3: suggests the lowest-points grouping after a declaration' },
   { key: 'classicDeclarations', label: 'Classic declarations', hint: 'R23: no declaration check; a wrong one costs 80' },
@@ -47,7 +48,7 @@ export function GameSettings({ setup, onChange, playersLegend, minPlayers = 2, i
       </fieldset>
       <fieldset>
         <legend>House rules</legend>
-        {RULE_OPTIONS.filter((o) => setup.deals >= (o.minDeals ?? 1)).map(({ key, label, hint }) => (
+        {RULE_OPTIONS.filter((o) => appliesTo(o, setup.deals)).map(({ key, label, hint }) => (
           <label key={key} className="toggle">
             <input type="checkbox" checked={setup.rules[key]} onChange={(e) => onChange({ ...setup, rules: { ...setup.rules, [key]: e.target.checked } })} />
             <span>
@@ -61,12 +62,14 @@ export function GameSettings({ setup, onChange, playersLegend, minPlayers = 2, i
 }
 
 /** Rules that are on by default: describing them means saying they're off. */
-const OFF_TEXT: Partial<Record<keyof HouseRules, string>> = { hints: 'no hints', jokerFreeEnds: 'wild joker in every deal' };
+const OFF_TEXT: Partial<Record<keyof HouseRules, string>> = { hints: 'no hints', jokerFreeEnds: 'wild joker in every deal', jokerFaceUp: 'wild joker hidden' };
+
+const appliesTo = (o: (typeof RULE_OPTIONS)[number], deals: number) => deals >= (o.minDeals ?? 1) && deals <= (o.maxDeals ?? Infinity);
 
 /** "3 players · 3 deals · drops", for people who can see the settings but not change them. */
 export function describeSetup(setup: GameSetup): string {
-  const changed = RULE_OPTIONS.filter((o) => setup.deals >= (o.minDeals ?? 1) && setup.rules[o.key] !== DEFAULT_HOUSE_RULES[o.key]);
+  const changed = RULE_OPTIONS.filter((o) => appliesTo(o, setup.deals) && setup.rules[o.key] !== DEFAULT_HOUSE_RULES[o.key]);
   const words = changed.map(({ key, label }) => OFF_TEXT[key] ?? label.toLowerCase());
-  const deals = setup.deals === 1 ? '1 deal, wild joker face up' : `${setup.deals} deals`;
+  const deals = setup.deals === 1 ? '1 deal' : `${setup.deals} deals`;
   return [`${setup.players} players`, deals, ...words].join(' · ');
 }

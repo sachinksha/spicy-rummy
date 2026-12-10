@@ -93,7 +93,8 @@ export function scoreDeal(deal: DealState, setup: Pick<GameSetup, 'deals' | 'rul
 
   const winner = outcome.winner;
   const special = isSpecialDeal(setup, deal.dealIndex);
-  const winnerNeverSaw = deal.wildJoker !== null && !deal.sawWildJoker[winner];
+  // R28: never in a one-deal game, even with the wild joker kept hidden.
+  const winnerNeverSaw = setup.deals > 1 && deal.wildJoker !== null && !deal.sawWildJoker[winner];
 
   return {
     seats: seats.map((seat): SeatScore => {
