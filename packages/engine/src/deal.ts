@@ -56,7 +56,8 @@ export type DealState = {
 export type UndoableDiscard = { readonly seat: Seat; readonly card: CardId; readonly takenFromOpen: CardId | null };
 
 export type DealOutcome =
-  | { readonly kind: 'void'; readonly rule: 'R20' }
+  | { readonly kind: 'void'; readonly rule: 'R20' } // stock ran out twice
+  | { readonly kind: 'void'; readonly rule: 'R16'; readonly seat: Seat } // redeal for three doubles; that seat's hand is shown
   | { readonly kind: 'declared'; readonly winner: Seat } // R21, R25: scored in milestone 3
   | { readonly kind: 'wrong-declaration'; readonly seat: Seat }; // R24, classic mode only
 

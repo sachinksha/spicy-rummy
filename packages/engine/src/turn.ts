@@ -4,7 +4,7 @@
 // Two pure functions:
 //   legalDealActions(deal, seat) → what that seat may do now
 //   applyDealAction(deal, action) → the next deal state, or the rule that blocks the move
-// Drops (R17) and redeals (R16) plug in here later.
+// R16 (redeal for three doubles). Drops (R17) plug in here later.
 
 import type { Card, CardId } from './cards.ts';
 import { checkDeclaration } from './declaration.ts';
@@ -17,6 +17,7 @@ export type DealAction =
   | { readonly type: 'discard'; readonly player: Seat; readonly card: CardId } // R19
   | { readonly type: 'undoDiscard'; readonly player: Seat } // P4
   | { readonly type: 'seeWildJoker'; readonly player: Seat } // R8
+  | { readonly type: 'requestRedeal'; readonly player: Seat } // R16
   | { readonly type: 'declare'; readonly player: Seat; readonly finish: CardId; readonly groups: readonly (readonly CardId[])[] } // R21
   | { readonly type: 'showHand'; readonly player: Seat; readonly groups: readonly (readonly CardId[])[] }; // R25
 
@@ -40,6 +41,7 @@ export function legalDealActions(deal: DealState, seat: Seat): DealAction[] {
   if (deal.undoable?.seat === seat) actions.push({ type: 'undoDiscard', player: seat });
   if (deal.turn !== seat) return actions;
   if (canSeeWildJoker(deal, seat)) actions.push({ type: 'seeWildJoker', player: seat });
+  if (canRequestRedeal(deal, seat)) actions.push({ type: 'requestRedeal', player: seat });
 
   if (deal.phase === 'draw') {
     actions.push({ type: 'draw', player: seat, from: 'stock' });
@@ -65,6 +67,8 @@ export function applyDealAction(deal: DealState, action: DealAction): Result<Dea
       return undoDiscard(deal, action.player);
     case 'seeWildJoker':
       return seeWildJoker(deal, action.player);
+    case 'requestRedeal':
+      return requestRedeal(deal, action.player);
     case 'declare':
       return declare(deal, action.player, action.finish, action.groups);
     case 'showHand':
@@ -243,4 +247,32 @@ function showHand(deal: DealState, seat: Seat, groups: readonly (readonly CardId
     shown,
     ...(everyoneShown ? { phase: 'over' as const, outcome: { kind: 'declared' as const, winner: deal.declaration.seat } } : {}),
   });
+}
+
+/**
+ * R16: a double is two identical cards (same rank and suit). A London (three identical)
+ * and a pair of printed jokers don't count.
+ */
+export function countDoubles(hand: readonly Card[]): number {
+  const faces = new Map<string, number>();
+  for (const c of hand) if (c.kind === 'normal') faces.set(`${c.rank}${c.suit}`, (faces.get(`${c.rank}${c.suit}`) ?? 0) + 1);
+  return [...faces.values()].filter((n) => n === 2).length;
+}
+
+/** R16: 3 decks only, at the start of the player's first turn, before their first draw, with three or more doubles. */
+function redealBlocker(deal: DealState, seat: Seat): RuleError | null {
+  if (deal.turn !== seat) return { rule: 'R16', message: 'A redeal can only be asked for on your own turn' };
+  if (deal.phase !== 'draw' || deal.hadTurn[seat]) return { rule: 'R16', message: 'A redeal can only be asked for before your first draw' };
+  if (deal.hands.length < 4) return { rule: 'R16', message: 'Redeals are only for games with 3 decks (4–6 players)' };
+  if (countDoubles(deal.hands[seat] ?? []) < 3) return { rule: 'R16', message: 'A redeal needs three doubles in your starting hand' };
+  return null;
+}
+
+const canRequestRedeal = (deal: DealState, seat: Seat) => redealBlocker(deal, seat) === null;
+
+function requestRedeal(deal: DealState, seat: Seat): Result<DealState> {
+  const blocker = redealBlocker(deal, seat);
+  if (blocker) return { ok: false, error: blocker };
+  // The deal is void (as in R20); the game layer redeals with the same dealer.
+  return ok({ ...deal, phase: 'over', undoable: null, outcome: { kind: 'void', rule: 'R16', seat } });
 }

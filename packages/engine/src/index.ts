@@ -5,3 +5,5 @@ export * from './deal.ts';
 export * from './turn.ts';
 export * from './melds.ts';
 export * from './declaration.ts';
+export * from './scoring.ts';
+export * from './game.ts';
