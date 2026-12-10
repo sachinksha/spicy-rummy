@@ -1,5 +1,6 @@
 import { DEFAULT_HOUSE_RULES, newGame, parseCards } from '@my-rummy/engine';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { mediumBot } from '@my-rummy/bots';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GameService } from '../game/GameService.ts';
 import { GameScreen } from './GameScreen.tsx';
@@ -105,5 +106,31 @@ describe('P3 hints after a declaration', () => {
     render(<GameScreen service={showing(false)} onNewGame={() => {}} />);
     expect(screen.getByText(/Your groups leave/)).toBeTruthy();
     expect(screen.queryByText('Use best grouping')).toBeNull();
+  });
+});
+
+describe('GameScreen between deals', () => {
+  it('starts every deal with an empty layout, not groups left over from the last deal', () => {
+    const s = service(2);
+    render(<GameScreen service={s} onNewGame={() => {}} />);
+    const cards = screen.getByText('Ungrouped (13)').closest('.group')!.querySelectorAll('[data-card-id]');
+    for (const c of [...cards]) fireEvent.click(within(c as HTMLElement).getByRole('button'));
+    fireEvent.click(screen.getByRole('button', { name: 'Group selected' }));
+    expect(screen.queryByText('Ungrouped (13)')).toBeNull();
+    const firstHand = new Set(s.getView(0).hand.map((c) => c.id));
+
+    // Every seat plays as the medium bot until the second deal starts.
+    for (let i = 0; i < 3000 && s.getView(0).dealIndex === 0; i++) {
+      const first = s.getView(0);
+      const seat = first.status === 'between-deals' ? 0 : first.phase === 'showing' ? first.seats.find((x) => x.shownGroups === null)!.seat : first.turn;
+      const view = s.getView(seat);
+      const action = view.status === 'between-deals' ? { type: 'nextDeal' as const } : mediumBot.choose(view);
+      if (!action) break;
+      act(() => void s.dispatch(action));
+    }
+    expect(s.getView(0).dealIndex).toBe(1);
+    // The bug needs card ids from the old groups to come back in the new hand; make sure they do.
+    expect(s.getView(0).hand.some((c) => firstHand.has(c.id))).toBe(true);
+    expect(screen.getByText('Ungrouped (13)')).toBeTruthy();
   });
 });

@@ -13,6 +13,9 @@ import { Hand } from './Hand.tsx';
 import { SidePanel } from './SidePanel.tsx';
 import { Table } from './Table.tsx';
 
+/** Shared so a new deal's empty layout keeps the same identity between renders. */
+const NO_GROUPS: CardId[][] = [];
+
 type GameScreenProps = {
   service: GameClient;
   onNewGame: () => void;
@@ -25,7 +28,12 @@ type GameScreenProps = {
 export function GameScreen({ service, onNewGame, online, header }: GameScreenProps) {
   const view = usePlayerView(service);
   const log = useGameLog(service);
-  const [groups, setGroups] = useState<CardId[][]>([]);
+  // Groups belong to one deal. Card ids are positions in the shoe and every deal reuses the
+  // shoe, so groups kept from the last deal would regroup whichever of those ids came back.
+  const dealKey = `${view.dealIndex}:${view.history.length}`;
+  const [savedGroups, setSavedGroups] = useState<{ deal: string; groups: CardId[][] }>({ deal: dealKey, groups: [] });
+  const groups = savedGroups.deal === dealKey ? savedGroups.groups : NO_GROUPS;
+  const setGroups = (next: CardId[][]) => setSavedGroups({ deal: dealKey, groups: next });
   const [selected, setSelected] = useState<ReadonlySet<CardId>>(new Set());
   const [error, setError] = useState<string | null>(null);
 
@@ -45,7 +53,6 @@ export function GameScreen({ service, onNewGame, online, header }: GameScreenPro
   // UI state follows the hand: cards that left are dropped, new cards land ungrouped.
   // Groups follow the default priority order (sortGroups) until the player drags one; that
   // manual order then sticks for the rest of the deal, or until Sort groups / Auto-arrange.
-  const dealKey = `${view.dealIndex}:${view.history.length}`;
   const [manualDeal, setManualDeal] = useState<string | null>(null);
   const manualOrder = manualDeal === dealKey;
   const layout = useMemo(() => {
