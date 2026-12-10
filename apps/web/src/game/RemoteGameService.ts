@@ -191,6 +191,8 @@ export class RemoteGameService implements GameClient {
     switch (message.type) {
       case 'welcome': {
         this.#seat = message.seat;
+        // After a page reload this instance starts at 0; continue after what the server has seen.
+        this.#clientSeq = Math.max(this.#clientSeq, message.lastClientSeq);
         if (message.token !== this.#token) {
           this.#token = message.token;
           this.#opts.onToken?.(message.token);
@@ -209,6 +211,7 @@ export class RemoteGameService implements GameClient {
       }
       case 'room':
         this.#room = message.room;
+        this.#seat = message.seat;
         return this.#changed();
       case 'started':
         this.#view = message.view;

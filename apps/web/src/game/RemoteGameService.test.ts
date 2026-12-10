@@ -16,7 +16,7 @@ const room: RoomInfo = {
   ],
 };
 const entry = (seq: number): LogEntry => ({ seq, at: 1000 + seq, action: { type: 'seeWildJoker', player: 0 }, text: `move ${seq}` });
-const welcome = (log: LogEntry[] = []): ServerMessage => ({ type: 'welcome', seat: 1, token: 'tok-1', room, view, log, startedAt: 500 });
+const welcome = (log: LogEntry[] = []): ServerMessage => ({ type: 'welcome', seat: 1, token: 'tok-1', room, view, log, startedAt: 500, lastClientSeq: 0 });
 const drop: GameAction = { type: 'drop', player: 1 };
 
 class FakeSocket implements SocketLike {
@@ -161,5 +161,15 @@ describe('RemoteGameService', () => {
   it('never hands out the game record online', () => {
     const { client } = setupClient();
     expect(client.recordText()).toBeNull();
+  });
+});
+
+describe('RemoteGameService after a page reload', () => {
+  it('numbers new moves after the last clientSeq the server saw', () => {
+    const { client, socket } = setupClient({ token: 'tok-1' });
+    socket().onopen?.();
+    socket().serverSays({ type: 'welcome', seat: 1, token: 'tok-1', room, view, log: [], startedAt: 500, lastClientSeq: 41 });
+    void client.dispatch(drop);
+    expect(socket().sent.at(-1)).toEqual({ type: 'act', action: drop, clientSeq: 42 });
   });
 });

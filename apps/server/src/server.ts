@@ -1,0 +1,141 @@
+// HTTP and WebSocket front door. Thin on purpose: it parses messages, ties each socket to
+// a seat after hello, and hands everything else to the room.
+//
+//   POST /api/rooms        create a room → 201 { code }
+//   GET  /api/rooms/:code  { code, phase } or 404, so the join screen can check a code
+//   WS   /ws               the game protocol (packages/protocol)
+//   GET  anything else     the built web app, if a static directory is given (one port for everything)
+
+import { createReadStream, existsSync, statSync } from 'node:fs';
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import { extname, join, normalize, sep } from 'node:path';
+import { WebSocketServer, type WebSocket } from 'ws';
+import { parseClientMessage, type ServerMessage } from '@my-rummy/protocol';
+import type { Connection } from './room.ts';
+import type { RoomRegistry } from './rooms.ts';
+
+export type ServerOptions = {
+  readonly registry: RoomRegistry;
+  /** The built web app (apps/web/dist) to serve, or null. */
+  readonly staticDir?: string | null;
+  /** Close a socket that hasn't said hello by then. */
+  readonly helloTimeoutMs?: number;
+  /** Ping interval; a socket that misses a pong is dropped (dead Wi-Fi, sleeping laptop). */
+  readonly heartbeatMs?: number;
+};
+
+const MAX_MESSAGE_BYTES = 16 * 1024;
+const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json', '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2' };
+
+export function createGameServer({ registry, staticDir = null, helloTimeoutMs = 10_000, heartbeatMs = 30_000 }: ServerOptions): { http: Server; close: () => Promise<void> } {
+  const http = createServer((req, res) => handleHttp(req, res, registry, staticDir));
+  const wss = new WebSocketServer({ server: http, path: '/ws', maxPayload: MAX_MESSAGE_BYTES });
+  const alive = new WeakMap<WebSocket, boolean>();
+
+  wss.on('connection', (socket) => {
+    alive.set(socket, true);
+    socket.on('pong', () => alive.set(socket, true));
+    const conn: Connection = {
+      send: (message: ServerMessage) => {
+        if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(message));
+      },
+      close: () => socket.close(4000, 'replaced by a newer connection'),
+    };
+    let joined: { code: string; seat: number } | null = null;
+    const helloTimer = setTimeout(() => {
+      if (!joined) socket.close(4001, 'no hello');
+    }, helloTimeoutMs);
+
+    socket.on('message', (data, isBinary) => {
+      if (isBinary) return conn.send({ type: 'error', code: 'bad-message', message: 'Text frames only.' });
+      const parsed = parseClientMessage(data.toString());
+      if (!parsed.ok) return conn.send({ type: 'error', code: 'bad-message', message: parsed.error });
+      const message = parsed.message;
+
+      if (message.type === 'hello') {
+        if (message.version !== 1) return conn.send({ type: 'error', code: 'version', message: 'Please reload the page to get the latest version.' });
+        const room = registry.get(message.room);
+        if (!room) return conn.send({ type: 'error', code: 'no-room', message: `There is no room ${message.room}.` });
+        if (joined && (joined.code !== room.code)) registry.get(joined.code)?.disconnect(joined.seat, conn);
+        const seat = room.hello(conn, message);
+        if (seat !== null) joined = { code: room.code, seat };
+        return;
+      }
+      if (!joined) return conn.send({ type: 'error', code: 'bad-request', message: 'Say hello first.' });
+      registry.get(joined.code)?.handle(joined.seat, message);
+    });
+
+    socket.on('close', () => {
+      clearTimeout(helloTimer);
+      if (joined) registry.get(joined.code)?.disconnect(joined.seat, conn);
+    });
+  });
+
+  const heartbeat = setInterval(() => {
+    for (const socket of wss.clients) {
+      if (!alive.get(socket)) {
+        socket.terminate();
+        continue;
+      }
+      alive.set(socket, false);
+      socket.ping();
+    }
+  }, heartbeatMs);
+
+  return {
+    http,
+    close: () =>
+      new Promise((resolve) => {
+        clearInterval(heartbeat);
+        registry.close();
+        for (const socket of wss.clients) socket.terminate();
+        wss.close(() => http.close(() => resolve()));
+      }),
+  };
+}
+
+function handleHttp(req: IncomingMessage, res: ServerResponse, registry: RoomRegistry, staticDir: string | null): void {
+  const url = new URL(req.url ?? '/', 'http://localhost');
+  const json = (status: number, body: unknown) => {
+    res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+    res.end(JSON.stringify(body));
+  };
+
+  if (url.pathname === '/api/rooms' && req.method === 'POST') {
+    const room = registry.create();
+    return json(201, { code: room.code });
+  }
+  const match = /^\/api\/rooms\/([A-Z0-9]{4,8})$/.exec(url.pathname);
+  if (match && req.method === 'GET') {
+    const room = registry.get(match[1]!);
+    return room ? json(200, { code: room.code, phase: room.meta.phase }) : json(404, { error: 'no-room' });
+  }
+  if (url.pathname.startsWith('/api/')) return json(404, { error: 'not-found' });
+
+  if (!staticDir || (req.method !== 'GET' && req.method !== 'HEAD')) {
+    res.writeHead(404).end();
+    return;
+  }
+  // Static files, never outside staticDir; unknown paths get index.html so /r/K7QX loads the app.
+  const root = normalize(staticDir);
+  let path: string;
+  try {
+    path = decodeURIComponent(url.pathname);
+  } catch {
+    res.writeHead(400).end();
+    return;
+  }
+  let file = normalize(join(root, path));
+  if (!file.startsWith(root + sep) && file !== root) {
+    res.writeHead(403).end();
+    return;
+  }
+  if (!existsSync(file) || statSync(file).isDirectory()) file = join(root, 'index.html');
+  if (!existsSync(file)) {
+    res.writeHead(404).end();
+    return;
+  }
+  const hashed = file.includes(`${sep}assets${sep}`);
+  res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': hashed ? 'public, max-age=31536000, immutable' : 'no-cache' });
+  createReadStream(file).pipe(res);
+}

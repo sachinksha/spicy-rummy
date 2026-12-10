@@ -1,0 +1,37 @@
+// Starts the server for play on the home network:  npm run server
+// Then open the printed address on each phone or laptop on the same Wi-Fi.
+//   PORT (default 8787), HOST (default 0.0.0.0: every network interface), DATA_DIR (default ./data)
+
+import { existsSync } from 'node:fs';
+import { networkInterfaces } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { RoomRegistry } from './rooms.ts';
+import { createGameServer } from './server.ts';
+import { FileRoomStore } from './store.ts';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const port = Number(process.env.PORT ?? 8787);
+const host = process.env.HOST ?? '0.0.0.0';
+const dataDir = resolve(process.env.DATA_DIR ?? join(here, '..', 'data'));
+const webDist = join(here, '..', '..', 'web', 'dist');
+
+const registry = new RoomRegistry({ store: new FileRoomStore(dataDir) });
+const server = createGameServer({ registry, staticDir: existsSync(webDist) ? webDist : null });
+
+server.http.listen(port, host, () => {
+  console.log(`My Rummy server: ${registry.size} room(s) restored from ${dataDir}`);
+  if (!existsSync(webDist)) console.log('No web build found; run "npm run build" to serve the app from here too.');
+  const addresses = Object.values(networkInterfaces())
+    .flat()
+    .filter((a) => a && a.family === 'IPv4' && !a.internal)
+    .map((a) => a!.address);
+  for (const address of ['localhost', ...addresses]) console.log(`  http://${address}:${port}`);
+});
+
+const stop = () => {
+  console.log('Stopping…');
+  void server.close().then(() => process.exit(0));
+};
+process.on('SIGINT', stop);
+process.on('SIGTERM', stop);

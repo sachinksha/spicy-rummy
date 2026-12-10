@@ -86,9 +86,9 @@ export type RoomInfo = {
 
 export type ServerMessage =
   /** Sent after hello: who you are, the room, and (once playing) your view and the log since lastSeq. */
-  | { readonly type: 'welcome'; readonly seat: Seat; readonly token: string; readonly room: RoomInfo; readonly view: PlayerView | null; readonly log: readonly LogEntry[]; readonly startedAt: number | null }
-  /** The room changed: lobby settings, who is seated or connected. */
-  | { readonly type: 'room'; readonly room: RoomInfo }
+  | { readonly type: 'welcome'; readonly seat: Seat; readonly token: string; readonly room: RoomInfo; readonly view: PlayerView | null; readonly log: readonly LogEntry[]; readonly startedAt: number | null; /** The highest clientSeq the server has seen from this seat, so a reloaded page continues after it. */ readonly lastClientSeq: number }
+  /** The room changed: lobby settings, who is seated or connected. `seat` is yours (it can change in the lobby when seats are removed). */
+  | { readonly type: 'room'; readonly room: RoomInfo; readonly seat: Seat }
   /** The game started; everyone gets their first view. */
   | { readonly type: 'started'; readonly view: PlayerView; readonly startedAt: number }
   /** One accepted move, with this seat's new view. */
@@ -98,7 +98,7 @@ export type ServerMessage =
   /** Your move with this clientSeq was accepted (its update has been sent too). */
   | { readonly type: 'ack'; readonly clientSeq: number; readonly seq: number }
   /** Something about the request was wrong (bad message, unknown room, not the host). */
-  | { readonly type: 'error'; readonly code: 'bad-message' | 'no-room' | 'room-full' | 'not-host' | 'not-in-lobby' | 'bad-token' | 'version'; readonly message: string };
+  | { readonly type: 'error'; readonly code: 'bad-message' | 'bad-request' | 'no-room' | 'room-full' | 'not-host' | 'not-in-lobby' | 'bad-token' | 'version'; readonly message: string };
 
 export type { DealCount, GameAction };
 

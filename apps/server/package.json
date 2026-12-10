@@ -1,0 +1,21 @@
+{
+  "name": "@my-rummy/server",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "The My Rummy game server: rooms over WebSockets, the engine as the only source of truth, bots on the server, logs on disk.",
+  "scripts": {
+    "start": "node src/main.ts",
+    "dev": "node --watch src/main.ts"
+  },
+  "dependencies": {
+    "@my-rummy/bots": "*",
+    "@my-rummy/engine": "*",
+    "@my-rummy/protocol": "*",
+    "ws": "^8.23.2"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "@types/ws": "^8.18.2"
+  }
+}
