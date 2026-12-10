@@ -1,0 +1,10 @@
+{
+  "name": "@my-rummy/engine",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Pure TypeScript rules engine for My Rummy. No React, DOM or network.",
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

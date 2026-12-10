@@ -1,0 +1,53 @@
+:root {
+  --felt: #1f5f3f;
+  --felt-ink: #f3f1e8;
+  --card: #fffdf7;
+  --card-ink: #1d1d1f;
+  --card-red: #c0262d;
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--felt);
+  color: var(--felt-ink);
+}
+
+.table {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 24px 16px;
+  display: grid;
+  gap: 20px;
+}
+
+.meta { opacity: 0.85; margin: 0; }
+
+.pile { display: flex; align-items: center; gap: 12px; }
+
+.hand { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.card {
+  display: inline-grid;
+  place-items: center;
+  width: 48px;
+  height: 68px;
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--card-ink);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+}
+
+.card.red { color: var(--card-red); }
+
+button {
+  justify-self: start;
+  padding: 8px 16px;
+  border-radius: 6px;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+}
