@@ -82,7 +82,8 @@ describe('bot levels (milestone 5)', () => {
     expect(hard!.avgPoints).toBeLessThan(easy!.avgPoints);
     expect(hard!.wins).toBeGreaterThan(easy!.wins);
     expect(medium!.wins).toBeGreaterThan(easy!.wins);
-  });
+    // 30 full games take about 5 s here and longer on CI runners; the seeds fix the result, so only time varies.
+  }, 30_000);
 
   it('never looks at cards it is not allowed to see', () => {
     // Bots get only a PlayerView; this checks the view hides the stock and other hands.
