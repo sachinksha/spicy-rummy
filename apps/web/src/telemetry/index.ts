@@ -11,9 +11,9 @@ export const APP_ID = 'spicy-rummy';
 export const APP_VERSION: string = import.meta.env.APP_VERSION ?? '0.0.0';
 export const BUILD: string = import.meta.env.BUILD ?? 'dev';
 
-/** The shared collector (game-telemetry on Cloudflare). Empty: collect nothing. */
-const DEFAULT_ENDPOINT = '';
-export const TELEMETRY_URL: string = import.meta.env.VITE_TELEMETRY_URL ?? (import.meta.env.MODE === 'test' ? '' : DEFAULT_ENDPOINT);
+/** The shared collector (game-telemetry on Cloudflare). Production builds only, so development never mixes into real data. */
+const DEFAULT_ENDPOINT = 'https://game-telemetry.game-telemetry.workers.dev';
+export const TELEMETRY_URL: string = import.meta.env.VITE_TELEMETRY_URL ?? (import.meta.env.PROD ? DEFAULT_ENDPOINT : '');
 
 /** What the player is looking at, sent when the tab is hidden (app_hidden) and attached to bug reports. */
 export type PageState = { screen: 'setup' | 'game' | 'lobby' | 'room'; mode?: 'bots' | 'online'; gameId?: string; dealIndex?: number; phase?: string; moves?: number };
