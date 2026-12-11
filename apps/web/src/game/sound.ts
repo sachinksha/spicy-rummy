@@ -46,10 +46,31 @@ function audio(): AudioContext | null {
   return ctx;
 }
 
-/** Browsers start audio suspended until the page gets a click or key press; call from one. */
+/** Browsers start audio suspended until the page gets a click, tap or key press; call from one. */
 export function unlockAudio(): void {
+  // iOS mutes Web Audio with the ring/silent switch unless the page asks to play like media.
+  const session = (navigator as { audioSession?: { type: string } }).audioSession;
+  if (session) session.type = 'playback';
   const c = audio();
-  if (c?.state === 'suspended') void c.resume();
+  if (c && c.state !== 'running') void c.resume().catch(() => {});
+}
+
+/**
+ * Keep trying to unlock on each gesture until audio runs, and again after iOS suspends it
+ * (switching apps, a phone call). A touch only counts as a gesture when it ends, so
+ * pointerdown alone never unlocks audio on phones.
+ */
+export function installAudioUnlock(): void {
+  const events = ['pointerup', 'touchend', 'click', 'keydown'] as const;
+  const onGesture = () => {
+    unlockAudio();
+    if (ctx?.state === 'running') events.forEach((e) => removeEventListener(e, onGesture, true));
+  };
+  const listen = () => events.forEach((e) => addEventListener(e, onGesture, true));
+  listen();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && ctx && ctx.state !== 'running') listen();
+  });
 }
 
 /** A burst of filtered noise: the rustle or snap of a card. */
