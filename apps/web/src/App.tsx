@@ -12,6 +12,7 @@ import { SetupScreen, type BotChoice } from './ui/SetupScreen.tsx';
 import { newSeed } from './game/seed.ts';
 import { gameIdFrom, track } from './telemetry/index.ts';
 import { MoreProjects } from './ui/MoreProjects.tsx';
+import { Modal } from './ui/Modal.tsx';
 import { PrivacyDialog } from './ui/Privacy.tsx';
 import { ReportDialog } from './ui/ReportProblem.tsx';
 import type { GameInfo } from './telemetry/gameEvents.ts';
@@ -29,7 +30,7 @@ function botsFor(players: number, choice: BotChoice) {
 export function App() {
   const [path, navigate] = useRoute();
   const room = ROOM_PATH.exec(path)?.[1]?.toUpperCase();
-  const [dialog, setDialog] = useState<'privacy' | 'report' | null>(null);
+  const [dialog, setDialog] = useState<'privacy' | 'report' | 'projects' | null>(null);
   const closeDialog = useCallback(() => setDialog(null), []);
   return (
     <>
@@ -52,6 +53,10 @@ export function App() {
         <span aria-hidden="true">·</span>
         <span>GPL-3.0</span>
         <span aria-hidden="true">·</span>
+        <button type="button" className="link" onClick={() => setDialog('projects')}>
+          More by Sachin
+        </button>
+        <span aria-hidden="true">·</span>
         <button type="button" className="link" onClick={() => setDialog('report')}>
           Report a problem
         </button>
@@ -62,6 +67,13 @@ export function App() {
       </footer>
       {dialog === 'privacy' && <PrivacyDialog onClose={closeDialog} />}
       {dialog === 'report' && <ReportDialog onClose={closeDialog} />}
+      {dialog === 'projects' && (
+        <Modal title="More by Sachin" onClose={closeDialog}>
+          <div className="modal-body">
+            <MoreProjects place="footer" heading={false} />
+          </div>
+        </Modal>
+      )}
     </>
   );
 }
