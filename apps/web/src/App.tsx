@@ -1,6 +1,6 @@
 import { BOTS, type BotLevel } from '@spicy-rummy/bots';
 import type { GameSetup } from '@spicy-rummy/engine';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { GameService } from './game/GameService.ts';
 import type { GameRecord } from './game/record.ts';
 import { loadSavedGame, saveGame } from './game/storage.ts';
@@ -10,6 +10,11 @@ import { GameScreen } from './ui/GameScreen.tsx';
 import { OnlineRoom } from './ui/OnlineRoom.tsx';
 import { SetupScreen, type BotChoice } from './ui/SetupScreen.tsx';
 import { newSeed } from './game/seed.ts';
+import { gameIdFrom, track } from './telemetry/index.ts';
+import { MoreProjects } from './ui/MoreProjects.tsx';
+import { PrivacyDialog } from './ui/Privacy.tsx';
+import { ReportDialog } from './ui/ReportProblem.tsx';
+import type { GameInfo } from './telemetry/gameEvents.ts';
 
 const PROFILE_URL = 'https://github.com/sachinksha';
 const REPO_URL = `${PROFILE_URL}/spicy-rummy`;
@@ -24,6 +29,8 @@ function botsFor(players: number, choice: BotChoice) {
 export function App() {
   const [path, navigate] = useRoute();
   const room = ROOM_PATH.exec(path)?.[1]?.toUpperCase();
+  const [dialog, setDialog] = useState<'privacy' | 'report' | null>(null);
+  const closeDialog = useCallback(() => setDialog(null), []);
   return (
     <>
       {room ? (
@@ -32,19 +39,29 @@ export function App() {
         <OfflineGame onOnline={(code) => navigate(`/r/${code}`)} />
       )}
       <footer className="site-footer">
-        <a href={REPO_URL} target="_blank" rel="noopener noreferrer">
+        <a href={REPO_URL} target="_blank" rel="noopener noreferrer" onClick={() => track('link_click', { target: 'source', place: 'footer' })}>
           Source on GitHub
         </a>
         <span aria-hidden="true">·</span>
         <span>
           Made by{' '}
-          <a href={PROFILE_URL} target="_blank" rel="noopener noreferrer">
+          <a href={PROFILE_URL} target="_blank" rel="noopener noreferrer" onClick={() => track('link_click', { target: 'github-profile', place: 'footer' })}>
             @sachinksha
           </a>
         </span>
         <span aria-hidden="true">·</span>
         <span>GPL-3.0</span>
+        <span aria-hidden="true">·</span>
+        <button type="button" className="link" onClick={() => setDialog('report')}>
+          Report a problem
+        </button>
+        <span aria-hidden="true">·</span>
+        <button type="button" className="link" onClick={() => setDialog('privacy')}>
+          Privacy
+        </button>
       </footer>
+      {dialog === 'privacy' && <PrivacyDialog onClose={closeDialog} />}
+      {dialog === 'report' && <ReportDialog onClose={closeDialog} />}
     </>
   );
 }
@@ -66,20 +83,29 @@ function OfflineGame({ onOnline }: { onOnline: (code: string) => void }) {
     };
   }, [service]);
 
+  const info = useMemo<GameInfo | undefined>(
+    () => (service ? { mode: 'bots', gameId: gameIdFrom(service.seed), bots: service.toRecord().bots } : undefined),
+    [service],
+  );
+
   if (!service) {
     return (
-      <SetupScreen
-        saved={saved}
-        onStart={(setup: GameSetup, choice: BotChoice) => setService(new GameService({ setup, seed: newSeed(), bot: botsFor(setup.players, choice) }))}
-        onResume={(record) => setService(GameService.fromRecord(record))}
-        onOnline={onOnline}
-      />
+      <>
+        <SetupScreen
+          saved={saved}
+          onStart={(setup: GameSetup, choice: BotChoice) => setService(new GameService({ setup, seed: newSeed(), bot: botsFor(setup.players, choice) }))}
+          onResume={(record) => setService(GameService.fromRecord(record))}
+          onOnline={onOnline}
+        />
+        <MoreProjects />
+      </>
     );
   }
   return (
     <GameScreen
       key={service.startedAt}
       service={service}
+      info={info}
       onNewGame={() => {
         setSaved(loadSavedGame());
         setService(null);

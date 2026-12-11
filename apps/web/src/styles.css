@@ -29,6 +29,8 @@ body {
 .site-footer { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; padding: 1rem; font-size: 0.85rem; color: var(--felt-quiet); border-top: 1px solid rgb(255 255 255 / 0.12); }
 .site-footer a { color: var(--accent); text-decoration: none; }
 .site-footer a:hover, .site-footer a:focus-visible { text-decoration: underline; }
+.site-footer button.link { font-size: inherit; color: var(--accent); text-decoration: none; }
+.site-footer button.link:hover, .site-footer button.link:focus-visible { text-decoration: underline; }
 
 h1, h2 { margin: 0; }
 h2 { font-size: 1rem; }
@@ -599,3 +601,23 @@ body { overflow-x: clip; }
 .online-note a { color: var(--accent); }
 a.button { display: block; text-align: center; padding: 8px 14px; border-radius: var(--radius); text-decoration: none; }
 a.button.primary { background: var(--accent); color: #2a2100; font-weight: 600; }
+
+/* Privacy and report dialogs */
+.modal { width: min(560px, 100%); }
+.modal-body { display: grid; gap: 12px; margin-top: 12px; }
+.modal-body p { margin: 0; }
+.report fieldset { border: 1px solid rgb(255 255 255 / 0.2); border-radius: var(--radius); padding: 8px 12px; display: grid; gap: 6px; }
+.report label:not(.choice, .toggle) { display: grid; gap: 6px; font-size: 0.9rem; }
+.report textarea, .report input[type='text'] { width: 100%; box-sizing: border-box; font: inherit; border-radius: 6px; padding: 6px 8px; }
+.report .error a { color: var(--accent); }
+
+/* The author's other projects, under the setup form */
+.more-projects { max-width: 520px; margin: 0 auto 32px; padding: 0 16px; display: grid; gap: 10px; }
+.more-projects h2 { font-size: 0.95rem; color: var(--felt-quiet); font-weight: 600; }
+.more-projects ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.more-projects li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; padding: 10px 12px; border: 1px solid rgb(255 255 255 / 0.15); border-radius: var(--radius); }
+.more-projects li small { width: 100%; }
+.more-projects a { color: var(--accent); font-weight: 600; text-decoration: none; }
+.more-projects a:hover, .more-projects a:focus-visible { text-decoration: underline; }
+.more-projects .tag { font-size: 0.7rem; }
+.more-projects-all { font-weight: 400 !important; font-size: 0.85rem; justify-self: start; }

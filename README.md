@@ -71,6 +71,10 @@ To try the container locally: `podman build -t spicy-rummy . && podman run -p 87
 
 Games against bots run entirely in the browser: they use no server and cost nothing anywhere.
 
+### Analytics and bug reports
+
+The game sends anonymous usage events (setups, deal and game results, abandoned games, errors, device and country, never names or IP addresses) and players' bug reports to [game-telemetry](https://github.com/sachinksha/game-telemetry), a free Cloudflare Worker shared by the author's games. The footer has **Privacy** (what's collected, and an opt-out) and **Report a problem**. Why it works this way: [ADR 0005](docs/decisions/0005-analytics.md). Analytics is off unless `DEFAULT_ENDPOINT` in `apps/web/src/telemetry/index.ts` or `VITE_TELEMETRY_URL` names the collector.
+
 ### Limits and costs on Fly (December 2026)
 
 Estimates, not measured on Fly: the load test below ran on a laptop.

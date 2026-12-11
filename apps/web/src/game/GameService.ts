@@ -17,6 +17,7 @@ import {
 import { describeAction, seatName, type GameClient, type LogEntry } from '@spicy-rummy/protocol';
 import { pickBotNames } from './names.ts';
 import { RECORD_VERSION, type GameRecord } from './record.ts';
+import { track } from '../telemetry/index.ts';
 
 export type { LogEntry };
 
@@ -201,6 +202,13 @@ export class GameService implements GameClient {
       if (!result?.ok) {
         // A bot bug must never stall the table: fall back to the first legal move.
         console.error('Bot move rejected', choice, result && !result.ok ? result.error : 'no move');
+        track('bot_error', {
+          bot: this.#botFor(seat).id,
+          phase: view.phase,
+          action: choice?.type ?? null,
+          rule: result && !result.ok ? result.error.rule : null,
+          message: result && !result.ok ? result.error.message : 'no move',
+        });
         const fallback = view.legal.find((a) => a.type === 'draw' || a.type === 'discard') ?? (view.phase === 'showing' ? { type: 'showHand' as const, player: seat, groups: [] } : null);
         if (fallback) this.dispatch(fallback);
       }

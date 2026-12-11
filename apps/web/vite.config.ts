@@ -1,8 +1,27 @@
+import { execSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
+// The app's version (root package.json) and build (git commit), sent with analytics so data from
+// different releases can be told apart. Docker builds have no .git, so CI passes the commit in.
+const appVersion = (JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as { version: string }).version;
+function gitCommit(): string {
+  const fromEnv = process.env.BUILD_SHA || process.env.VERCEL_GIT_COMMIT_SHA || process.env.GITHUB_SHA;
+  if (fromEnv) return fromEnv.slice(0, 7);
+  try {
+    return execSync('git rev-parse --short=7 HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
+  } catch {
+    return 'dev';
+  }
+}
+
 export default defineConfig({
   plugins: [react()],
+  define: {
+    'import.meta.env.APP_VERSION': JSON.stringify(appVersion),
+    'import.meta.env.BUILD': JSON.stringify(gitCommit()),
+  },
   // Online play in development: the game server (npm run server) answers /api and /ws.
   server: {
     proxy: {
