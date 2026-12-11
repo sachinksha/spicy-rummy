@@ -91,7 +91,7 @@ export function SetupScreen({ onStart, saved: savedRecord = null, onResume, onOn
           </button>
         </div>
       )}
-      <GameSettings setup={setup} onChange={setSetup} playersLegend="Players (you plus bots, R3)" />
+      <GameSettings setup={setup} onChange={setSetup} playersLegend="Players (you plus bots)" />
       <fieldset>
         <legend>Bots</legend>
         <div className="choices">

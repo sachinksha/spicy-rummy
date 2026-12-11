@@ -1,5 +1,6 @@
 // Game setup and house rules. Rulebook: "Game setup and house rules" table.
-// Every optional rule lives here; no rule reads a global.
+// Every optional rule lives here; no rule reads a global. Drops (R17), the 80-point cap (R27)
+// and classic declarations (R23) used to be options too; they are now fixed parts of the game.
 
 /** R2: a game is 1, 3, 5 or 7 deals. */
 export type DealCount = 1 | 3 | 5 | 7;
@@ -7,12 +8,6 @@ export type DealCount = 1 | 3 | 5 | 7;
 export const DEAL_COUNTS: readonly DealCount[] = [1, 3, 5, 7];
 
 export type HouseRules = {
-  /** R17: allow first drop (20) and middle drop (40). */
-  readonly drops: boolean;
-  /** R27: remove the 80-point cap. */
-  readonly noCap: boolean;
-  /** R23: no declaration check; a wrong declaration costs 80. */
-  readonly classicDeclarations: boolean;
   /** P3: highlight useful open-pile cards and confirm risky discards. */
   readonly hints: boolean;
   /** R7, R28: in a game of 3 or more deals, the first and last deals have no wild joker and score double. */
@@ -22,9 +17,6 @@ export type HouseRules = {
 };
 
 export const DEFAULT_HOUSE_RULES: HouseRules = {
-  drops: false,
-  noCap: false,
-  classicDeclarations: true,
   hints: true,
   jokerFreeEnds: true,
   jokerFaceUp: true,

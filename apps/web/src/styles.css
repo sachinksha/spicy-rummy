@@ -229,11 +229,15 @@ button.card:hover:not(:disabled) { background: var(--card); }
 .log time { color: var(--felt-quiet); font-variant-numeric: tabular-nums; margin-right: 6px; }
 
 /* Deal result */
-.overlay { position: fixed; inset: 0; display: grid; place-items: center; padding: 16px; background: rgb(0 0 0 / 0.55); }
+/* Dialogs sit above everything on the page (the pinned action bar is 10, the connection banner 20);
+   only card flights (40) and the celebration (50) play over them. The page behind stays still. */
+.overlay { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 16px; background: rgb(0 0 0 / 0.55); overscroll-behavior: contain; }
+body:has(.overlay) { overflow: hidden; }
 .result {
   width: min(900px, 100%);
   max-height: 90dvh;
   overflow: auto;
+  overscroll-behavior: contain;
   display: grid;
   gap: 12px;
   padding: 20px;
@@ -553,6 +557,12 @@ body { overflow-x: clip; }
   }
   .actions button { padding: 7px 10px; font-size: 0.85rem; }
   .declare-status, .discard-advice { font-size: 0.8rem; }
+  /* Home, lobby and join pages: start at the top of the screen. */
+  .setup { margin: 0 auto; padding: 12px 12px 20px; gap: 14px; }
+  .setup-head h1 .logo { width: 36px; height: 36px; }
+  .overlay { padding: 8px; }
+  .result { max-height: calc(100dvh - 16px); padding: 16px; }
+  .rules-head { top: -16px; margin: -16px -16px 0; padding: 12px 16px; }
 }
 
 /* Wide screens: bigger cards; scores and log sit beside the table so the hand gets the full width. */

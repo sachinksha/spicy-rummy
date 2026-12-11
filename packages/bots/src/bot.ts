@@ -22,7 +22,7 @@ type Strategy = {
   takeOpen(view: PlayerView, top: Card): boolean;
   /** Which card to throw, from the cards it may legally discard. */
   discard(view: PlayerView, options: readonly Card[]): Card;
-  /** R17: leave the deal now? Only asked at the start of a turn when drops are on. */
+  /** R17: leave the deal now? Only asked at the start of a turn. */
   drop?(view: PlayerView): boolean;
 };
 

@@ -172,7 +172,7 @@ export function GameScreen({ service, onNewGame, online, header }: GameScreenPro
         <button
           type="button"
           onClick={() => {
-            if (view.status === 'finished' || confirm(online?.confirmText ?? 'Abandon this game and start a new one? (R17: there is no other way out)')) onNewGame();
+            if (view.status === 'finished' || confirm(online?.confirmText ?? 'Abandon this game and start a new one?')) onNewGame();
           }}
         >
           {online?.leaveLabel ?? 'New game'}
@@ -254,7 +254,7 @@ export function GameScreen({ service, onNewGame, online, header }: GameScreenPro
               className="danger"
               onClick={() => {
                 const cost = view.seats[view.seat]?.hadTurn ? 40 : 20;
-                if (confirm(`Drop out of this deal for ${cost} points? (R17)`)) send({ type: 'drop', player: view.seat });
+                if (confirm(`Drop out of this deal for ${cost} points?`)) send({ type: 'drop', player: view.seat });
               }}
             >
               Drop ({view.seats[view.seat]?.hadTurn ? 40 : 20})
@@ -307,11 +307,10 @@ export function GameScreen({ service, onNewGame, online, header }: GameScreenPro
             {error.message}
             {/^[RP]\d+$/.test(error.rule) ? (
               <>
-                {' ('}
+                {' '}
                 <button type="button" className="rule-link" onClick={() => setRulesAt(error.rule)}>
-                  {error.rule}
+                  See the rule
                 </button>
-                {')'}
               </>
             ) : null}
           </p>

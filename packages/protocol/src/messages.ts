@@ -29,7 +29,7 @@ export const actionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('nextDeal') }),
 ]);
 
-const houseRules = z.object({ drops: z.boolean(), noCap: z.boolean(), classicDeclarations: z.boolean(), hints: z.boolean(), jokerFreeEnds: z.boolean(), jokerFaceUp: z.boolean() });
+const houseRules = z.object({ hints: z.boolean(), jokerFreeEnds: z.boolean(), jokerFaceUp: z.boolean() });
 const setupSchema = z.object({
   players: z.number().int().min(2).max(6),
   deals: z.union([z.literal(1), z.literal(3), z.literal(5), z.literal(7)]),

@@ -102,7 +102,7 @@ export function scoreDeal(deal: DealState, setup: Pick<GameSetup, 'deals' | 'rul
       const dropped = dropScore(seat);
       if (dropped) return dropped;
       const raw = countLoserHand(deal.hands[seat] ?? [], deal.shown[seat] ?? [], meldContextFor(deal, seat));
-      const capped = setup.rules.noCap ? raw : Math.min(raw, POINT_CAP);
+      const capped = Math.min(raw, POINT_CAP);
 
       const multipliers: Multiplier[] = [];
       if (special) multipliers.push({ rule: 'R28', reason: 'special-deal', factor: 2 });

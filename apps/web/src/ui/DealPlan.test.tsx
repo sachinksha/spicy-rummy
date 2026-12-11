@@ -26,9 +26,10 @@ describe('dealPlan', () => {
     expect(dealPlan({ deals: 1, rules: { ...DEFAULT_HOUSE_RULES, jokerFaceUp: false } })[0]!.joker).toBe('hidden');
   });
 
-  it('describes drops and the cap from the house rules', () => {
-    const notes = scoringNotes({ players: 4, deals: 3, rules: { ...DEFAULT_HOUSE_RULES, drops: true, noCap: true } });
+  it('describes drops, the cap and wrong declarations', () => {
+    const notes = scoringNotes({ players: 4, deals: 3, rules: DEFAULT_HOUSE_RULES });
     expect(notes).toContain('Dropping costs 20 before your first draw, 40 after.');
-    expect(notes).toContain('Losers pay their full card points (no cap).');
+    expect(notes).toContain('Losers pay their card points, at most 80 a deal.');
+    expect(notes).toContain('A wrong declaration costs 80.');
   });
 });

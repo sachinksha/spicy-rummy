@@ -4,7 +4,7 @@
 import { buildShoe, decksFor, isPrintedJoker, type DeckCount, type Card, type CardId, type NormalCard } from './cards.ts';
 import { createRng, shuffle } from './rng.ts';
 import type { MeldContext } from './melds.ts';
-import { isSpecialDeal, wildJokerUpfront, type GameSetup, type HouseRules } from './rules.ts';
+import { isSpecialDeal, wildJokerUpfront, type GameSetup } from './rules.ts';
 
 export const HAND_SIZE = 13;
 
@@ -35,8 +35,6 @@ export type DealState = {
    * 'showing' → after a valid declaration, the others meld and show their hands (R24); 'over' → the deal has ended.
    */
   readonly phase: 'draw' | 'discard' | 'showing' | 'over';
-  /** House rules for this game, fixed at setup. */
-  readonly rules: HouseRules;
   /** R21: the 14th card the declarer placed face down. */
   readonly finishSlot: Card | null;
   /** R21: who declared and the melds they showed. */
@@ -73,7 +71,7 @@ export type DealOutcome =
   | { readonly kind: 'void'; readonly rule: 'R20' } // stock ran out twice
   | { readonly kind: 'void'; readonly rule: 'R16'; readonly seat: Seat } // redeal for three doubles; that seat's hand is shown
   | { readonly kind: 'declared'; readonly winner: Seat } // R21, R24: scored in milestone 3
-  | { readonly kind: 'wrong-declaration'; readonly seat: Seat } // R23, classic mode only
+  | { readonly kind: 'wrong-declaration'; readonly seat: Seat } // R23
   | { readonly kind: 'others-dropped'; readonly winner: Seat }; // R17: everyone else dropped, so the last player wins
 
 /** R6: play and the deal both pass clockwise; seat + 1 is the next seat clockwise. */
@@ -150,7 +148,6 @@ export function startDeal(setup: GameSetup, seed: string, dealIndex: number, dea
     undoable: null,
     hadTurn: Array.from({ length: players }, () => false),
     outcome: null,
-    rules: setup.rules,
     finishSlot: null,
     declaration: null,
     shown: Array.from({ length: players }, () => null),

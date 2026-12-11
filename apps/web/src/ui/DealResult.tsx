@@ -14,10 +14,10 @@ const MULTIPLIER_TEXT: Record<Multiplier['reason'], string> = {
 function outcomeText(record: DealRecord, seatName: SeatNamer): string {
   const o = record.outcome;
   if (o.kind === 'declared') return `${seatName(o.winner)} won the deal`;
-  if (o.kind === 'wrong-declaration') return `${seatName(o.seat)} made a wrong declaration (R23)`;
-  if (o.kind === 'others-dropped') return `Everyone else dropped, so ${seatName(o.winner)} won the deal (R17)`;
-  if (o.rule === 'R16') return `${seatName(o.seat)} asked for a redeal with three doubles (R16). The deal is replayed.`;
-  return 'The stock ran out twice, so the deal is void (R20). It will be replayed.';
+  if (o.kind === 'wrong-declaration') return `${seatName(o.seat)} made a wrong declaration`;
+  if (o.kind === 'others-dropped') return `Everyone else dropped, so ${seatName(o.winner)} won the deal`;
+  if (o.rule === 'R16') return `${seatName(o.seat)} asked for a redeal with three doubles. The deal is replayed.`;
+  return 'The stock ran out twice, so the deal is void. It will be replayed.';
 }
 
 /** Shown between deals and at the end: every hand, its melds, and the points (R24–R29). */
@@ -44,7 +44,7 @@ export function DealResult({ view, onNext, onNewGame }: { view: PlayerView; onNe
               Wild joker this deal: <Card card={view.wildJoker.card} small /> every {cardName(view.wildJoker.card).split(' of ')[0]} was wild.
             </>
           ) : view.wildJoker.state === 'none' ? (
-            'No wild joker this deal (R7).'
+            'No wild joker this deal.'
           ) : null}
         </p>
 
@@ -119,7 +119,7 @@ export function DealResult({ view, onNext, onNewGame }: { view: PlayerView; onNe
                   </td>
                   <td>
                     {s.points}
-                    {s.role === 'dropped' && <small className="multiplier">{seat.dropped === 'first' ? 'first drop (R17)' : 'middle drop (R17)'}</small>}
+                    {s.role === 'dropped' && <small className="multiplier">{seat.dropped === 'first' ? 'first drop' : 'middle drop'}</small>}
                     {s.raw !== s.capped && <small> (capped from {s.raw})</small>}
                     {s.multipliers.map((m) => (
                       <small key={m.reason} className="multiplier">
@@ -136,7 +136,7 @@ export function DealResult({ view, onNext, onNewGame }: { view: PlayerView; onNe
 
         {finished ? (
           <>
-            <p className="winner">{view.winners?.map((s) => seatName(s)).join(' and ')} won the game (R2).</p>
+            <p className="winner">{view.winners?.map((s) => seatName(s)).join(' and ')} won the game.</p>
             <button type="button" className="primary" onClick={onNewGame}>
               New game
             </button>

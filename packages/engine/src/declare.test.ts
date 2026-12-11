@@ -56,13 +56,6 @@ describe('R21 how to declare', () => {
     expect(ruleOf(applyDealAction(deal, { type: 'declare', player: 1, finish: ids(deal, 1, 13)[0]!, groups }))).toBe('R21');
   });
 
-  it('blocks an invalid declaration when classic declarations is off (P2)', () => {
-    // No pure sequence: 3H JK 5H 6H is impure.
-    const deal = rigged('3H JK 5H 6H 9C JK JC 7S 7D 7C QS QH QD 2D', { rules: { classicDeclarations: false } });
-    expect(ruleOf(applyDealAction(deal, declareWinning(deal)))).toBe('R22');
-    expect(deal.phase).toBe('discard');
-  });
-
   it('allows the card just taken from the open pile as the finish card', () => {
     const deal = { ...rigged(WINNING), takenFromOpen: ids(rigged(WINNING), 1, 13)[0]! };
     expect(ruleOf(applyDealAction(deal, declareWinning(deal)))).toBe('ok');
@@ -78,9 +71,9 @@ describe('R15 one meld per card', () => {
   });
 });
 
-describe('R23 wrong declaration (classic mode)', () => {
+describe('R23 wrong declaration', () => {
   it('ends the deal with a wrong-declaration outcome instead of blocking', () => {
-    const deal = rigged('3H JK 5H 6H 9C JK JC 7S 7D 7C QS QH QD 2D'); // classic declarations is the default
+    const deal = rigged('3H JK 5H 6H 9C JK JC 7S 7D 7C QS QH QD 2D'); // no pure sequence: 3H JK 5H 6H is impure
     const after = must(applyDealAction(deal, declareWinning(deal)));
     expect(after.phase).toBe('over');
     expect(after.outcome).toEqual({ kind: 'wrong-declaration', seat: 1 });
@@ -142,14 +135,14 @@ describe('R8 seeing the wild joker', () => {
   });
 
   it('turns wild-joker cards into jokers for that player only (R14)', () => {
-    const deal = rigged(HAND, { wild: '5D', rules: { classicDeclarations: false } });
+    const deal = rigged(HAND, { wild: '5D' });
     const finish = ids(deal, 1, 13)[0]!;
-    // Before looking, 5C is a plain card, so 9H 5C JH is invalid.
-    expect(ruleOf(applyDealAction(deal, { type: 'declare', player: 1, finish, groups: groups(deal) }))).toBe('R21');
+    // Before looking, 5C is a plain card, so 9H 5C JH is invalid and the declaration is wrong.
+    expect(must(applyDealAction(deal, { type: 'declare', player: 1, finish, groups: groups(deal) })).outcome?.kind).toBe('wrong-declaration');
 
     const seen = must(applyDealAction(deal, { type: 'seeWildJoker', player: 1 }));
     expect(seen.sawWildJoker).toEqual([false, true, false]);
-    expect(ruleOf(applyDealAction(seen, { type: 'declare', player: 1, finish, groups: groups(seen) }))).toBe('ok');
+    expect(must(applyDealAction(seen, { type: 'declare', player: 1, finish, groups: groups(seen) })).phase).toBe('showing');
   });
 
   it('can only be done once', () => {

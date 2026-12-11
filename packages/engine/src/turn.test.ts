@@ -204,7 +204,7 @@ describe('invariants under random legal play', () => {
     const actions: DealAction[] = [];
     let deal = fresh();
     for (let i = 0; i < 60; i++) {
-      const legal = legalDealActions(deal, deal.turn);
+      const legal = legalDealActions(deal, deal.turn).filter((a) => a.type !== 'drop'); // keep everyone in for 60 moves
       const action = legal[(i * 7) % legal.length]!;
       actions.push(action);
       deal = play(deal, action);
@@ -232,12 +232,7 @@ describe('R30 discard history', () => {
 });
 
 describe('R17 drops', () => {
-  const withDrops = (players = 3): DealState => startDeal({ players, deals: 5, rules: { ...DEFAULT_HOUSE_RULES, drops: true } }, 'drops', 1, 0);
-
-  it('is not allowed when the house rule is off', () => {
-    expect(legalDealActions(fresh(), 1).some((a) => a.type === 'drop')).toBe(false);
-    expect(ruleOf(applyDealAction(fresh(), { type: 'drop', player: 1 }))).toBe('R17');
-  });
+  const withDrops = (players = 3): DealState => startDeal(setup(players), 'drops', 1, 0);
 
   it('is a first drop before the first draw, and play skips that seat afterwards', () => {
     let deal = withDrops();

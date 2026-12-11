@@ -2,7 +2,8 @@
 // rulebook doc (the spec): re-export it when the rulebook changes.
 //
 // Every rule gets an anchor (#R17) and every "(R8)" in the text links to its rule, so
-// messages that quote a rule can open the rules right at it.
+// messages that quote a rule can open the rules right at it. The IDs are for the code and
+// the rulebook doc: players see rule titles instead ("R8" reads as "Seeing the wild joker").
 
 import { marked } from 'marked';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -14,15 +15,18 @@ const RULE_REF = /\b([RP]\d{1,2})\b/g;
 /** The rules as HTML with anchors and cross-links. Exported for tests. */
 export function rulesHtml(markdown: string = rulesMarkdown): string {
   const doc = new DOMParser().parseFromString(marked.parse(markdown, { async: false }), 'text/html');
-  const ids = new Set<string>();
+  const titles = new Map<string, string>();
   // A rule paragraph starts with its bold label: "**R17. Drop (…).**"
   for (const p of doc.querySelectorAll('p')) {
-    const label = p.querySelector('strong:first-child')?.textContent?.trim().split(' ')[0] ?? '';
-    const id = RULE_ID.exec(label)?.[1];
-    if (id && p.firstElementChild === p.querySelector('strong:first-child')) {
+    const strong = p.querySelector('strong:first-child');
+    const label = strong?.textContent?.trim() ?? '';
+    const id = RULE_ID.exec(label.split(' ')[0] ?? '')?.[1];
+    if (strong && id && p.firstElementChild === strong) {
       p.id = id;
       p.classList.add('rule');
-      ids.add(id);
+      const title = label.slice(label.indexOf(' ') + 1);
+      strong.textContent = title; // "Drop." without its ID
+      titles.set(id, title.replace(/\s*\(.*\)/, '').replace(/\.$/, ''));
     }
   }
   // Link references in plain text (not inside a rule's own label, links or headings).
@@ -31,17 +35,18 @@ export function rulesHtml(markdown: string = rulesMarkdown): string {
   while (walker.nextNode()) texts.push(walker.currentNode as Text);
   for (const text of texts) {
     const parent = text.parentElement;
-    if (!parent || parent.closest('a, h1, h2, h3') || (parent.tagName === 'STRONG' && parent.parentElement?.classList.contains('rule') && parent === parent.parentElement.firstElementChild)) continue;
+    if (!parent || parent.closest('a, h1, h2, h3')) continue;
     const value = text.data;
     if (!value.match(RULE_REF)) continue;
     const frag = doc.createDocumentFragment();
     let last = 0;
     for (const m of value.matchAll(RULE_REF)) {
-      if (!ids.has(m[1]!)) continue;
+      const title = titles.get(m[1]!);
+      if (!title) continue;
       frag.append(value.slice(last, m.index));
       const a = doc.createElement('a');
       a.href = `#${m[1]}`;
-      a.textContent = m[1]!;
+      a.textContent = title.toLowerCase();
       frag.append(a);
       last = m.index + m[0].length;
     }

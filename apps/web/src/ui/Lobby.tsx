@@ -87,7 +87,7 @@ export function Lobby({ room, seat, error, onSend, onLeave }: { room: RoomInfo; 
       </fieldset>
 
       {isHost ? (
-        <GameSettings idPrefix="lobby" setup={room.setup} minPlayers={Math.max(2, people)} playersLegend="Seats (people plus bots, R3)" onChange={(setup) => onSend({ type: 'configure', setup })} />
+        <GameSettings idPrefix="lobby" setup={room.setup} minPlayers={Math.max(2, people)} playersLegend="Seats (people plus bots)" onChange={(setup) => onSend({ type: 'configure', setup })} />
       ) : (
         <p className="lobby-settings">{describeSetup(room.setup)}</p>
       )}

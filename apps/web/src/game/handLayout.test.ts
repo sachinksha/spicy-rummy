@@ -4,10 +4,10 @@ import { calledOffLayout, declareStatus, discardAdvice, labelGroup, openCardHint
 
 /** A view where seat 0 holds `hand` and is in `phase` on their own turn. */
 function viewWith(hand: string, phase: 'draw' | 'discard' = 'discard', open?: string, hints = true): PlayerView {
-  const g = newGame({ players: 3, deals: 3, rules: { ...DEFAULT_HOUSE_RULES, classicDeclarations: false, hints } }, 'layout'); // P2 check on // deal 1 of 3: no wild joker
+  const g = newGame({ players: 3, deals: 3, rules: { ...DEFAULT_HOUSE_RULES, hints } }, 'layout'); // deal 1 of 3: no wild joker
   const cards = parseCards(hand, 500);
   const openPile = open ? parseCards(open, 900) : g.deal.openPile;
-  return viewFor({ ...g, setup: { ...g.setup, rules: { ...g.setup.rules, hints } }, deal: { ...g.deal, hands: [cards, g.deal.hands[1]!, g.deal.hands[2]!], turn: 0, phase, openPile, rules: { ...g.deal.rules, hints } } }, 0);
+  return viewFor({ ...g, setup: { ...g.setup, rules: { ...g.setup.rules, hints } }, deal: { ...g.deal, hands: [cards, g.deal.hands[1]!, g.deal.hands[2]!], turn: 0, phase, openPile } }, 0);
 }
 
 describe('reconcile', () => {
@@ -55,11 +55,11 @@ describe('P2 declaration check', () => {
     expect(declareStatus(view, reconcile(groupsOf(view), view.hand)).ready).toBe(false);
   });
 
-  it('explains why a layout is not a valid declaration (R22)', () => {
-    const view = viewWith('3H 4H 5H 6H 9C JK 9S 7S 7D 7C QS QH QD 2D');
+  it('does not check the melds: a wrong declaration is the player\'s risk (R23)', () => {
+    const view = viewWith('3H 4H 5H 6H 9C JK 9S 7S 7D 7C QS QH QD 2D'); // only one sequence
     const status = declareStatus(view, reconcile(groupsOf(view), view.hand));
-    expect(status.ready).toBe(false);
-    expect(status.message).toMatch(/two sequences/);
+    expect(status.ready).toBe(true);
+    expect(status.message).toMatch(/costs 80/);
   });
 
   it('needs exactly one ungrouped card', () => {

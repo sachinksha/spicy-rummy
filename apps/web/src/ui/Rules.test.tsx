@@ -13,6 +13,10 @@ describe('rules', () => {
     const r2 = doc.getElementById('R2')!;
     expect([...r2.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual(expect.arrayContaining(['#R7', '#R28']));
     expect(r2.querySelector('strong a')).toBeNull();
+    // Players see titles, not IDs.
+    expect(r2.querySelector('strong')!.textContent).toBe('Goal of the game.');
+    expect(r2.querySelector('a[href="#R7"]')!.textContent).toBe('wild joker');
+    expect(doc.body.textContent).not.toMatch(/\b[RP]\d{1,2}\b/);
   });
 
   it('opens at a rule, follows a link inside the page, and closes on Escape', () => {

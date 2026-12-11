@@ -3,7 +3,7 @@
 // with declare or showHand, where the engine checks them again.
 
 import { formedMelds, looseCardOuts, type CardOuts } from '@spicy-rummy/bots';
-import { actsAsJoker, cardLabel, cardPoints, checkDeclaration, classifyGroup, countLoserHand, type Card, type CardId, type GroupKind, type MeldContext, type NormalCard, type PlayerView } from '@spicy-rummy/engine';
+import { actsAsJoker, cardLabel, cardPoints, classifyGroup, countLoserHand, type Card, type CardId, type GroupKind, type MeldContext, type NormalCard, type PlayerView } from '@spicy-rummy/engine';
 
 export type Layout = { readonly groups: readonly (readonly CardId[])[]; readonly ungrouped: readonly CardId[] };
 
@@ -159,8 +159,8 @@ export function labelGroup(ids: readonly CardId[], view: PlayerView): GroupKind 
 export type DeclareStatus = { readonly ready: boolean; readonly finish: CardId | null; readonly message: string };
 
 /**
- * P2: is the current layout a valid declaration? The single ungrouped card goes on the
- * finish slot (R21). In classic mode (R23) Declare is allowed without the check.
+ * Can the player declare with this layout? The single ungrouped card goes on the finish
+ * slot (R21). The game never checks the melds: a wrong declaration costs 80 (R23).
  */
 export function declareStatus(view: PlayerView, layout: Layout): DeclareStatus {
   const myTurnToDiscard = view.turn === view.seat && view.phase === 'discard';
@@ -169,12 +169,7 @@ export function declareStatus(view: PlayerView, layout: Layout): DeclareStatus {
     return { ready: false, finish: null, message: 'Group 13 cards and leave exactly 1 card ungrouped for the finish slot' };
   }
   const finish = layout.ungrouped[0]!;
-  if (view.setup.rules.classicDeclarations) return { ready: true, finish, message: 'Classic mode: the game will not check your declaration' };
-
-  const check = checkDeclaration(layout.groups.map((g) => cardsOf(g, view.hand)), view.meldContext);
-  return check.valid
-    ? { ready: true, finish, message: 'Ready to declare' }
-    : { ready: false, finish, message: check.reason };
+  return { ready: true, finish, message: 'The game won’t check your melds: a wrong declaration costs 80' };
 }
 
 /** Preview of what a loser's hand would cost with the current groups (R26), before the cap. */

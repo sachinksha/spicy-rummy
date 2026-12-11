@@ -1,14 +1,12 @@
 // Players, deals and house rules: used by the offline setup screen and by the host in an online lobby.
+// Hints carry the rulebook IDs in code only (`rule`), so the screen reads as a game, not a spec.
 
 import { DEAL_COUNTS, DEFAULT_HOUSE_RULES, type GameSetup, type HouseRules } from '@spicy-rummy/engine';
 
-export const RULE_OPTIONS: { key: keyof HouseRules; label: string; hint: string; minDeals?: number; maxDeals?: number }[] = [
-  { key: 'jokerFaceUp', label: 'Wild joker face up', hint: 'R8: everyone sees it from the start; off: each player unlocks it (no doubling either way)', maxDeals: 1 },
-  { key: 'jokerFreeEnds', label: 'Joker-free first and last deals', hint: 'R7, R28: no wild joker in those deals, and they score double', minDeals: 3 },
-  { key: 'hints', label: 'Hints', hint: 'P3: suggests the lowest-points grouping after a declaration' },
-  { key: 'classicDeclarations', label: 'Classic declarations', hint: 'R23: no declaration check; a wrong one costs 80' },
-  { key: 'noCap', label: 'No 80-point cap', hint: 'R27: losers pay full hand value' },
-  { key: 'drops', label: 'Drops', hint: 'R17: leave a deal before drawing, 20 points first, 40 later' },
+export const RULE_OPTIONS: { key: keyof HouseRules; rule: string; label: string; hint: string; minDeals?: number; maxDeals?: number }[] = [
+  { key: 'jokerFaceUp', rule: 'R8', label: 'Wild joker face up', hint: 'Everyone sees it from the start; off: each player unlocks it (no doubling either way)', maxDeals: 1 },
+  { key: 'jokerFreeEnds', rule: 'R7, R28', label: 'Joker-free first and last deals', hint: 'No wild joker in those deals, and they score double', minDeals: 3 },
+  { key: 'hints', rule: 'P3', label: 'Hints', hint: 'Suggests the lowest-points grouping after a declaration' },
 ];
 
 type Props = {
@@ -36,7 +34,7 @@ export function GameSettings({ setup, onChange, playersLegend, minPlayers = 2, i
         </div>
       </fieldset>
       <fieldset>
-        <legend>Number of deals (R2)</legend>
+        <legend>Number of deals</legend>
         <div className="choices">
           {DEAL_COUNTS.map((n) => (
             <label key={n} className="choice">

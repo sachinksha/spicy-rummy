@@ -45,7 +45,7 @@ export function legalDealActions(deal: DealState, seat: Seat): DealAction[] {
   if (canRequestRedeal(deal, seat)) actions.push({ type: 'requestRedeal', player: seat });
 
   if (deal.phase === 'draw') {
-    if (deal.rules.drops) actions.push({ type: 'drop', player: seat });
+    actions.push({ type: 'drop', player: seat });
     actions.push({ type: 'draw', player: seat, from: 'stock' });
     if (deal.openPile.length > 0) actions.push({ type: 'draw', player: seat, from: 'open' });
   } else {
@@ -235,24 +235,19 @@ function declare(deal: DealState, seat: Seat, finishId: CardId, groups: readonly
     undoable: null,
   };
 
-  if (!check.valid) {
-    // R21: by default the game blocks an invalid declaration (P2).
-    if (!deal.rules.classicDeclarations) return fail(check.rule, check.reason);
-    // R23, classic mode: a wrong declaration ends the deal at once.
-    return ok({ ...declared, phase: 'over', outcome: { kind: 'wrong-declaration', seat } });
-  }
+  // R23: the game doesn't block a wrong declaration; it ends the deal at once.
+  if (!check.valid) return ok({ ...declared, phase: 'over', outcome: { kind: 'wrong-declaration', seat } });
   // Dropped players have nothing to show (R17), so they count as shown.
   const shown = deal.shown.map((s, i) => (i === seat ? groups : deal.dropped[i] !== null ? [] : s));
   return ok({ ...declared, phase: 'showing', shown });
 }
 
 /**
- * R17: with drops on, a player may leave the deal at the start of their turn, before drawing.
+ * R17: a player may leave the deal at the start of their turn, before drawing.
  * Before their first draw it is a first drop (20 points), later a middle drop (40). Their cards
  * are out of play and stay hidden. If only one player is left, that player wins the deal.
  */
 function drop(deal: DealState, seat: Seat): Result<DealState> {
-  if (!deal.rules.drops) return fail('R17', 'Drops are off in this game');
   if (deal.turn !== seat) return fail('R6', `It's seat ${deal.turn}'s turn`);
   if (deal.phase !== 'draw') return fail('R17', 'You can only drop at the start of your turn, before drawing');
 

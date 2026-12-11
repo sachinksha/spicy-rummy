@@ -12,7 +12,7 @@ Spicy Rummy is built around one pure TypeScript rules engine: a function `apply(
 | Hidden cards and a hidden wild joker (R8) | The full state never reaches a player; each player gets a **view** built for them |
 | Undo a discard (P4) | Moves are kept as an ordered log, not just the latest state |
 | Game log with times (P5) | Every log entry carries a timestamp |
-| House rules (R17, R23, R27, P3) | One typed `HouseRules` object passed into the engine; no rule reads a global |
+| House rules (R7, R8, P3) | One typed `HouseRules` object passed into the engine; no rule reads a global |
 | Reproducible bugs | Shuffles use a seeded random number generator, so a seed plus the log replays any game exactly |
 | Learning goal | Each layer is small and swappable, so trade-offs can be explained and changed |
 

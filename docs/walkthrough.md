@@ -246,7 +246,7 @@ A principal-level answer names the choice, what it cost, and when you'd change i
 | How do you test real-time code? | Inject clock, timers, sockets and storage; drive integration tests with bots over real sockets. | Fakes make tests fast and deterministic but can drift from reality, so a few tests use real sockets and a real disk. |
 | How do you draw module boundaries? | Workspace packages with one-way dependencies; the engine has no dependencies at all. | More packages mean more build config. Here the boundary paid for itself the day the engine moved to the server unchanged. |
 
-Four decisions that went the other way and why, worth telling as stories: bots stayed on the main thread (measured p99 5 ms, ADR 0002); discard hints stopped blocking and started informing (the game can't know your plan); classic declarations became the default (a product decision; the check is still one setting away); and saved games are never migrated: when a rule changes, older saves may stop replaying, a deliberate trade for an engine with no compatibility code.
+Four decisions that went the other way and why, worth telling as stories: bots stayed on the main thread (measured p99 5 ms, ADR 0002); discard hints stopped blocking and started informing (the game can't know your plan); classic declarations, drops and the 80-point cap went from settings to fixed rules (fewer options and one code path; the meld check still lives in `checkDeclaration`, which decides whether a declaration was wrong); and saved games are never migrated: when a rule changes, older saves may stop replaying, a deliberate trade for an engine with no compatibility code.
 
 ## Exercises
 

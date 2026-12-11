@@ -29,13 +29,13 @@ const JOKER_TEXT: Record<PlannedDeal['joker'], string> = {
 /** The scoring that applies to every deal, one short sentence each. */
 export function scoringNotes(setup: GameSetup): string[] {
   const plan = dealPlan(setup);
-  const notes = [setup.rules.noCap ? 'Losers pay their full card points (no cap).' : 'Losers pay their card points, at most 80 a deal.'];
+  const notes = ['Losers pay their card points, at most 80 a deal.'];
   if (plan.some((d) => d.double)) notes.push(`Deals ${plan.filter((d) => d.double).map((d) => d.number).join(' and ')} score double.`);
   // R28: the unseen-joker doubling never applies in a one-deal game.
   if (setup.deals > 1 && plan.some((d) => d.joker === 'hidden')) notes.push('With a hidden wild joker, losers pay double if the winner never looked at it.');
   notes.push('A loser who never got a turn pays half.');
-  if (setup.rules.classicDeclarations) notes.push('A wrong declaration costs 80.');
-  if (setup.rules.drops) notes.push('Dropping costs 20 before your first draw, 40 after.');
+  notes.push('A wrong declaration costs 80.');
+  notes.push('Dropping costs 20 before your first draw, 40 after.');
   notes.push(`Lowest total after ${setup.deals === 1 ? 'the deal' : `${setup.deals} deals`} wins.`);
   return notes;
 }

@@ -100,10 +100,6 @@ describe('R27 80-point cap', () => {
   it('caps a loser at 80', () => {
     expect(pointsOf({ loser: ONE_THIRTY })).toEqual([80, 0, 80]);
   });
-
-  it('is removed by the no cap house rule', () => {
-    expect(pointsOf({ loser: ONE_THIRTY, rules: { noCap: true } })).toEqual([130, 0, 130]);
-  });
 });
 
 describe('R28 point multipliers', () => {
@@ -160,7 +156,7 @@ describe('R29 settling up', () => {
 
 describe('R17 drop penalties', () => {
   const dropped = (drops: DealState['dropped'], outcome?: DealOutcome) => {
-    const { deal, setup } = finishedDeal({ loser: FIFTY_FIVE, dealIndex: 0, deals: 3, winnerSaw: false, wild: '7H', rules: { drops: true }, ...(outcome ? { outcome } : {}) });
+    const { deal, setup } = finishedDeal({ loser: FIFTY_FIVE, dealIndex: 0, deals: 3, winnerSaw: false, wild: '7H', ...(outcome ? { outcome } : {}) });
     return scoreDeal({ ...deal, dropped: drops }, setup).seats;
   };
 
