@@ -2,7 +2,7 @@
 
 A web version of my own 13-card Indian Rummy variant, played against bots or with friends online or on the same Wi-Fi. Built in TypeScript and React as a system-design learning project.
 
-**Play it: [spicy-rummy.fly.dev](https://spicy-rummy.fly.dev)**. Play against bots, or press **Create a room** and share the link with friends.
+**Play it: [spicy-rummy.fly.dev](https://spicy-rummy.fly.dev)**. Play against bots, or press **Create a room** and share the link with friends. A copy at [spicy-rummy.vercel.app](https://spicy-rummy.vercel.app) plays against bots only and links to the Fly site for online rooms.
 
 - **[Rulebook](docs/rulebook.md)** (the spec: rules R1–R30, player aids P1–P5). The player-facing part is bundled in the game as `apps/web/src/content/rules.md`; update it when the rulebook changes.
 - **[Architecture](docs/architecture.md)**: the engine, hidden information, the action log, bots, UI and online play, with the milestone plan.
@@ -59,6 +59,31 @@ fly deploy --ha=false               # rooms live in one machine's memory: never 
 After that, every push to `main` deploys automatically once the checks pass (the `deploy` job in `.github/workflows/ci.yml`). It needs a repository secret `FLY_API_TOKEN`, made with `fly tokens create deploy -a spicy-rummy`. `fly deploy --ha=false` ships the current folder by hand, and `fly logs` shows the server's output. On Fly the server keys its room limit on the player's address that Fly's proxy reports (`TRUST_PROXY`, on automatically when `FLY_APP_NAME` is set). It also doesn't list its own network addresses.
 
 To try the container locally: `podman build -t spicy-rummy . && podman run -p 8787:8787 -v rummy-data:/data spicy-rummy` (or `docker`).
+
+### Where it runs
+
+| | Fly.io | Vercel | Your machine |
+|---|---|---|---|
+| Address | spicy-rummy.fly.dev | spicy-rummy.vercel.app | `npm run server` |
+| Against bots | yes | yes | yes |
+| Online rooms | yes | no: links to Fly | yes, on your network |
+| Deploys | push to `main` (CI, after checks) | push to `main` (Vercel) | n/a |
+
+Games against bots run entirely in the browser: they use no server and cost nothing anywhere.
+
+### Limits and costs on Fly (December 2026)
+
+Estimates, not measured on Fly: the load test below ran on a laptop.
+
+- **Games at once:** many rooms share the one machine (up to 6 players each). The code caps the server at 1000 rooms, but the machine (256 MB, a share of one CPU) runs out first. The laptop load test ran 100 rooms with hard bots in about 270 MB, so expect roughly **20–40 games at once** to stay smooth. Past that it may slow down or restart. Rooms are saved, so a restart loses no games; players see a brief reconnect. Hard bots cost the most, because their solver runs on the server's main thread.
+- **Other limits:** each device can create 1 room a minute (bursts of 5), and each player can send 10 messages a second. Rooms nobody is in are removed after a day, or a week for a game left halfway.
+- **Storage:** a 5-deal room is very roughly 100 KB on the 1 GB volume. Thousands would fit, and old rooms are removed anyway.
+- **Data:** every move sends each player their view of the table, a few MB per online game. Fly charges $0.12/GB for traffic to India, so 100 games cost cents.
+- **Cost:** the Free plan includes $5 of usage a month. The machine is about $2.19 a month if it ran all month, but it's only billed while running, and it stops when nobody is connected. The volume is $0.15 a month. Casual play stays well under $5; past it, Fly bills the card on file and nothing is switched off.
+- **Cold start:** after a quiet spell, the first visit takes a few seconds while the machine starts.
+- **Distance:** the server is in Singapore (Fly has no Mumbai region), adding roughly 50–80 ms per move from India. That's fine for a card game.
+- **Deploys:** every push to `main`, docs included, restarts the machine. Players in a game reconnect within seconds.
+- **If it outgrows this:** first raise `memory` in `fly.toml` to 512 MB, about $1 a month more. After that, move bots off the main thread (`docs/architecture.md`, 8d).
 
 ## Conventions
 
