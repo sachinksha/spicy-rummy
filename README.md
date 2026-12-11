@@ -73,7 +73,7 @@ Games against bots run entirely in the browser: they use no server and cost noth
 
 ### Analytics and bug reports
 
-The game sends anonymous usage events (setups, deal and game results, abandoned games, errors, device and country, never names or IP addresses) and players' bug reports to [game-telemetry](https://github.com/sachinksha/game-telemetry), a free Cloudflare Worker shared by the author's games. The footer has **Privacy** (what's collected, and an opt-out) and **Report a problem**. Why it works this way: [ADR 0005](docs/decisions/0005-analytics.md). Analytics is off unless `DEFAULT_ENDPOINT` in `apps/web/src/telemetry/index.ts` or `VITE_TELEMETRY_URL` names the collector.
+The game sends anonymous usage events (setups, deal and game results, abandoned games, errors, device and country, never names or IP addresses) and players' bug reports to [game-telemetry](https://github.com/sachinksha/game-telemetry), a free Cloudflare Worker shared by the author's games. The footer has **Privacy** (what's collected, and an opt-out) and **Report a problem**. Why it works this way: [ADR 0005](docs/decisions/0005-analytics.md). Production builds send to `DEFAULT_ENDPOINT` in `apps/web/src/telemetry/index.ts`; development and tests send nothing unless `VITE_TELEMETRY_URL` is set (for example to a local `npm run dev` of game-telemetry).
 
 ### Limits and costs on Fly (December 2026)
 

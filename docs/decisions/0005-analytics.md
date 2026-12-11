@@ -47,8 +47,9 @@ working as the game changes, and serve the author's other games (Ludo, Star Hop)
 
 ## Consequences
 
-- Analytics is off unless an endpoint is configured (`DEFAULT_ENDPOINT` in
-  `apps/web/src/telemetry/index.ts` or `VITE_TELEMETRY_URL`), and always off in tests.
+- Only production builds send to the collector (`DEFAULT_ENDPOINT` in
+  `apps/web/src/telemetry/index.ts`); development and tests send nothing unless
+  `VITE_TELEMETRY_URL` is set.
 - Online games are reported by every player in them, so queries count a deal once per
   `(gameId, dealIndex, attempt)`.
 - `telemetry/telemetry.ts` is a copy of game-telemetry's `client/telemetry.ts`; update it
