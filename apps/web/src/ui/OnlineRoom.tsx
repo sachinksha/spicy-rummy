@@ -1,5 +1,6 @@
 // /r/CODE: join (or rejoin) a room, then the lobby, then the game: all over one RemoteGameService.
 
+import { Logo } from './Logo.tsx';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { savedName, savedToken, saveName, saveToken, socketUrl } from '../game/online.ts';
 import { RemoteGameService } from '../game/RemoteGameService.ts';
@@ -72,7 +73,10 @@ function Connected({ client, onLeave, onBadToken, onNameTaken }: { client: Remot
   if (failed || !room) {
     return (
       <div className="setup">
-        <h1>Spicy Rummy</h1>
+        <h1 className="brand">
+          <Logo />
+          Spicy Rummy
+        </h1>
         <p role={failed ? 'alert' : 'status'}>{failed ? error ?? 'Disconnected.' : status === 'reconnecting' ? 'Can’t reach the game server. Retrying…' : 'Connecting…'}</p>
         <button type="button" onClick={onLeave}>
           Back to the start

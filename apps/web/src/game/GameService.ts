@@ -15,6 +15,7 @@ import {
   type Seat,
 } from '@spicy-rummy/engine';
 import { describeAction, seatName, type GameClient, type LogEntry } from '@spicy-rummy/protocol';
+import { pickBotNames } from './names.ts';
 import { RECORD_VERSION, type GameRecord } from './record.ts';
 
 export type { LogEntry };
@@ -45,6 +46,8 @@ export class GameService implements GameClient {
   readonly startedAt: number;
   /** Each seat's bot label (Easy, Medium, Hard); null for the human. */
   readonly botLabels: readonly (string | null)[];
+  /** Each bot's name (content/botNames.ts), picked from the seed; null for the human. */
+  readonly botNames: readonly (string | null)[];
   #game: GameState;
   #log: LogEntry[] = [];
   #version = 0;
@@ -70,6 +73,7 @@ export class GameService implements GameClient {
     this.#game = game ?? newGame(setup, seed);
     this.startedAt = startedAt ?? this.#opts.now();
     this.botLabels = Array.from({ length: this.#game.setup.players }, (_, s) => (s === this.humanSeat ? null : this.#botFor(s).label));
+    this.botNames = pickBotNames(this.#botLevels(), seed);
 
     // Resume: replay a saved log through the engine. Every move is checked again.
     for (const [i, { at, action }] of (replay ?? []).entries()) {
@@ -103,7 +107,7 @@ export class GameService implements GameClient {
       setup: this.#game.setup,
       seed: this.seed,
       humanSeat: this.humanSeat,
-      bots: Array.from({ length: this.#game.setup.players }, (_, s) => (s === this.humanSeat ? null : (this.#botFor(s).id as BotLevel))),
+      bots: this.#botLevels(),
       startedAt: this.startedAt,
       actions: this.#log.map(({ at, action }) => ({ at, action })),
     };
@@ -113,7 +117,11 @@ export class GameService implements GameClient {
     return this.humanSeat;
   }
 
-  nameOf = (seat: Seat): string => seatName(seat, this.humanSeat);
+  nameOf = (seat: Seat): string => this.botNames[seat] ?? seatName(seat, this.humanSeat);
+
+  #botLevels(): (BotLevel | null)[] {
+    return Array.from({ length: this.#game.setup.players }, (_, s) => (s === this.humanSeat ? null : (this.#botFor(s).id as BotLevel)));
+  }
 
   botLabel = (seat: Seat): string | null => this.botLabels[seat] ?? null;
 

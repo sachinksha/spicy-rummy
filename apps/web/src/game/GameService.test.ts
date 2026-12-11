@@ -57,7 +57,8 @@ describe('GameService', () => {
 
     // P4: the first bot waits for the undo window after a human discard.
     expect(timers.runNext()).toBe(3000);
-    expect(service.getLog().at(-1)?.text).toMatch(/^Bot 1 /);
+    expect(service.getLog().at(-1)?.text.startsWith(`${service.nameOf(1)} `)).toBe(true);
+    expect(service.nameOf(1)).not.toBe('Bot 1');
   });
 
   it('cancels the bot move when the human undoes the discard', () => {

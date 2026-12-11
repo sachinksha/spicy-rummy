@@ -11,6 +11,7 @@ import { DealResult } from './DealResult.tsx';
 import { DiscardsDialog } from './DiscardPiles.tsx';
 import { Hand } from './Hand.tsx';
 import { RulesDialog } from './Rules.tsx';
+import { Logo } from './Logo.tsx';
 import { SoundToggle } from './SoundToggle.tsx';
 import { useSounds } from '../game/useSounds.ts';
 import { Celebration, useEndMoment } from './Celebration.tsx';
@@ -92,7 +93,13 @@ export function GameScreen({ service, onNewGame, online, header }: GameScreenPro
     if (result.ok) setSelected(new Set());
   };
 
+  // The "new" highlight is for finding the drawn card: once the player touches or moves it, it has been found.
+  const found = (ids: readonly CardId[]) => {
+    if (drawn !== null && ids.includes(drawn)) setDrawn(null);
+  };
+
   const toggle = (id: CardId) => {
+    found([id]);
     const next = new Set(liveSelection);
     if (next.has(id)) next.delete(id);
     else next.add(id);
@@ -103,6 +110,7 @@ export function GameScreen({ service, onNewGame, online, header }: GameScreenPro
   const ordered = (ids: CardId[]) => orderGroup(cardsOf(ids, view.hand), view.meldContext).map((c) => c.id);
 
   const groupSelected = (target: number) => {
+    found([...liveSelection]);
     setGroups(moveToGroup(layout.groups, [...liveSelection], target, ordered));
     setSelected(new Set());
   };
@@ -153,7 +161,10 @@ export function GameScreen({ service, onNewGame, online, header }: GameScreenPro
     <SeatNamesContext.Provider value={service.nameOf}>
     <div className="game">
       <header className="game-head">
-        <h1>Spicy Rummy</h1>
+        <h1>
+          <Logo />
+          Spicy Rummy
+        </h1>
         <SoundToggle />
         <button type="button" onClick={() => setRulesAt(null)}>
           Rules
@@ -201,6 +212,7 @@ export function GameScreen({ service, onNewGame, online, header }: GameScreenPro
             setManualDeal(dealKey);
           }}
           onMove={(ids, target) => {
+            found(ids);
             setGroups(moveCards(layout.groups, ids, target, ordered));
             setSelected(new Set());
           }}
@@ -284,7 +296,7 @@ export function GameScreen({ service, onNewGame, online, header }: GameScreenPro
           <>
             <p className={`declare-status${status.ready ? ' ready' : ''}`}>{myTurn && view.phase === 'discard' ? status.message : ''}</p>
             {advice?.note && (
-              <p className="discard-note" aria-live="polite">
+              <p className="discard-advice" aria-live="polite">
                 {advice.note}
               </p>
             )}

@@ -8,11 +8,15 @@ const clock = (ms: number) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
 
+/** The log shows this many latest moves until it's expanded. */
+const RECENT = 4;
+
 /** Scores (R29) and the timed game log (P5). */
 type SidePanelProps = { view: PlayerView; log: readonly LogEntry[]; startedAt: number; /** Returns the record as text for "Copy game record". */ recordText?: () => string };
 
 export function SidePanel({ view, log, startedAt, recordText }: SidePanelProps) {
   const seatName = useSeatName();
+  const [fullLog, setFullLog] = useState(false);
   const [copied, setCopied] = useState<'copied' | 'downloaded' | null>(null);
   const copyRecord = async () => {
     if (!recordText) return;
@@ -69,12 +73,17 @@ export function SidePanel({ view, log, startedAt, recordText }: SidePanelProps) 
           )}
         </div>
         <ol reversed>
-          {[...log].reverse().map((entry) => (
+          {[...log].reverse().slice(0, fullLog ? undefined : RECENT).map((entry) => (
             <li key={entry.seq}>
               <time>{clock(entry.at - startedAt)}</time> {entry.text}
             </li>
           ))}
         </ol>
+        {log.length > RECENT && (
+          <button type="button" className="link log-toggle" aria-expanded={fullLog} onClick={() => setFullLog(!fullLog)}>
+            {fullLog ? 'Show recent moves only' : `Show all ${log.length} moves`}
+          </button>
+        )}
       </section>
     </aside>
   );

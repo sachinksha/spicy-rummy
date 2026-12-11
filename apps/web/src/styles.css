@@ -85,7 +85,7 @@ button.link { padding: 0 4px; border: 0; background: none; text-decoration: unde
   padding: 16px;
 }
 .game-head { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; }
-.board { display: grid; gap: 14px; align-content: start; min-width: 0; }
+.board { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; min-width: 0; }
 .side { display: grid; gap: 16px; align-content: start; }
 @media (max-width: 900px) {
   .game { grid-template-columns: 1fr; }
@@ -109,17 +109,24 @@ button.link { padding: 0 4px; border: 0; background: none; text-decoration: unde
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.4);
   transition: transform 120ms ease, box-shadow 120ms ease;
 }
-button.card:hover:not(:disabled) { background: var(--card); transform: translateY(-3px); }
+button.card:hover:not(:disabled) { background: var(--card); }
+@media (hover: hover) { button.card:hover:not(:disabled):not(.selected) { transform: translateY(-3px); } }
 .card.red { color: var(--card-red); }
 .card.joker { font-size: 1.6rem; }
-.card.selected { transform: translateY(-10px); box-shadow: 0 0 0 3px var(--accent), 0 6px 10px rgb(0 0 0 / 0.4); }
+.card.selected { transform: translateY(-14px); box-shadow: 0 0 0 3px var(--accent), 0 8px 14px rgb(0 0 0 / 0.5); }
+/* Selected cards also take a gold tint, so the visible strip of an overlapped card still shows it. */
+.card.selected::after { content: ""; position: absolute; inset: 0; background: rgb(242 193 78 / 0.32); pointer-events: none; }
 .card.small { width: 32px; height: 45px; font-size: 0.75rem; }
 .card.back {
   background: repeating-linear-gradient(45deg, var(--card-back), var(--card-back) 6px, #8f2e3c 6px, #8f2e3c 12px);
   border: 3px solid var(--card);
 }
 .card.empty { background: transparent; border: 2px dashed rgb(255 255 255 / 0.3); box-shadow: none; color: var(--felt-quiet); font-size: 0.75rem; font-weight: 400; }
-.card.fresh { box-shadow: 0 0 0 3px #7fd1ff, 0 0 14px 2px rgb(127 209 255 / 0.7); }
+/* Just drawn: a blue edge and a short pulse, then just the NEW badge. Distinct from selection (gold, raised). */
+.card.fresh { box-shadow: inset 0 0 0 3px #7fd1ff, 0 1px 3px rgb(0 0 0 / 0.4); animation: fresh-pulse 0.9s ease-in-out 3; }
+.card.fresh.selected { box-shadow: 0 0 0 3px var(--accent), inset 0 0 0 3px #7fd1ff, 0 8px 14px rgb(0 0 0 / 0.5); animation: none; }
+@keyframes fresh-pulse { 50% { box-shadow: inset 0 0 0 3px #7fd1ff, 0 0 0 3px #7fd1ff, 0 0 18px 4px rgb(127 209 255 / 0.75); } }
+@media (prefers-reduced-motion: reduce) { .card.fresh { animation: none; } }
 .result-wild { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .card-badge {
   position: absolute;
@@ -217,7 +224,7 @@ button.card:hover:not(:disabled) { background: var(--card); transform: translate
 .scores { width: 100%; border-collapse: collapse; margin-top: 8px; }
 .scores th, .scores td { text-align: left; padding: 4px; }
 .scores tr.active th { color: var(--accent); }
-.log ol { margin: 8px 0 0; padding-left: 0; list-style: none; max-height: 360px; overflow-y: auto; font-size: 0.85rem; }
+.log ol { margin: 8px 0 0; padding-left: 0; list-style: none; max-height: 240px; overflow-y: auto; font-size: 0.85rem; }
 .log li { padding: 2px 0; }
 .log time { color: var(--felt-quiet); font-variant-numeric: tabular-nums; margin-right: 6px; }
 
@@ -384,7 +391,7 @@ button.danger { border-color: var(--bad); color: #ffd7d7; }
 .game:has(> .game-subhead) { grid-template-rows: auto auto 1fr; }
 .game-subhead:empty { display: none; }
 .game-subhead .presence { margin: 0; }
-.discard-note { margin: 0; color: var(--felt-quiet); font-size: 0.85rem; max-width: 60ch; }
+.discard-advice { margin: 0; color: var(--felt-quiet); font-size: 0.85rem; max-width: 60ch; }
 .result-double { outline: 1px dashed var(--accent); outline-offset: 2px; border-radius: 6px; }
 
 /* Rules (in-game rulebook) */
@@ -406,7 +413,23 @@ button.danger { border-color: var(--bad); color: #ffd7d7; }
 button.rule-link { padding: 0 2px; border: 0; background: none; color: inherit; text-decoration: underline; font: inherit; cursor: pointer; }
 
 .setup-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.setup-head h1 { margin: 0; }
+/* Titles with the logo beside them */
+.setup-head h1, .game-head h1, h1.brand { margin: 0; display: flex; align-items: center; gap: 12px; }
+.logo { flex: none; filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.3)); }
+.game-head .logo { width: 36px; height: 36px; }
+
+/* Deal plan: what each deal will be like, before the game starts */
+.deal-plan { border: 1px solid rgb(242 193 78 / 0.5); border-radius: var(--radius); padding: 12px 16px; background: var(--panel); }
+.deal-plan h2 { margin: 0 0 10px; font-size: 1.05rem; color: var(--accent); }
+.deal-plan-deals { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+.deal-plan-deal { display: grid; gap: 2px; padding: 8px 10px; border-radius: var(--radius); background: rgb(255 255 255 / 0.08); border-left: 4px solid var(--felt-quiet); }
+.deal-plan-deal.joker-hidden { border-left-color: #b48ce6; }
+.deal-plan-deal.joker-face-up { border-left-color: var(--good); }
+.deal-plan-deal.is-double { border-left-color: var(--accent); background: rgb(242 193 78 / 0.14); }
+.deal-plan-number { font-weight: 600; }
+.deal-plan-joker, .deal-plan-points { font-size: 0.85rem; color: var(--felt-quiet); }
+.deal-plan-deal.is-double .deal-plan-points { color: var(--accent); font-weight: 600; }
+.deal-plan-notes { margin: 10px 0 0; padding-left: 18px; font-size: 0.85rem; color: var(--felt-quiet); }
 .lobby-actions { display: flex; gap: 8px; }
 .game-head .sound-toggle { margin-left: auto; }
 .game-head > button + button { margin-left: 8px; }
@@ -499,4 +522,64 @@ button.rule-link { padding: 0 2px; border: 0; background: none; color: inherit; 
 @media (prefers-reduced-motion: reduce) {
   .overlay:has(.result), .result, .result-table tbody tr, .result-won .winner, .celebration-card { animation: none; }
   .celebration, .celebration-banner { animation: celebration-fade 2.4s linear both; }
+}
+
+/* Layout fixes: nothing may push the page sideways on a phone. */
+body { overflow-x: clip; }
+.turn-banner, .declare-status, .discard-advice, .show-hint p { overflow-wrap: anywhere; max-width: 100%; }
+.log-toggle { margin-top: 6px; }
+
+/* Phones: a shorter table, a compact header, and the action buttons pinned to the bottom of the screen. */
+@media (max-width: 900px) {
+  .game { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 520px) {
+  .game { gap: 10px; padding: 8px 8px 0; }
+  .board { gap: 8px; }
+  .game-head { gap: 6px; }
+  .game-head h1 { font-size: 1.15rem; margin-right: auto; gap: 8px; }
+  .game-head .logo { width: 28px; height: 28px; }
+  .game-head button { padding: 6px 10px; font-size: 0.85rem; }
+  .game-head > button + button { margin-left: 0; }
+  .table-top { height: 330px; }
+  .turn-banner { font-size: 0.9rem; }
+  .hand { gap: 8px; }
+  .group { padding: 6px; }
+  .actions {
+    position: sticky; bottom: 0; z-index: 10;
+    padding: 8px 0; gap: 6px;
+    /* The spread shadow paints the bar edge to edge without widening the page. */
+    background: rgb(24 76 50 / 0.97); box-shadow: 0 0 0 8px rgb(24 76 50 / 0.97), 0 -10px 18px rgb(0 0 0 / 0.35);
+  }
+  .actions button { padding: 7px 10px; font-size: 0.85rem; }
+  .declare-status, .discard-advice { font-size: 0.8rem; }
+}
+
+/* Wide screens: bigger cards; scores and log sit beside the table so the hand gets the full width. */
+@media (min-width: 1000px) {
+  .game { max-width: 1680px; grid-template-columns: minmax(0, 1fr) 300px; grid-template-areas: "head head" "table side"; padding: 16px 24px; }
+  .game:has(> .game-subhead:not(:empty)) { grid-template-areas: "head head" "sub sub" "table side"; }
+  .game-head { grid-area: head; }
+  .game-subhead { grid-area: sub; }
+  .board { display: contents; }
+  .board > * { grid-column: 1 / -1; }
+  .board > .table-top { grid-area: table; }
+  /* The table sets the row's height; the side panel fills it and scrolls (height 0 keeps it from growing the row). */
+  .side { grid-area: side; height: 0; min-height: 100%; grid-template-rows: auto minmax(0, 1fr); }
+  .side .log { display: flex; flex-direction: column; min-height: 0; }
+  .side .log ol { max-height: none; flex: 1; min-height: 0; }
+}
+@media (min-width: 1280px) {
+  :root { font-size: 17px; }
+  .game { grid-template-columns: minmax(0, 1fr) 340px; }
+  .card { width: 88px; height: 123px; }
+  .hand .cards { padding-left: 32px; }
+  .hand .cards .sortable { margin-left: -32px; }
+  .table-top { height: 470px; }
+  .hand { gap: 14px; }
+}
+@media (min-width: 1500px) {
+  .card { width: 98px; height: 137px; }
+  .hand .cards { padding-left: 36px; }
+  .hand .cards .sortable { margin-left: -36px; }
 }

@@ -3,6 +3,8 @@ import { DEFAULT_HOUSE_RULES, type GameSetup } from '@spicy-rummy/engine';
 import { useState } from 'react';
 import { GameService } from '../game/GameService.ts';
 import { parseRecord, type GameRecord } from '../game/record.ts';
+import { DealPlan } from './DealPlan.tsx';
+import { Logo } from './Logo.tsx';
 import { GameSettings } from './GameSettings.tsx';
 import { PlayOnline } from './PlayOnline.tsx';
 import { RulesButton } from './Rules.tsx';
@@ -60,8 +62,8 @@ export function SetupScreen({ onStart, saved: savedRecord = null, onResume, onOn
     resume(parsed.record);
   };
 
-  const [setup, setSetup] = useState<GameSetup>({ players: 3, deals: 3, rules: DEFAULT_HOUSE_RULES });
-  const [bots, setBots] = useState<BotChoice>('medium');
+  const [setup, setSetup] = useState<GameSetup>({ players: 3, deals: 5, rules: DEFAULT_HOUSE_RULES });
+  const [bots, setBots] = useState<BotChoice>('mixed');
 
   return (
     <form
@@ -72,7 +74,10 @@ export function SetupScreen({ onStart, saved: savedRecord = null, onResume, onOn
       }}
     >
       <div className="setup-head">
-        <h1>Spicy Rummy</h1>
+        <h1>
+          <Logo size={44} />
+          Spicy Rummy
+        </h1>
         <RulesButton />
       </div>
       {saved && onResume && (
@@ -98,6 +103,7 @@ export function SetupScreen({ onStart, saved: savedRecord = null, onResume, onOn
           ))}
         </div>
       </fieldset>
+      <DealPlan setup={setup} />
       <button type="submit" className="primary">
         {saved ? 'Start a new game' : 'Start game'}
       </button>

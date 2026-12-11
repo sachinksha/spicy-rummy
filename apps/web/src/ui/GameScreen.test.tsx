@@ -35,6 +35,31 @@ describe('GameScreen', () => {
     expect(screen.getByLabelText('Wild joker, face down')).toBeTruthy();
   });
 
+  it('marks the drawn card as new until you touch it', () => {
+    render(<GameScreen service={service()} onNewGame={() => {}} />);
+    fireEvent.click(screen.getByLabelText('Draw from the stock'));
+    const fresh = screen.getByLabelText(/, just drawn$/);
+    fireEvent.click(fresh);
+    expect(screen.queryByLabelText(/, just drawn$/)).toBeNull();
+    expect(fresh.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('shows the latest moves in the log until it is expanded', () => {
+    const s = service();
+    render(<GameScreen service={s} onNewGame={() => {}} />);
+    fireEvent.click(screen.getByLabelText('Draw from the stock'));
+    const card = s.getView(0).hand[0]!.id;
+    act(() => void s.dispatch({ type: 'discard', player: 0, card }));
+    for (const player of [1, 2] as Seat[]) {
+      act(() => void s.dispatch({ type: 'draw', player, from: 'stock' }));
+      act(() => void s.dispatch({ type: 'discard', player, card: s.getView(player).hand[0]!.id }));
+    }
+    const log = screen.getByRole('region', { name: 'Game log' });
+    expect(within(log).getAllByRole('listitem')).toHaveLength(4);
+    fireEvent.click(within(log).getByText('Show all 6 moves'));
+    expect(within(log).getAllByRole('listitem')).toHaveLength(6);
+  });
+
   it('draws from the stock, then labels groups after auto-arrange (P1)', () => {
     render(<GameScreen service={service()} onNewGame={() => {}} />);
     fireEvent.click(screen.getByLabelText('Draw from the stock'));

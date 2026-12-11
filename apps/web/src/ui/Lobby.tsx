@@ -5,6 +5,7 @@ import type { Seat } from '@spicy-rummy/engine';
 import type { ClientMessage, RoomInfo } from '@spicy-rummy/protocol';
 import { useEffect, useState } from 'react';
 import { lanAddresses, shareLink } from '../game/online.ts';
+import { DealPlan } from './DealPlan.tsx';
 import { describeSetup, GameSettings } from './GameSettings.tsx';
 import { RulesButton } from './Rules.tsx';
 
@@ -90,6 +91,7 @@ export function Lobby({ room, seat, error, onSend, onLeave }: { room: RoomInfo; 
       ) : (
         <p className="lobby-settings">{describeSetup(room.setup)}</p>
       )}
+      <DealPlan setup={room.setup} />
 
       {error && (
         <p className="error" role="alert">
