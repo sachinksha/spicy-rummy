@@ -13,7 +13,9 @@ COPY packages/bots/package.json packages/bots/
 COPY packages/protocol/package.json packages/protocol/
 RUN npm ci
 COPY . .
-RUN npm run build
+# The commit being built, for analytics (CI passes it: flyctl deploy --build-arg BUILD_SHA=...).
+ARG BUILD_SHA=dev
+RUN BUILD_SHA=$BUILD_SHA npm run build
 
 # ---- run: production dependencies, the TypeScript sources Node runs directly, and the web build ----
 FROM node:24-slim

@@ -180,6 +180,12 @@ function completesPair(probe: NormalCard, loose: readonly Card[]): boolean {
 export const hardBot: Bot = makeHardBot();
 
 export const BOTS = { easy: easyBot, medium: mediumBot, hard: hardBot } as const;
+
+/**
+ * Bump when any bot plays differently (a new heuristic, a tuned weight). Analytics reports it
+ * with every game, so win rates from before and after a change are never mixed up.
+ */
+export const BOT_VERSION = 1;
 export type BotLevel = keyof typeof BOTS;
 
 /** True if the best arrangement with this card uses it in a meld. */

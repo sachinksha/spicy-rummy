@@ -1,13 +1,16 @@
 // /r/CODE: join (or rejoin) a room, then the lobby, then the game: all over one RemoteGameService.
 
 import { Logo } from './Logo.tsx';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { isOnlineSite, ONLINE_URL, savedName, savedToken, saveName, saveToken, socketUrl } from '../game/online.ts';
 import { useOnlineSupport } from '../game/useOnlineSupport.ts';
 import { RemoteGameService } from '../game/RemoteGameService.ts';
 import { GameScreen } from './GameScreen.tsx';
 import { Lobby } from './Lobby.tsx';
 import { ConnectionBanner, Presence } from './Presence.tsx';
+import { gameIdFrom, setPageState } from '../telemetry/index.ts';
+import type { GameInfo } from '../telemetry/gameEvents.ts';
+import type { BotLevel } from '@spicy-rummy/bots';
 
 /** A room link opened where no game server answers (the Vercel build) points to the same room on the online site. */
 export function OnlineRoom({ code, onLeave }: { code: string; onLeave: () => void }) {
@@ -110,6 +113,21 @@ function Connected({ client, onLeave, onBadToken, onNameTaken }: { client: Remot
   const hasView = useSyncExternalStore(client.subscribe, () => client.hasView);
   const failed = status === 'failed';
 
+  // Analytics: one id per room and start, and which seats bots play (people covered by a bot count as people).
+  const roomCode = room?.code;
+  const botsKey = room?.seats.map((s) => (s.kind === 'bot' ? s.bot : '')).join(',') ?? '';
+  const startedAt = hasView ? client.startedAt : 0;
+  const info = useMemo<GameInfo | undefined>(
+    () =>
+      roomCode && startedAt
+        ? { mode: 'online', gameId: gameIdFrom(`${roomCode}/${startedAt}`), bots: botsKey.split(',').map((b) => (b ? (b as BotLevel) : null)) }
+        : undefined,
+    [roomCode, startedAt, botsKey],
+  );
+  useEffect(() => {
+    if (room && !hasView) setPageState({ screen: 'lobby', mode: 'online' });
+  }, [room, hasView]);
+
   useEffect(() => {
     if (failed && errorCode === 'bad-token') onBadToken();
     if (failed && errorCode === 'name-taken') onNameTaken(error ?? 'That name is taken.');
@@ -140,6 +158,7 @@ function Connected({ client, onLeave, onBadToken, onNameTaken }: { client: Remot
     <GameScreen
       key={client.startedAt}
       service={client}
+      info={info}
       onNewGame={onLeave}
       online={{ leaveLabel: 'Leave room', confirmText: 'Leave the room? Your seat is kept: open the room link again to come back.' }}
       header={

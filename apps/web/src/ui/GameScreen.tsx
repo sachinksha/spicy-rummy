@@ -6,6 +6,7 @@ import { SeatNamesContext } from '../game/names.ts';
 import { arrayMove } from '@dnd-kit/sortable';
 import { cardsOf, declareStatus, sortGroups, discardAdvice, moveCards, openCardHint, moveToGroup, orderGroup, previewPoints, reconcile, removeFromGroups } from '../game/handLayout.ts';
 import { useGameLog, usePlayerView } from '../game/useGame.ts';
+import { trackLeave, useGameTelemetry, type GameInfo } from '../telemetry/gameEvents.ts';
 import { CardFlights } from './CardFlights.tsx';
 import { DealResult } from './DealResult.tsx';
 import { DiscardsDialog } from './DiscardPiles.tsx';
@@ -28,12 +29,15 @@ type GameScreenProps = {
   online?: { leaveLabel: string; confirmText: string };
   /** Shown under the header (online: connection banner and who's connected). */
   header?: ReactNode;
+  /** For analytics: which game this is. Memoize it; without it nothing is reported. */
+  info?: GameInfo | undefined;
 };
 
-export function GameScreen({ service, onNewGame, online, header }: GameScreenProps) {
+export function GameScreen({ service, onNewGame, online, header, info }: GameScreenProps) {
   const view = usePlayerView(service);
   const log = useGameLog(service);
   useSounds(view, log);
+  useGameTelemetry(service, view, log, info);
   const [endMoment, clearEndMoment] = useEndMoment(view);
   // Groups belong to one deal. Card ids are positions in the shoe and every deal reuses the
   // shoe, so groups kept from the last deal would regroup whichever of those ids came back.
@@ -172,7 +176,10 @@ export function GameScreen({ service, onNewGame, online, header }: GameScreenPro
         <button
           type="button"
           onClick={() => {
-            if (view.status === 'finished' || confirm(online?.confirmText ?? 'Abandon this game and start a new one?')) onNewGame();
+            if (view.status === 'finished' || confirm(online?.confirmText ?? 'Abandon this game and start a new one?')) {
+              trackLeave(service, info);
+              onNewGame();
+            }
           }}
         >
           {online?.leaveLabel ?? 'New game'}
