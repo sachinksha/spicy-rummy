@@ -583,3 +583,9 @@ body { overflow-x: clip; }
   .hand .cards { padding-left: 36px; }
   .hand .cards .sortable { margin-left: -36px; }
 }
+
+/* Online play: notes, and a link styled as a button (open the room on the online site) */
+.online-note { margin: 8px 0 0; font-size: 0.85rem; color: var(--felt-quiet); }
+.online-note a { color: var(--accent); }
+a.button { display: block; text-align: center; padding: 8px 14px; border-radius: var(--radius); text-decoration: none; }
+a.button.primary { background: var(--accent); color: #2a2100; font-weight: 600; }

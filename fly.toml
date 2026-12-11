@@ -1,0 +1,43 @@
+# Fly.io: the game server and web app as one app. README "Hosting online" has the steps.
+# `app` must be unique on Fly: change it if the name is taken (the URL is https://<app>.fly.dev).
+
+app = "spicy-rummy"
+primary_region = "sin" # Singapore: the closest region to India
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PORT = "8787"
+  DATA_DIR = "/data"
+
+# Rooms are saved here, so a restart or a stopped machine loses nothing.
+[mounts]
+  source = "rummy_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8787
+  force_https = true
+  # Stop when nobody is connected (an open game keeps its WebSocket, so it stays up while people play);
+  # the next visit starts it again in a few seconds and rooms reload from /data.
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [http_service.concurrency]
+    type = "connections"
+    soft_limit = 400
+    hard_limit = 500
+
+  [[http_service.checks]]
+    grace_period = "10s"
+    interval = "30s"
+    timeout = "5s"
+    method = "GET"
+    path = "/api/info"
+
+# Rooms live in this one machine's memory: run exactly one machine (fly scale count 1).
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"

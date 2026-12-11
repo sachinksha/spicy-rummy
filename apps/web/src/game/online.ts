@@ -5,11 +5,35 @@ import { readStored, writeStored } from './localKeys.ts';
 
 export const ROOM_PATH = /^\/r\/([A-Za-z0-9]{4,8})\/?$/;
 
+/** Where online play is hosted: linked from sites without a game server (the Vercel build). Set VITE_ONLINE_URL to change it. */
+export const ONLINE_URL: string = (import.meta.env.VITE_ONLINE_URL as string | undefined) || 'https://spicy-rummy.fly.dev';
+
+/** Is this site running on the online-play server? */
+export const isOnlineSite = (): boolean => location.origin === new URL(ONLINE_URL).origin;
+
+export type OnlineSupport = { readonly available: false } | { readonly available: true; /** The free hosted server, as opposed to someone's own on a home network. */ readonly hosted: boolean };
+
+let support: Promise<OnlineSupport> | null = null;
+
+/** Asks the server once per page load whether online play works here. A static site (Vercel) answers with HTML, or nothing. */
+export function onlineSupport(): Promise<OnlineSupport> {
+  support ??= call<{ hosted?: boolean }>('/api/info').then(
+    ({ status, body }): OnlineSupport => (status === 200 && body ? { available: true, hosted: body.hosted === true } : { available: false }),
+    (): OnlineSupport => ({ available: false }),
+  );
+  return support;
+}
+
+/** Tests: forget the answer so the next call asks again. */
+export const resetOnlineSupport = (): void => {
+  support = null;
+};
+
 export const socketUrl = (): string => `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`;
 
 export class ServerUnreachable extends Error {
   constructor() {
-    super('Can’t reach the game server. Start it with "npm run server" on the computer hosting the game.');
+    super('Can’t reach the game server, so online rooms aren’t available on this site right now. Playing against bots still works.');
   }
 }
 

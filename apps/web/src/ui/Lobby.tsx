@@ -47,7 +47,7 @@ export function Lobby({ room, seat, error, onSend, onLeave }: { room: RoomInfo; 
       </div>
 
       <div className="share">
-        <p>Friends on the same Wi-Fi open this link, or enter the code on the start screen:</p>
+        <p>Friends open this link, or enter the code on the start screen:</p>
         <div className="share-row">
           <code className="share-link">{link}</code>
           <button type="button" onClick={copy}>

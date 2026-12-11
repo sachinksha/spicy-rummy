@@ -233,6 +233,24 @@ describe('game server over real sockets', () => {
     expect(flood.got.filter((m) => m.type === 'error' && m.code === 'bad-message')).toHaveLength(5); // only the first 5 were read
   });
 
+  it('behind a trusted proxy, limits rooms per player address, not per proxy', async () => {
+    const { base } = await startServer(undefined, null, { trustProxy: true, shareAddresses: false, roomLimit: { capacity: 1, perSecond: 0.001 } });
+    const create = (ip: string) => fetch(`${base}/api/rooms`, { method: 'POST', headers: { 'fly-client-ip': ip } });
+    expect((await create('203.0.113.1')).status).toBe(201);
+    expect((await create('203.0.113.1')).status).toBe(429);
+    expect((await create('203.0.113.2')).status).toBe(201); // someone else, same proxy
+    expect((await fetch(`${base}/api/rooms`, { method: 'POST', headers: { 'x-forwarded-for': '203.0.113.3, 10.0.0.1' } })).status).toBe(201);
+    // Hosted: no network addresses for share links.
+    expect(await (await fetch(`${base}/api/info`)).json()).toEqual({ addresses: [], hosted: true });
+  });
+
+  it('ignores address headers when no proxy is trusted', async () => {
+    const { base } = await startServer(undefined, null, { roomLimit: { capacity: 1, perSecond: 0.001 } });
+    const create = (ip: string) => fetch(`${base}/api/rooms`, { method: 'POST', headers: { 'fly-client-ip': ip } });
+    expect((await create('203.0.113.1')).status).toBe(201);
+    expect((await create('203.0.113.2')).status).toBe(429); // a made-up header doesn't buy more rooms
+  });
+
   it('answers bad input with errors instead of falling over', async () => {
     const { port, base } = await startServer();
     const code = await createRoom(base);

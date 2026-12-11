@@ -1,0 +1,9 @@
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+**/.vite
+**/coverage
+apps/server/data
+.git
+.github
+.env*

@@ -3,7 +3,8 @@
 //
 //   POST /api/rooms        create a room → 201 { code }
 //   GET  /api/rooms/:code  { code, phase } or 404, so the join screen can check a code
-//   GET  /api/info         { addresses }: this machine's home-network IPv4 addresses
+//   GET  /api/info         { addresses, hosted }: this machine's home-network IPv4 addresses (none when hosted),
+//                          and whether it's the hosted server. Any JSON answer here means online play works.
 //   WS   /ws               the game protocol (packages/protocol)
 //   GET  anything else     the built web app, if a static directory is given (one port for everything)
 //
@@ -34,6 +35,14 @@ export type ServerOptions = {
   /** Per IP address: burst size and steady rooms per second. */
   readonly roomLimit?: { readonly capacity: number; readonly perSecond: number };
   readonly maxRooms?: number;
+  /**
+   * Behind a proxy (Fly.io): every request arrives from the proxy, so the room limit keys on the
+   * player's address from these headers instead. Only enable it when a proxy sets them; otherwise
+   * anyone could send a made-up address.
+   */
+  readonly trustProxy?: boolean;
+  /** List this machine's network addresses at /api/info, for home-network share links. Off when hosted. */
+  readonly shareAddresses?: boolean;
 };
 
 /** Messages dropped for going too fast before the socket is closed. */
@@ -50,9 +59,11 @@ export function createGameServer({
   messageLimit = { capacity: 40, perSecond: 10 },
   roomLimit = { capacity: 5, perSecond: 1 / 60 },
   maxRooms = 1000,
+  trustProxy = false,
+  shareAddresses = true,
 }: ServerOptions): { http: Server; close: () => Promise<void> } {
   const roomLimiter = new KeyedLimiter(roomLimit.capacity, roomLimit.perSecond);
-  const http = createServer((req, res) => handleHttp(req, res, { registry, staticDir, roomLimiter, maxRooms }));
+  const http = createServer((req, res) => handleHttp(req, res, { registry, staticDir, roomLimiter, maxRooms, trustProxy, shareAddresses }));
   const wss = new WebSocketServer({ server: http, path: '/ws', maxPayload: MAX_MESSAGE_BYTES });
   const alive = new WeakMap<WebSocket, boolean>();
 
@@ -126,9 +137,21 @@ export function createGameServer({
   };
 }
 
-type HttpDeps = { registry: RoomRegistry; staticDir: string | null; roomLimiter: KeyedLimiter; maxRooms: number };
+type HttpDeps = { registry: RoomRegistry; staticDir: string | null; roomLimiter: KeyedLimiter; maxRooms: number; trustProxy: boolean; shareAddresses: boolean };
 
-function handleHttp(req: IncomingMessage, res: ServerResponse, { registry, staticDir, roomLimiter, maxRooms }: HttpDeps): void {
+/** The player's address: the socket's, or behind a trusted proxy the one it reports (Fly-Client-IP, else the first X-Forwarded-For). */
+export function clientAddress(req: IncomingMessage, trustProxy: boolean): string {
+  if (trustProxy) {
+    const fly = req.headers['fly-client-ip'];
+    if (typeof fly === 'string' && fly.trim()) return fly.trim();
+    const forwarded = req.headers['x-forwarded-for'];
+    const first = (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(',')[0]?.trim();
+    if (first) return first;
+  }
+  return req.socket.remoteAddress ?? '?';
+}
+
+function handleHttp(req: IncomingMessage, res: ServerResponse, { registry, staticDir, roomLimiter, maxRooms, trustProxy, shareAddresses }: HttpDeps): void {
   const url = new URL(req.url ?? '/', 'http://localhost');
   const json = (status: number, body: unknown) => {
     res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' });
@@ -137,14 +160,15 @@ function handleHttp(req: IncomingMessage, res: ServerResponse, { registry, stati
 
   if (url.pathname === '/api/info' && req.method === 'GET') {
     // The server's home-network addresses, so the lobby can show a link that works on other devices.
+    if (!shareAddresses) return json(200, { addresses: [], hosted: true });
     const addresses = Object.values(networkInterfaces())
       .flat()
       .filter((a) => a && a.family === 'IPv4' && !a.internal)
       .map((a) => a!.address);
-    return json(200, { addresses });
+    return json(200, { addresses, hosted: false });
   }
   if (url.pathname === '/api/rooms' && req.method === 'POST') {
-    if (!roomLimiter.take(req.socket.remoteAddress ?? '?')) return json(429, { error: 'rate-limit', message: 'Too many new rooms from this device. Try again in a minute.' });
+    if (!roomLimiter.take(clientAddress(req, trustProxy))) return json(429, { error: 'rate-limit', message: 'Too many new rooms from this device. Try again in a minute.' });
     if (registry.size >= maxRooms) return json(503, { error: 'full', message: 'The server has too many rooms open. Try again later.' });
     const room = registry.create();
     return json(201, { code: room.code });

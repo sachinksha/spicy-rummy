@@ -1,6 +1,8 @@
 # Spicy Rummy
 
-A web version of my own 13-card Indian Rummy variant, played against bots or with friends on the same Wi-Fi. Built in TypeScript and React as a system-design learning project.
+A web version of my own 13-card Indian Rummy variant, played against bots or with friends online or on the same Wi-Fi. Built in TypeScript and React as a system-design learning project.
+
+**Play it: [spicy-rummy.fly.dev](https://spicy-rummy.fly.dev)**. Play against bots, or press **Create a room** and share the link with friends.
 
 - **[Rulebook](docs/rulebook.md)** (the spec: rules R1–R30, player aids P1–P5). The player-facing part is bundled in the game as `apps/web/src/content/rules.md`; update it when the rulebook changes.
 - **[Architecture](docs/architecture.md)**: the engine, hidden information, the action log, bots, UI and online play, with the milestone plan.
@@ -39,6 +41,24 @@ npm run build && npm run server
 Open the address the server prints (for example `http://192.168.1.5:8787`), press **Create a room**, and share the link or the 4-letter code. Friends on the same network join from their phones; bots can fill empty seats. Rooms are saved in `apps/server/data`, so a server restart loses nothing.
 
 In development, `npm run dev` forwards `/api` and `/ws` to the server on port 8787; start Vite with `--host` if phones should reach it.
+
+## Hosting online (Fly.io)
+
+The same server runs on [Fly.io](https://fly.io) at [spicy-rummy.fly.dev](https://spicy-rummy.fly.dev), as one app that serves the game and its online rooms. `Dockerfile` builds it and `fly.toml` configures it: Singapore region (the closest to India), one small machine, a 1 GB volume at `/data` for saved rooms. The machine stops when nobody is connected and starts again on the next visit, taking a few seconds; rooms reload from the volume. This fits in Fly's Free plan ($5 of usage a month). The Vercel deployment only serves the app: the app checks for a game server (`/api/info`), and where there's none it links to spicy-rummy.fly.dev for online play instead of showing rooms. Set `VITE_ONLINE_URL` at build time to link somewhere else.
+
+First time:
+
+```sh
+# install flyctl: https://fly.io/docs/flyctl/install/
+fly auth signup                     # or: fly auth login
+fly apps create spicy-rummy         # pick another name if it's taken, and set `app` in fly.toml to match
+fly volumes create rummy_data --size 1 --region sin
+fly deploy --ha=false               # rooms live in one machine's memory: never run two
+```
+
+After that, every push to `main` deploys automatically once the checks pass (the `deploy` job in `.github/workflows/ci.yml`). It needs a repository secret `FLY_API_TOKEN`, made with `fly tokens create deploy -a spicy-rummy`. `fly deploy --ha=false` ships the current folder by hand, and `fly logs` shows the server's output. On Fly the server keys its room limit on the player's address that Fly's proxy reports (`TRUST_PROXY`, on automatically when `FLY_APP_NAME` is set). It also doesn't list its own network addresses.
+
+To try the container locally: `podman build -t spicy-rummy . && podman run -p 8787:8787 -v rummy-data:/data spicy-rummy` (or `docker`).
 
 ## Conventions
 

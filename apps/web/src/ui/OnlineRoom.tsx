@@ -2,13 +2,58 @@
 
 import { Logo } from './Logo.tsx';
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { savedName, savedToken, saveName, saveToken, socketUrl } from '../game/online.ts';
+import { isOnlineSite, ONLINE_URL, savedName, savedToken, saveName, saveToken, socketUrl } from '../game/online.ts';
+import { useOnlineSupport } from '../game/useOnlineSupport.ts';
 import { RemoteGameService } from '../game/RemoteGameService.ts';
 import { GameScreen } from './GameScreen.tsx';
 import { Lobby } from './Lobby.tsx';
 import { ConnectionBanner, Presence } from './Presence.tsx';
 
+/** A room link opened where no game server answers (the Vercel build) points to the same room on the online site. */
 export function OnlineRoom({ code, onLeave }: { code: string; onLeave: () => void }) {
+  const support = useOnlineSupport();
+  if (support === null) {
+    return (
+      <div className="setup">
+        <Brand />
+        <p role="status">Connecting…</p>
+      </div>
+    );
+  }
+  if (!support.available) {
+    const there = `${ONLINE_URL.replace(/\/$/, '')}/r/${code}`;
+    return (
+      <div className="setup">
+        <Brand />
+        {isOnlineSite() ? (
+          <p role="alert">The game server isn’t answering. Reload in a minute to join room {code}.</p>
+        ) : (
+          <>
+            <p>Online rooms aren’t available on this site.</p>
+            <a className="button primary" href={there}>
+              Open room {code} on {new URL(ONLINE_URL).host}
+            </a>
+          </>
+        )}
+        <button type="button" onClick={onLeave}>
+          Back to the start
+        </button>
+      </div>
+    );
+  }
+  return <Room code={code} onLeave={onLeave} />;
+}
+
+function Brand() {
+  return (
+    <h1 className="brand">
+      <Logo />
+      Spicy Rummy
+    </h1>
+  );
+}
+
+function Room({ code, onLeave }: { code: string; onLeave: () => void }) {
   // You have a seat here already if this browser kept a token; otherwise ask for a name first.
   const [client, setClient] = useState<RemoteGameService | null>(() => {
     const token = savedToken(code);
@@ -73,10 +118,7 @@ function Connected({ client, onLeave, onBadToken, onNameTaken }: { client: Remot
   if (failed || !room) {
     return (
       <div className="setup">
-        <h1 className="brand">
-          <Logo />
-          Spicy Rummy
-        </h1>
+        <Brand />
         <p role={failed ? 'alert' : 'status'}>{failed ? error ?? 'Disconnected.' : status === 'reconnecting' ? 'Can’t reach the game server. Retrying…' : 'Connecting…'}</p>
         <button type="button" onClick={onLeave}>
           Back to the start
