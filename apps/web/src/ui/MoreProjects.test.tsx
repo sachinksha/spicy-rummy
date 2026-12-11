@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App.tsx';
 import { MoreProjects } from './MoreProjects.tsx';
+import { BUILT_IN_PROJECTS } from './projects.ts';
 
 afterEach(cleanup);
 
@@ -29,13 +30,24 @@ describe('MoreProjects', () => {
     ]);
   });
 
-  it('shows nothing without a source or when the list fails', async () => {
-    const { container } = render(<MoreProjects source="" />);
-    expect(container.innerHTML).toBe('');
+  it('shows the built-in list without a collector, or when the list cannot be fetched', async () => {
+    const builtIn = BUILT_IN_PROJECTS.projects.filter((p) => p.show && p.id !== 'spicy-rummy').map((p) => p.name);
+    expect(builtIn.length).toBeGreaterThan(0);
+    render(<MoreProjects source="" />);
+    expect(screen.getAllByRole('listitem').map((li) => li.querySelector('a')!.textContent)).toEqual(builtIn);
+    cleanup();
+
     const failing = vi.fn<typeof fetch>(async () => new Response('nope', { status: 500 }));
-    const second = render(<MoreProjects source="https://collector.example" fetchList={failing} />);
+    render(<MoreProjects source="https://collector.example" fetchList={failing} />);
     await vi.waitFor(() => expect(failing).toHaveBeenCalled());
-    expect(second.container.innerHTML).toBe('');
+    expect(screen.getAllByRole('listitem')).toHaveLength(builtIn.length);
+    cleanup();
+
+    // A blocked request (ad blocker) rejects instead.
+    const blocked = vi.fn<typeof fetch>(async () => Promise.reject(new TypeError('Failed to fetch')));
+    render(<MoreProjects source="https://collector.example" fetchList={blocked} />);
+    await vi.waitFor(() => expect(blocked).toHaveBeenCalled());
+    expect(screen.getAllByRole('listitem')).toHaveLength(builtIn.length);
   });
 });
 
@@ -49,6 +61,14 @@ describe('footer dialogs', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     const fallback = await screen.findByRole('link', { name: 'Open a GitHub issue instead' });
     expect(fallback.getAttribute('href')).toContain('https://github.com/sachinksha/spicy-rummy/issues/new?title=Cards+overlap+on+my+phone');
+  });
+
+  it('lists the other projects from the footer, on any screen', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'More by Sachin' }));
+    const dialog = screen.getByRole('dialog', { name: 'More by Sachin' });
+    expect(dialog.textContent).toContain('Ludo');
+    expect(dialog.textContent).not.toContain('Spicy Rummy');
   });
 
   it('explains what is collected', () => {

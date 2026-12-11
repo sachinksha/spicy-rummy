@@ -621,3 +621,4 @@ a.button.primary { background: var(--accent); color: #2a2100; font-weight: 600; 
 .more-projects a:hover, .more-projects a:focus-visible { text-decoration: underline; }
 .more-projects .tag { font-size: 0.7rem; }
 .more-projects-all { font-weight: 400 !important; font-size: 0.85rem; justify-self: start; }
+.modal .more-projects { max-width: none; margin: 0; padding: 0; }
