@@ -6,6 +6,7 @@ import { classifyGroup } from '@spicy-rummy/engine';
 import { Card, cardName } from './Card.tsx';
 import { useEffect, useRef } from 'react';
 import { isTyping } from '../game/useShortcuts.ts';
+import { ScoreCard } from './ScoreCard.tsx';
 
 const MULTIPLIER_TEXT: Record<Multiplier['reason'], string> = {
   'special-deal': '×2 first or last deal',
@@ -30,6 +31,12 @@ export function DealResult({ view, onNext, onNewGame }: { view: PlayerView; onNe
   // N goes on: the next deal, or a new game once this one is over. Enter does too, on the focused button.
   const go = useRef(finished ? onNewGame : onNext);
   const dialog = useRef<HTMLDivElement>(null);
+  // Focus the button for Enter, but without scrolling to it: the dialog opens at its top, where
+  // the outcome and the score card are, not at the button below the hands.
+  const primary = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    primary.current?.focus({ preventScroll: true });
+  }, []);
   useEffect(() => {
     go.current = finished ? onNewGame : onNext;
   });
@@ -55,6 +62,14 @@ export function DealResult({ view, onNext, onNewGame }: { view: PlayerView; onNe
     <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="result-title" ref={dialog}>
       <div className={`result${youWon ? ' result-won' : ''}${finished ? ' result-final' : ''}`}>
         <h2 id="result-title">{finished ? 'Game over' : `Deal ${record.dealIndex + 1} result`}</h2>
+        {finished && view.setup.deals > 1 && (
+          <section className="result-scores" aria-labelledby="score-card-title">
+            <h3 id="score-card-title">Score card</h3>
+            <ScoreCard view={view} highlight="winners" />
+            <p className="winner">{view.winners?.map((s) => seatName(s)).join(' and ')} won the game.</p>
+          </section>
+        )}
+        {finished && view.setup.deals > 1 && <h3>Deal {record.dealIndex + 1}, the last</h3>}
         <p>{outcomeText(record, seatName)}</p>
         {/* Point 8: say what the wild joker was, since some players may never have looked (R8). */}
         <p className="result-wild">
@@ -153,15 +168,22 @@ export function DealResult({ view, onNext, onNewGame }: { view: PlayerView; onNe
           </tbody>
         </table>
 
+        {!finished && view.setup.deals > 1 && (
+          <section className="result-scores" aria-labelledby="score-card-title">
+            <h3 id="score-card-title">Score card</h3>
+            <ScoreCard view={view} />
+          </section>
+        )}
+
         {finished ? (
           <>
-            <p className="winner">{view.winners?.map((s) => seatName(s)).join(' and ')} won the game.</p>
-            <button type="button" className="primary" onClick={onNewGame} autoFocus aria-keyshortcuts="N">
+            {view.setup.deals === 1 && <p className="winner">{view.winners?.map((s) => seatName(s)).join(' and ')} won the game.</p>}
+            <button type="button" className="primary" onClick={onNewGame} ref={primary} aria-keyshortcuts="N">
               New game
             </button>
           </>
         ) : (
-          <button type="button" className="primary" onClick={onNext} autoFocus aria-keyshortcuts="N">
+          <button type="button" className="primary" onClick={onNext} ref={primary} aria-keyshortcuts="N">
             Next deal
           </button>
         )}

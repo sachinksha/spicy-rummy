@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { isSpecialDeal, wildJokerUpfront, type PlayerView } from '@spicy-rummy/engine';
 import { useSeatName } from '../game/names.ts';
 import type { LogEntry } from '@spicy-rummy/protocol';
+import { ScoreCard } from './ScoreCard.tsx';
 
 const clock = (ms: number) => {
   const s = Math.max(0, Math.round(ms / 1000));
@@ -44,24 +45,28 @@ export function SidePanel({ view, log, startedAt, recordText }: SidePanelProps) 
           {special && <span className="tag">double points, no wild joker</span>}
           {wildJokerUpfront(view.setup) && <span className="tag">wild joker face up for all</span>}
         </h2>
-        <table className="scores">
-          <thead>
-            <tr>
-              <th scope="col">Player</th>
-              <th scope="col">Total</th>
-              <th scope="col">Deals won</th>
-            </tr>
-          </thead>
-          <tbody>
-            {view.totals.map((total, seat) => (
-              <tr key={seat} className={view.turn === seat ? 'active' : undefined}>
-                <th scope="row">{seatName(seat)}</th>
-                <td>{total}</td>
-                <td>{view.dealsWon[seat]}</td>
+        {view.setup.deals > 1 ? (
+          <ScoreCard view={view} />
+        ) : (
+          <table className="scores">
+            <thead>
+              <tr>
+                <th scope="col">Player</th>
+                <th scope="col">Total</th>
+                <th scope="col">Deals won</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {view.totals.map((total, seat) => (
+                <tr key={seat} className={view.turn === seat ? 'active' : undefined}>
+                  <th scope="row">{seatName(seat)}</th>
+                  <td>{total}</td>
+                  <td>{view.dealsWon[seat]}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </section>
       <section aria-label="Game log" className="log">
         <div className="log-head">

@@ -634,3 +634,19 @@ kbd { display: inline-block; min-width: 1.4em; padding: 1px 5px; border: 1px sol
 .shortcuts dt { white-space: nowrap; }
 .shortcuts dd { margin: 0; }
 .shortcuts-note { margin: 12px 0 0; color: var(--felt-quiet); }
+
+/* Score card: points deal by deal (side panel, deal result). Narrow numeric columns so 7 deals fit the side panel. */
+.score-card th, .score-card td { padding: 4px 3px; }
+.score-card .deal-col, .score-card .total-col { text-align: right; font-variant-numeric: tabular-nums; }
+.score-card thead .deal-col { color: var(--felt-quiet); font-weight: 600; font-size: 0.85rem; }
+.score-card thead .deal-col small { margin-left: 1px; font-size: 0.65rem; color: var(--accent); }
+.score-card .deal-col.current { background: rgb(255 255 255 / 0.07); }
+.score-card .unplayed { color: rgb(255 255 255 / 0.45); }
+.score-card .total-col { font-weight: 700; padding-left: 8px; }
+.score-card .star { margin-left: 1px; color: var(--accent); font-size: 0.75em; }
+.result-scores { margin: 4px 0 16px; }
+.result-scores h3 { margin: 0 0 4px; }
+.result-scores .score-card { width: auto; min-width: min(100%, 22rem); margin-top: 0; }
+.result-scores .score-card .deal-col { min-width: 2.6em; }
+.result-scores .score-card .total-col { min-width: 3.5em; }
+.result-scores .winner { margin: 8px 0 0; }
