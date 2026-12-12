@@ -8,6 +8,7 @@ import { Logo } from './Logo.tsx';
 import { GameSettings } from './GameSettings.tsx';
 import { PlayOnline } from './PlayOnline.tsx';
 import { RulesButton } from './Rules.tsx';
+import { IS_TOUCH, useShortcuts } from '../game/useShortcuts.ts';
 
 export type BotChoice = BotLevel | 'mixed';
 
@@ -64,6 +65,9 @@ export function SetupScreen({ onStart, saved: savedRecord = null, onResume, onOn
 
   const [setup, setSetup] = useState<GameSetup>({ players: 3, deals: 5, rules: DEFAULT_HOUSE_RULES });
   const [bots, setBots] = useState<BotChoice>('mixed');
+  // Enter on the page (not on a control, which has its own Enter) resumes the saved game, or starts one.
+  const onPage = () => document.activeElement === null || document.activeElement === document.body;
+  useShortcuts({ Enter: () => (onPage() ? (saved ? resume(saved) : onStart(setup, bots)) : false) }, true);
 
   return (
     <form
@@ -86,7 +90,7 @@ export function SetupScreen({ onStart, saved: savedRecord = null, onResume, onOn
             <strong>Saved game</strong>
             <small>{savedSummary}</small>
           </div>
-          <button type="button" className="primary" onClick={() => resume(saved)}>
+          <button type="button" className="primary" onClick={() => resume(saved)} aria-keyshortcuts="Enter" {...(IS_TOUCH ? {} : { title: 'Resume (Enter)' })}>
             Resume
           </button>
         </div>
@@ -104,7 +108,7 @@ export function SetupScreen({ onStart, saved: savedRecord = null, onResume, onOn
         </div>
       </fieldset>
       <DealPlan setup={setup} />
-      <button type="submit" className="primary">
+      <button type="submit" className="primary" {...(saved || IS_TOUCH ? {} : { title: 'Start game (Enter)', 'aria-keyshortcuts': 'Enter' })}>
         {saved ? 'Start a new game' : 'Start game'}
       </button>
       {onOnline && <PlayOnline onOnline={onOnline} />}

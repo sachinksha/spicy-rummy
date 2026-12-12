@@ -4,6 +4,7 @@ import type { SeatNamer } from '@spicy-rummy/protocol';
 import { calledOffLayout, cardsOf, GROUP_LABEL, orderGroup, sortCards } from '../game/handLayout.ts';
 import { classifyGroup } from '@spicy-rummy/engine';
 import { Card, cardName } from './Card.tsx';
+import { useEffect, useRef } from 'react';
 
 const MULTIPLIER_TEXT: Record<Multiplier['reason'], string> = {
   'special-deal': '×2 first or last deal',
@@ -24,8 +25,22 @@ function outcomeText(record: DealRecord, seatName: SeatNamer): string {
 export function DealResult({ view, onNext, onNewGame }: { view: PlayerView; onNext: () => void; onNewGame: () => void }) {
   const seatName = useSeatName();
   const record = view.history.at(-1);
-  if (!record) return null;
   const finished = view.status === 'finished';
+  // N goes on: the next deal, or a new game once this one is over. Enter does too, on the focused button.
+  const go = useRef(finished ? onNewGame : onNext);
+  useEffect(() => {
+    go.current = finished ? onNewGame : onNext;
+  });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== 'n' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+      e.preventDefault();
+      go.current();
+    };
+    addEventListener('keydown', onKey);
+    return () => removeEventListener('keydown', onKey);
+  }, []);
+  if (!record) return null;
   // After a deal ends the wild joker is face up for everyone; each player's melds use their own knowledge (R14).
   const wildRank = view.wildJoker.state === 'visible' ? view.wildJoker.card.rank : null;
   const o = record.outcome;
@@ -137,12 +152,12 @@ export function DealResult({ view, onNext, onNewGame }: { view: PlayerView; onNe
         {finished ? (
           <>
             <p className="winner">{view.winners?.map((s) => seatName(s)).join(' and ')} won the game.</p>
-            <button type="button" className="primary" onClick={onNewGame}>
+            <button type="button" className="primary" onClick={onNewGame} autoFocus aria-keyshortcuts="N">
               New game
             </button>
           </>
         ) : (
-          <button type="button" className="primary" onClick={onNext} autoFocus>
+          <button type="button" className="primary" onClick={onNext} autoFocus aria-keyshortcuts="N">
             Next deal
           </button>
         )}

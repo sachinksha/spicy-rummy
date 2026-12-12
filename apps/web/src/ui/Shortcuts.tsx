@@ -20,8 +20,10 @@ export const SHORTCUTS: readonly { keys: readonly string[][]; what: string }[] =
   { keys: [['D']], what: 'Declare, or show your hand after someone declares' },
   { keys: [['W']], what: 'See the wild joker' },
   { keys: [['Q']], what: 'Drop out of the deal' },
+  { keys: [['R']], what: 'Ask for a redeal (three doubles)' },
   { keys: [['V']], what: 'View all discards' },
   { keys: [['?']], what: 'This list' },
+  { keys: [['N'], ['Enter']], what: 'After a deal: next deal, or a new game at the end' },
 ];
 
 export function ShortcutsDialog({ onClose }: { onClose: () => void }) {

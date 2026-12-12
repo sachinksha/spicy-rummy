@@ -287,6 +287,7 @@ export function GameScreen({ service, onNewGame, online, header, info }: GameScr
       q: () => (has('drop') ? drop() : false),
       z: () => (has('undoDiscard') ? void send({ type: 'undoDiscard', player: view.seat }) : false),
       'mod+z': () => (has('undoDiscard') ? void send({ type: 'undoDiscard', player: view.seat }) : false),
+      r: () => (has('requestRedeal') ? void send({ type: 'requestRedeal', player: view.seat }) : false),
       w: () => (has('seeWildJoker') ? void send({ type: 'seeWildJoker', player: view.seat }) : false),
       v: () => setDiscardsAt(null),
       '?': () => setKeysOpen(true),
@@ -404,7 +405,7 @@ export function GameScreen({ service, onNewGame, online, header, info }: GameScr
             </button>
           )}
           {has('requestRedeal') && (
-            <button type="button" onClick={() => send({ type: 'requestRedeal', player: view.seat })}>
+            <button type="button" onClick={() => send({ type: 'requestRedeal', player: view.seat })} {...key('Ask for redeal', 'R')}>
               Ask for redeal (three doubles)
             </button>
           )}
