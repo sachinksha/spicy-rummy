@@ -20,6 +20,7 @@ import type { Card as CardData, CardId, PlayerView } from '@spicy-rummy/engine';
 import { useState, type ReactNode } from 'react';
 import { cardsOf, GROUP_LABEL, labelGroup, type DropTarget, type Layout } from '../game/handLayout.ts';
 import { Card } from './Card.tsx';
+import { IS_TOUCH } from '../game/useShortcuts.ts';
 
 type HandProps = {
   view: PlayerView;
@@ -137,6 +138,11 @@ export function Hand({ view, layout, selected, drawn = null, onToggle, onAddToGr
             // Index keys keep a group mounted while its cards change, so drags don't jump.
             <SortableGroup key={groupKey(index)} id={groupKey(index)} className={`group group-${kind}`} label={GROUP_LABEL[kind]}>
               <div className="group-head">
+                {!IS_TOUCH && index < 9 && (
+                  <kbd className="group-key" title={`Press ${index + 1} to add cards to this group`}>
+                    {index + 1}
+                  </kbd>
+                )}
                 <span className="group-label">{GROUP_LABEL[kind]}</span>
                 {hasSelection && (
                   <button type="button" className="link" onClick={() => onAddToGroup(index)}>
@@ -203,8 +209,11 @@ function SortableCard({ id, children }: { id: CardId; children: ReactNode }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: cardKey(id) });
   // The Card inside is the focusable button, so the wrapper drops dnd-kit's role and tab stop.
   const { role: _role, tabIndex: _tabIndex, ...rest } = attributes;
+  // Space and Enter on a card select it (the game's keyboard shortcuts move cards), so cards
+  // don't start dnd-kit's keyboard drag. Group handles still do.
+  const { onKeyDown: _onKeyDown, ...pointer } = listeners ?? {};
   return (
-    <div ref={setNodeRef} data-card-id={id} className={`sortable${isDragging ? ' dragging' : ''}`} style={{ transform: CSS.Translate.toString(transform), transition }} {...rest} {...listeners}>
+    <div ref={setNodeRef} data-card-id={id} className={`sortable${isDragging ? ' dragging' : ''}`} style={{ transform: CSS.Translate.toString(transform), transition }} {...rest} {...pointer}>
       {children}
     </div>
   );

@@ -193,3 +193,64 @@ describe('R30 discards at each seat', () => {
     expect(onOpen).toHaveBeenCalledWith(1);
   });
 });
+
+describe('GameScreen keyboard', () => {
+  const press = (key: string, init: KeyboardEventInit = {}) => fireEvent.keyDown(document.activeElement ?? document.body, { key, ...init });
+  const focusedLabel = () => document.activeElement?.getAttribute('aria-label') ?? '';
+
+  it('draws with S, lands the cursor on the new card, and discards it with X', () => {
+    const s = service();
+    render(<GameScreen service={s} onNewGame={() => {}} />);
+    press('s');
+    expect(s.getView(0).hand).toHaveLength(14);
+    expect(focusedLabel()).toMatch(/, just drawn$/);
+    const ask = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    press('x');
+    ask.mockRestore();
+    expect(s.getView(0).hand).toHaveLength(13);
+    expect(s.getView(0).turn).toBe(1);
+  });
+
+  it('moves the cursor with the arrows and groups with G', () => {
+    render(<GameScreen service={service()} onNewGame={() => {}} />);
+    press('ArrowRight');
+    const first = focusedLabel();
+    expect(first).not.toBe('');
+    press('ArrowRight');
+    expect(focusedLabel()).not.toBe(first);
+    press('ArrowLeft');
+    expect(focusedLabel()).toBe(first);
+    press('g');
+    expect(screen.getByText('Ungrouped (12)')).toBeTruthy();
+    // The cursor follows the card into its new group.
+    expect(focusedLabel()).toBe(first);
+    press('u');
+    expect(screen.getByText('Ungrouped (13)')).toBeTruthy();
+  });
+
+  it('adds selected cards to a numbered group and slides cards with Shift+arrows', () => {
+    render(<GameScreen service={service()} onNewGame={() => {}} />);
+    press('ArrowRight');
+    press('g');
+    press('End');
+    const last = focusedLabel();
+    press('1');
+    const group = screen.getByText('Ungrouped (11)');
+    expect(group).toBeTruthy();
+    expect(focusedLabel()).toBe(last);
+    // Two cards in group 1: slide the cursor card left, then out to the ungrouped row.
+    press('ArrowLeft', { shiftKey: true });
+    press('ArrowRight', { shiftKey: true });
+    press('ArrowRight', { shiftKey: true });
+    expect(screen.getByText('Ungrouped (12)')).toBeTruthy();
+  });
+
+  it('opens the shortcut list with ? and ignores game keys while it is open', () => {
+    const s = service();
+    render(<GameScreen service={s} onNewGame={() => {}} />);
+    press('?');
+    expect(screen.getByRole('dialog', { name: 'Keyboard shortcuts' })).toBeTruthy();
+    press('s');
+    expect(s.getView(0).hand).toHaveLength(13);
+  });
+});

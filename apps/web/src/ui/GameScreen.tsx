@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import type { GameClient } from '@spicy-rummy/protocol';
 import { SeatNamesContext } from '../game/names.ts';
 import { arrayMove } from '@dnd-kit/sortable';
-import { cardsOf, declareStatus, sortGroups, discardAdvice, moveCards, openCardHint, moveToGroup, orderGroup, previewPoints, reconcile, removeFromGroups } from '../game/handLayout.ts';
+import { cardsOf, declareStatus, sortGroups, discardAdvice, moveCards, type DropTarget, openCardHint, moveToGroup, orderGroup, previewPoints, reconcile, removeFromGroups } from '../game/handLayout.ts';
 import { useGameLog, usePlayerView } from '../game/useGame.ts';
 import { trackLeave, useGameTelemetry, type GameInfo } from '../telemetry/gameEvents.ts';
 import { CardFlights } from './CardFlights.tsx';
@@ -18,6 +18,9 @@ import { useSounds } from '../game/useSounds.ts';
 import { Celebration, useEndMoment } from './Celebration.tsx';
 import { SidePanel } from './SidePanel.tsx';
 import { Table } from './Table.tsx';
+import { IS_TOUCH, useShortcuts } from '../game/useShortcuts.ts';
+import { focusCard, focusedCard, handCards, handRows, useHandCursor } from './handFocus.ts';
+import { ShortcutsDialog } from './Shortcuts.tsx';
 
 /** Shared so a new deal's empty layout keeps the same identity between renders. */
 const NO_GROUPS: CardId[][] = [];
@@ -53,6 +56,9 @@ export function GameScreen({ service, onNewGame, online, header, info }: GameScr
   const [discardsAt, setDiscardsAt] = useState<Seat | null | false>(false);
   const closeDiscards = useCallback(() => setDiscardsAt(false), []);
   const closeRules = useCallback(() => setRulesAt(false), []);
+  const [keysOpen, setKeysOpen] = useState(false);
+  const closeKeys = useCallback(() => setKeysOpen(false), []);
+  useHandCursor();
 
   // Point 5: remember which card just arrived so the hand can highlight it until it leaves or the next draw.
   const [drawn, setDrawn] = useState<CardId | null>(null);
@@ -113,16 +119,16 @@ export function GameScreen({ service, onNewGame, online, header, info }: GameScr
   // Point 1: a group's cards are laid out in order (runs low to high, jokers in gaps) whenever cards join it.
   const ordered = (ids: CardId[]) => orderGroup(cardsOf(ids, view.hand), view.meldContext).map((c) => c.id);
 
-  const groupSelected = (target: number) => {
-    found([...liveSelection]);
-    setGroups(moveToGroup(layout.groups, [...liveSelection], target, ordered));
+  const groupSelected = (target: number, ids: CardId[] = [...liveSelection]) => {
+    found(ids);
+    setGroups(moveToGroup(layout.groups, ids, target, ordered));
     setSelected(new Set());
   };
 
   // Point 2: take just the selected cards out of their groups.
   const selectedInGroups = [...liveSelection].some((id) => layout.groups.some((g) => g.includes(id)));
-  const removeSelected = () => {
-    setGroups(removeFromGroups(layout.groups, [...liveSelection]));
+  const removeSelected = (ids: CardId[] = [...liveSelection]) => {
+    setGroups(removeFromGroups(layout.groups, ids));
     setSelected(new Set());
   };
 
@@ -145,6 +151,7 @@ export function GameScreen({ service, onNewGame, online, header, info }: GameScr
   };
 
   const showHand = () => {
+    if (!mustShow) return;
     if (canSave && !confirm(`You could save ${myPoints - best.points} points by grouping differently. Show your hand anyway?`)) return;
     send({ type: 'showHand', player: view.seat, groups: layout.groups });
   };
@@ -156,7 +163,138 @@ export function GameScreen({ service, onNewGame, online, header, info }: GameScr
     if (advice?.confirm && !confirm(`${advice.confirm}. Discard it anyway?`)) return;
     send({ type: 'discard', player: view.seat, card: onlySelected });
   };
+  const declare = () => status.ready && status.finish !== null && send({ type: 'declare', player: view.seat, finish: status.finish, groups: layout.groups });
+  const dropCost = view.seats[view.seat]?.hadTurn ? 40 : 20;
+  const drop = () => {
+    if (confirm(`Drop out of this deal for ${dropCost} points?`)) send({ type: 'drop', player: view.seat });
+  };
   const openHint = openCardHint(view);
+
+  // Keyboard play. The cursor is focus on a card (handFocus.ts); actions take the selected
+  // cards, or the card under the cursor when nothing is selected.
+  const cursorOrSelection = (): CardId[] => {
+    if (liveSelection.size > 0) return [...liveSelection];
+    const id = focusedCard();
+    return id === null ? [] : [id];
+  };
+  // After a draw from the keyboard, the cursor jumps to the card that arrived.
+  const focusOnDraw = useRef(false);
+  useEffect(() => {
+    if (drawn === null || !focusOnDraw.current) return;
+    focusOnDraw.current = false;
+    focusCard(drawn);
+  }, [drawn]);
+  const draw = (from: 'stock' | 'open') => {
+    if (!canDraw(from)) return false;
+    focusOnDraw.current = true;
+    send({ type: 'draw', player: view.seat, from });
+  };
+  // Puts the cursor on a card when it isn't on one yet: the card just drawn, or the first.
+  const startCursor = () => {
+    const cards = handCards();
+    const start = (drawn !== null && cards.find((b) => b.closest(`[data-card-id="${drawn}"]`))) || cards[0];
+    start?.focus();
+    return start !== undefined;
+  };
+  const step = (by: number | 'first' | 'last') => {
+    const cards = handCards();
+    const at = cards.indexOf(document.activeElement as HTMLButtonElement);
+    if (at < 0 && typeof by === 'number') return startCursor();
+    const next = by === 'first' ? 0 : by === 'last' ? cards.length - 1 : Math.max(0, Math.min(cards.length - 1, at + by));
+    cards[next]?.focus();
+  };
+  const stepRow = (by: number) => {
+    const rows = handRows();
+    const row = rows.findIndex((r) => r.includes(document.activeElement as HTMLButtonElement));
+    if (row < 0) return startCursor();
+    const target = rows[Math.max(0, Math.min(rows.length - 1, row + by))]!;
+    const column = rows[row]!.indexOf(document.activeElement as HTMLButtonElement);
+    target[Math.min(column, target.length - 1)]?.focus();
+  };
+  // Shift+arrow: slide the card under the cursor one place, into the next group at either end.
+  const nudge = (dir: -1 | 1) => {
+    const id = focusedCard();
+    if (id === null) return false;
+    const { groups: gs } = layout;
+    const g = gs.findIndex((group) => group.includes(id));
+    let target: DropTarget | null = null;
+    if (g < 0) {
+      // The ungrouped row keeps itself sorted; left moves the card to the end of the last group.
+      if (dir === -1 && gs.length > 0) target = { kind: 'group', index: gs.length - 1, position: gs.at(-1)!.length };
+    } else {
+      const i = gs[g]!.indexOf(id);
+      if (i + dir >= 0 && i + dir < gs[g]!.length) target = { kind: 'group', index: g, position: dir === 1 ? i + 2 : i - 1 };
+      else if (dir === -1) target = g > 0 ? { kind: 'group', index: g - 1, position: gs[g - 1]!.length } : null;
+      else target = g < gs.length - 1 ? { kind: 'group', index: g + 1, position: 0 } : { kind: 'ungrouped' };
+      // Crossing into another group would re-sort the groups under the cursor, so keep their order.
+      if (target && !(target.kind === 'group' && target.index === g)) setManualDeal(dealKey);
+    }
+    if (!target) return;
+    found([id]);
+    setGroups(moveCards(layout.groups, [id], target, ordered));
+  };
+  const discardKey = () => {
+    const id = liveSelection.size === 1 ? onlySelected : liveSelection.size === 0 ? focusedCard() : null;
+    if (id === null || !view.legal.some((a) => a.type === 'discard' && a.card === id)) return false;
+    const warn = discardAdvice(view, layout, id).confirm;
+    if (warn && !confirm(`${warn}. Discard it anyway?`)) return;
+    send({ type: 'discard', player: view.seat, card: id });
+  };
+  const onCards = (act: (ids: CardId[]) => void | false) => {
+    const ids = cursorOrSelection();
+    return ids.length === 0 ? false : act(ids);
+  };
+  const addTo = (group: number) => (group < layout.groups.length ? onCards((ids) => groupSelected(group, ids)) : false);
+  const playing = view.status !== 'between-deals' && view.status !== 'finished';
+  useShortcuts(
+    {
+      ArrowLeft: () => step(-1),
+      ArrowRight: () => step(1),
+      ArrowUp: () => stepRow(-1),
+      ArrowDown: () => stepRow(1),
+      Home: () => step('first'),
+      End: () => step('last'),
+      'shift+ArrowLeft': () => nudge(-1),
+      'shift+ArrowRight': () => nudge(1),
+      // On a card (or any button) Space and Enter act as a click; on the page they find the hand.
+      ' ': () => (document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? false : startCursor()),
+      Escape: () => (liveSelection.size > 0 ? setSelected(new Set()) : false),
+      s: () => draw('stock'),
+      o: () => draw('open'),
+      x: discardKey,
+      Delete: discardKey,
+      Backspace: discardKey,
+      g: () => onCards((ids) => groupSelected(layout.groups.length, ids)),
+      // Written out: building these in a loop at render time costs the component its memoization.
+      '1': () => addTo(0),
+      '2': () => addTo(1),
+      '3': () => addTo(2),
+      '4': () => addTo(3),
+      '5': () => addTo(4),
+      '6': () => addTo(5),
+      '7': () => addTo(6),
+      '8': () => addTo(7),
+      '9': () => addTo(8),
+      u: () => onCards((ids) => (ids.some((id) => layout.groups.some((g) => g.includes(id))) ? removeSelected(ids) : false)),
+      'shift+u': () => {
+        const id = focusedCard();
+        const g = id === null ? -1 : layout.groups.findIndex((group) => group.includes(id));
+        if (g < 0) return false;
+        setGroups(layout.groups.filter((_, i) => i !== g).map((group) => [...group]));
+      },
+      a: autoArrange,
+      d: () => (mustShow ? showHand() : status.ready ? void declare() : false),
+      q: () => (has('drop') ? drop() : false),
+      z: () => (has('undoDiscard') ? void send({ type: 'undoDiscard', player: view.seat }) : false),
+      'mod+z': () => (has('undoDiscard') ? void send({ type: 'undoDiscard', player: view.seat }) : false),
+      w: () => (has('seeWildJoker') ? void send({ type: 'seeWildJoker', player: view.seat }) : false),
+      v: () => setDiscardsAt(null),
+      '?': () => setKeysOpen(true),
+    },
+    playing && rulesAt === false && discardsAt === false && !keysOpen,
+  );
+  // Title text naming a button's key, on devices with a keyboard.
+  const key = (label: string, k: string) => (IS_TOUCH ? {} : { title: `${label} (${k})`, 'aria-keyshortcuts': k });
 
   const latest = log.at(-1)?.text ?? '';
   const myTurn = view.turn === view.seat && (view.phase === 'draw' || view.phase === 'discard');
@@ -170,6 +308,11 @@ export function GameScreen({ service, onNewGame, online, header, info }: GameScr
           Spicy Rummy
         </h1>
         <SoundToggle />
+        {!IS_TOUCH && (
+          <button type="button" onClick={() => setKeysOpen(true)} aria-keyshortcuts="?" title="Keyboard shortcuts (?)">
+            Keys
+          </button>
+        )}
         <button type="button" onClick={() => setRulesAt(null)}>
           Rules
         </button>
@@ -226,11 +369,11 @@ export function GameScreen({ service, onNewGame, online, header, info }: GameScr
         />
 
         <div className="actions" role="toolbar" aria-label="Actions">
-          <button type="button" disabled={liveSelection.size === 0} onClick={() => groupSelected(layout.groups.length)}>
+          <button type="button" disabled={liveSelection.size === 0} onClick={() => groupSelected(layout.groups.length)} {...key('Group selected', 'G')}>
             Group selected
           </button>
           {selectedInGroups && (
-            <button type="button" onClick={removeSelected}>
+            <button type="button" onClick={() => removeSelected()} {...key('Remove from group', 'U')}>
               Remove from group
             </button>
           )}
@@ -239,32 +382,25 @@ export function GameScreen({ service, onNewGame, online, header, info }: GameScr
               Sort groups
             </button>
           )}
-          <button type="button" onClick={autoArrange}>
+          <button type="button" onClick={autoArrange} {...key('Auto-arrange', 'A')}>
             Auto-arrange
           </button>
-          <button type="button" disabled={!canDiscard} onClick={discardSelected}>
+          <button type="button" disabled={!canDiscard} onClick={discardSelected} {...key('Discard selected', 'X')}>
             Discard selected
           </button>
           {has('undoDiscard') && (
-            <button type="button" onClick={() => send({ type: 'undoDiscard', player: view.seat })}>
+            <button type="button" onClick={() => send({ type: 'undoDiscard', player: view.seat })} {...key('Undo discard', 'Z')}>
               Undo discard
             </button>
           )}
           {has('seeWildJoker') && (
-            <button type="button" onClick={() => send({ type: 'seeWildJoker', player: view.seat })}>
+            <button type="button" onClick={() => send({ type: 'seeWildJoker', player: view.seat })} {...key('See wild joker', 'W')}>
               See wild joker
             </button>
           )}
           {has('drop') && (
-            <button
-              type="button"
-              className="danger"
-              onClick={() => {
-                const cost = view.seats[view.seat]?.hadTurn ? 40 : 20;
-                if (confirm(`Drop out of this deal for ${cost} points?`)) send({ type: 'drop', player: view.seat });
-              }}
-            >
-              Drop ({view.seats[view.seat]?.hadTurn ? 40 : 20})
+            <button type="button" className="danger" onClick={drop} {...key('Drop', 'Q')}>
+              Drop ({dropCost})
             </button>
           )}
           {has('requestRedeal') && (
@@ -273,7 +409,7 @@ export function GameScreen({ service, onNewGame, online, header, info }: GameScr
             </button>
           )}
           {mustShow ? (
-            <button type="button" className="primary" onClick={showHand}>
+            <button type="button" className="primary" onClick={showHand} {...key('Show hand', 'D')}>
               Show hand
             </button>
           ) : (
@@ -281,7 +417,8 @@ export function GameScreen({ service, onNewGame, online, header, info }: GameScr
               type="button"
               className={`primary declare${status.ready ? ' ready' : ''}`}
               disabled={!status.ready}
-              onClick={() => status.finish !== null && send({ type: 'declare', player: view.seat, finish: status.finish, groups: layout.groups })}
+              onClick={declare}
+              {...key('Declare', 'D')}
             >
               Declare
             </button>
@@ -323,6 +460,7 @@ export function GameScreen({ service, onNewGame, online, header, info }: GameScr
           </p>
         )}
         {rulesAt !== false && <RulesDialog rule={rulesAt} onClose={closeRules} />}
+        {keysOpen && <ShortcutsDialog onClose={closeKeys} />}
         {discardsAt !== false && <DiscardsDialog view={view} focus={discardsAt} onClose={closeDiscards} />}
       </main>
 
