@@ -2,6 +2,7 @@ import { wildJokerUpfront, type PlayerView, type Seat } from '@spicy-rummy/engin
 import { useSeatName } from '../game/names.ts';
 import { Card, CardBack } from './Card.tsx';
 import { SeatDiscards } from './DiscardPiles.tsx';
+import { KeyHint } from './KeyHint.tsx';
 
 type TableProps = {
   view: PlayerView;
@@ -65,11 +66,15 @@ export function Table({ view, canDrawStock, canDrawOpen, onDraw, botLabel = () =
 
       <div className="piles">
         <div className="pile" data-anchor="stock">
-          <span className="pile-label">Stock ({view.stockCount})</span>
+          <span className="pile-label">
+            Stock ({view.stockCount}) <KeyHint k="S" />
+          </span>
           <button type="button" className="card back" disabled={!canDrawStock} onClick={() => onDraw('stock')} aria-label="Draw from the stock" />
         </div>
         <div className={`pile${openHint ? ' pile-hint' : ''}`} data-anchor="open" title={openHint ?? undefined}>
-          <span className="pile-label">Open pile</span>
+          <span className="pile-label">
+            Open pile <KeyHint k="O" />
+          </span>
           {top ? (
             canDrawOpen ? (
               <Card card={top} ctx={view.meldContext} onClick={() => onDraw('open')} />

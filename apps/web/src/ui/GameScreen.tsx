@@ -21,6 +21,7 @@ import { Table } from './Table.tsx';
 import { IS_TOUCH, useShortcuts } from '../game/useShortcuts.ts';
 import { focusCard, focusedCard, handCards, handRows, useHandCursor } from './handFocus.ts';
 import { ShortcutsDialog } from './Shortcuts.tsx';
+import { KeyHint, KeysTip, useKeysTip } from './KeyHint.tsx';
 
 /** Shared so a new deal's empty layout keeps the same identity between renders. */
 const NO_GROUPS: CardId[][] = [];
@@ -196,7 +197,9 @@ export function GameScreen({ service, onNewGame, online, header, info }: GameScr
     start?.focus();
     return start !== undefined;
   };
+  const keysTip = useKeysTip();
   const step = (by: number | 'first' | 'last') => {
+    if (keysTip.shown) keysTip.done();
     const cards = handCards();
     const at = cards.indexOf(document.activeElement as HTMLButtonElement);
     if (at < 0 && typeof by === 'number') return startCursor();
@@ -204,6 +207,7 @@ export function GameScreen({ service, onNewGame, online, header, info }: GameScr
     cards[next]?.focus();
   };
   const stepRow = (by: number) => {
+    if (keysTip.shown) keysTip.done();
     const rows = handRows();
     const row = rows.findIndex((r) => r.includes(document.activeElement as HTMLButtonElement));
     if (row < 0) return startCursor();
@@ -371,10 +375,12 @@ export function GameScreen({ service, onNewGame, online, header, info }: GameScr
         <div className="actions" role="toolbar" aria-label="Actions">
           <button type="button" disabled={liveSelection.size === 0} onClick={() => groupSelected(layout.groups.length)} {...key('Group selected', 'G')}>
             Group selected
+            <KeyHint k="G" />
           </button>
           {selectedInGroups && (
             <button type="button" onClick={() => removeSelected()} {...key('Remove from group', 'U')}>
               Remove from group
+              <KeyHint k="U" />
             </button>
           )}
           {manualOrder && layout.groups.length > 1 && (
@@ -384,33 +390,40 @@ export function GameScreen({ service, onNewGame, online, header, info }: GameScr
           )}
           <button type="button" onClick={autoArrange} {...key('Auto-arrange', 'A')}>
             Auto-arrange
+            <KeyHint k="A" />
           </button>
           <button type="button" disabled={!canDiscard} onClick={discardSelected} {...key('Discard selected', 'X')}>
             Discard selected
+            <KeyHint k="X" />
           </button>
           {has('undoDiscard') && (
             <button type="button" onClick={() => send({ type: 'undoDiscard', player: view.seat })} {...key('Undo discard', 'Z')}>
               Undo discard
+              <KeyHint k="Z" />
             </button>
           )}
           {has('seeWildJoker') && (
             <button type="button" onClick={() => send({ type: 'seeWildJoker', player: view.seat })} {...key('See wild joker', 'W')}>
               See wild joker
+              <KeyHint k="W" />
             </button>
           )}
           {has('drop') && (
             <button type="button" className="danger" onClick={drop} {...key('Drop', 'Q')}>
               Drop ({dropCost})
+              <KeyHint k="Q" />
             </button>
           )}
           {has('requestRedeal') && (
             <button type="button" onClick={() => send({ type: 'requestRedeal', player: view.seat })} {...key('Ask for redeal', 'R')}>
               Ask for redeal (three doubles)
+              <KeyHint k="R" />
             </button>
           )}
           {mustShow ? (
             <button type="button" className="primary" onClick={showHand} {...key('Show hand', 'D')}>
               Show hand
+              <KeyHint k="D" />
             </button>
           ) : (
             <button
@@ -421,9 +434,11 @@ export function GameScreen({ service, onNewGame, online, header, info }: GameScr
               {...key('Declare', 'D')}
             >
               Declare
+              <KeyHint k="D" />
             </button>
           )}
         </div>
+        {keysTip.shown && playing && <KeysTip onClose={keysTip.done} />}
         {mustShow ? (
           <div className={`show-hint${canSave ? ' warn' : ''}`} aria-live="polite">
             <p>

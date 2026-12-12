@@ -38,3 +38,31 @@ test('a whole turn from the keyboard: cursor, select, group, draw, discard', asy
   await expect(page.locator(`.hand [data-card-id="${drawnId}"]`)).toHaveCount(0);
   await expect(page.locator('.turn-banner')).toHaveText(/Waiting for/);
 });
+
+test('keys are printed on the buttons, and a tip for the rest goes once the player uses them', async ({ page }) => {
+  await startBotGame(page);
+  const actions = page.getByRole('toolbar', { name: 'Actions' });
+  // The printed key doesn't change the button's name; screen readers get aria-keyshortcuts.
+  await expect(actions.getByRole('button', { name: 'Discard selected', exact: true }).locator('kbd')).toHaveText('X');
+  await expect(actions.getByRole('button', { name: 'Declare', exact: true }).locator('kbd')).toHaveText('D');
+  await expect(page.locator('[data-anchor="stock"] kbd')).toHaveText('S');
+
+  const tip = page.locator('.keys-tip');
+  await expect(tip).toContainText('pick a card');
+  await page.locator('body').click({ position: { x: 1, y: 1 } });
+  await page.keyboard.press(' ');
+  await page.keyboard.press('ArrowRight');
+  await expect(tip).toHaveCount(0);
+
+  // Remembered in this browser: the resumed game doesn't bring it back.
+  await page.reload();
+  await page.getByRole('button', { name: 'Resume' }).click();
+  await expect(handCards(page)).toHaveCount(13);
+  await expect(tip).toHaveCount(0);
+});
+
+test('the keyboard tip can be closed with its button', async ({ page }) => {
+  await startBotGame(page);
+  await page.getByRole('button', { name: 'Hide keyboard tip' }).click();
+  await expect(page.locator('.keys-tip')).toHaveCount(0);
+});
