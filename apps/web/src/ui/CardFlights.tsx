@@ -77,8 +77,10 @@ function fly(host: HTMLElement, from: DOMRect, to: HTMLElement, face: HTMLElemen
   clone.classList.add('flying');
   Object.assign(clone.style, { left: `${end.left}px`, top: `${end.top}px`, width: `${end.width}px`, height: `${end.height}px`, transform: '' });
   host.append(clone);
-  const previous = to.style.visibility;
-  to.style.visibility = 'hidden';
+  // Opacity, not visibility: a hidden element can't take focus, and the keyboard cursor jumps
+  // to a drawn card while it is still in flight.
+  const previous = to.style.opacity;
+  to.style.opacity = '0';
   const scale = from.width / end.width || 1;
   const animation = clone.animate(
     [
@@ -89,7 +91,7 @@ function fly(host: HTMLElement, from: DOMRect, to: HTMLElement, face: HTMLElemen
   );
   const finish = () => {
     clone.remove();
-    to.style.visibility = previous;
+    to.style.opacity = previous;
   };
   animation.onfinish = finish;
   animation.oncancel = finish;
