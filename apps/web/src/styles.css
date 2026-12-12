@@ -650,6 +650,14 @@ kbd { display: inline-block; min-width: 1.4em; padding: 1px 5px; border: 1px sol
 .result-scores .score-card .deal-col { min-width: 2.6em; }
 .result-scores .score-card .total-col { min-width: 3.5em; }
 .result-scores .winner { margin: 8px 0 0; }
+/* Phones: the roomy columns would scroll the dialog sideways with 5 or 7 deals; pack them like the side panel's. */
+@media (max-width: 520px) {
+  .result-scores .score-card { min-width: 0; width: 100%; font-size: 0.85rem; }
+  .result-scores .score-card th, .result-scores .score-card td { padding: 4px 2px; }
+  .result-scores .score-card .deal-col, .result-scores .score-card .total-col { min-width: 0; }
+  .result-scores .score-card .total-col { padding-left: 6px; }
+  .result-scores .score-card tbody th { overflow-wrap: anywhere; }
+}
 
 /* Keys printed on the buttons they press, and a one-line tip for the keys no button shows. */
 .key-hint { margin-left: 6px; padding: 0 4px; min-width: 1.2em; font-size: 0.7rem; line-height: 1.35; border-color: currentColor; opacity: 0.6; vertical-align: 1px; }
