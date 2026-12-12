@@ -658,3 +658,6 @@ button:disabled .key-hint { opacity: 0.45; }
 .keys-tip { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; font-size: 0.85rem; color: var(--felt-quiet); }
 .keys-tip kbd { font-family: inherit; font-size: 0.75rem; padding: 0 4px; }
 .keys-tip button.link { padding: 0 4px; font-size: 1rem; line-height: 1; text-decoration: none; color: var(--felt-quiet); }
+
+/* Out of a deal against bots: skip their remaining moves. Sits at the end of the turn line. */
+.turn-banner .skip { margin-left: 12px; padding: 4px 12px; font-size: 0.9rem; vertical-align: middle; }

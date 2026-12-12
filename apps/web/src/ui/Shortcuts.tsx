@@ -22,6 +22,7 @@ export const SHORTCUTS: readonly { keys: readonly string[][]; what: string }[] =
   { keys: [['Q']], what: 'Drop out of the deal' },
   { keys: [['R']], what: 'Ask for a redeal (three doubles)' },
   { keys: [['V']], what: 'View all discards' },
+  { keys: [['F']], what: 'Out of the deal against bots: skip to the result' },
   { keys: [['?']], what: 'This list' },
   { keys: [['N'], ['Enter']], what: 'After a deal: next deal, or a new game at the end' },
 ];

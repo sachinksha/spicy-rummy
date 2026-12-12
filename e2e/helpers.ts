@@ -6,12 +6,12 @@ export const ungroupedCards = (page: Page): Locator => page.locator('.hand .grou
 /** The player's own groups (not the ungrouped row or the drop zone for a new group). */
 export const groups = (page: Page): Locator => page.locator('.hand > .group:not(.group-ungrouped):not(.group-new)');
 
-/** Starts a two-player, one-deal game against an easy bot, from a fresh browser. */
-export async function startBotGame(page: Page): Promise<void> {
+/** Starts a one-deal game against easy bots (two players unless asked), from a fresh browser. */
+export async function startBotGame(page: Page, players: 2 | 3 = 2): Promise<void> {
   // The odd warning ("you are breaking a pair…") asks with confirm(); always go ahead.
   page.on('dialog', (d) => void d.accept());
   await page.goto('/');
-  await page.getByRole('group', { name: 'Players (you plus bots)' }).getByLabel('2').check();
+  await page.getByRole('group', { name: 'Players (you plus bots)' }).getByLabel(String(players)).check();
   await page.getByRole('group', { name: 'Number of deals' }).getByLabel('1', { exact: true }).check();
   await page.getByLabel('Easy').check();
   await page.getByRole('button', { name: 'Start game' }).click();

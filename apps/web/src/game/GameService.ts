@@ -151,16 +151,52 @@ export class GameService implements GameClient {
 
   /** A human move. Bot moves go through the same path. */
   dispatch(action: GameAction): Result<void> {
+    const result = this.#apply(action);
+    if (!result.ok) return result;
+    this.#notify();
+    this.#scheduleBots();
+    return result;
+  }
+
+  /**
+   * Offline, once the human has nothing left to do this deal (dropped, or shown their hand):
+   * plays the bots' remaining moves at once instead of one every botDelayMs, then tells the
+   * screen once, so the player goes straight to the result.
+   */
+  finishDeal = (): void => {
+    if (this.#disposed || !this.#humanIsDone()) return;
+    if (this.#timer !== null) this.#opts.cancel(this.#timer);
+    this.#timer = null;
+    // A deal always ends (the stock running out twice voids it, R20); the cap is only a guard.
+    for (let moves = 0; moves < 5000; moves++) {
+      const seat = this.#nextBotSeat();
+      if (seat === null) break;
+      this.#botMove(seat, false);
+    }
+    this.#notify();
+    this.#scheduleBots();
+  };
+
+  /** True while a deal is on but the human can't act in it again: they dropped, or have shown their hand. */
+  #humanIsDone(): boolean {
+    const game = this.#game;
+    if (game.status !== 'playing') return false;
+    const view = this.getView(this.humanSeat);
+    return view.seats[this.humanSeat]?.dropped != null || (view.phase === 'showing' && view.seats[this.humanSeat]?.shownGroups != null);
+  }
+
+  #apply(action: GameAction): Result<void> {
     const before = this.#game;
     const result = applyGameAction(before, action);
     if (!result.ok) return result;
-
     this.#game = result.value;
     this.#log = [...this.#log, { seq: this.#log.length + 1, at: this.#opts.now(), action, text: describeAction(before, action, result.value, this.nameOf) }];
     this.#version += 1;
-    for (const listener of this.#listeners) listener();
-    this.#scheduleBots();
     return { ok: true, value: undefined };
+  }
+
+  #notify(): void {
+    for (const listener of this.#listeners) listener();
   }
 
   dispose(): void {
@@ -196,22 +232,28 @@ export class GameService implements GameClient {
     this.#timer = this.#opts.schedule(() => {
       this.#timer = null;
       if (this.#disposed || this.#nextBotSeat() !== seat) return;
-      const view = this.getView(seat);
-      const choice = this.#botFor(seat).choose(view);
-      const result = choice ? this.dispatch(choice) : null;
-      if (!result?.ok) {
-        // A bot bug must never stall the table: fall back to the first legal move.
-        console.error('Bot move rejected', choice, result && !result.ok ? result.error : 'no move');
-        track('bot_error', {
-          bot: this.#botFor(seat).id,
-          phase: view.phase,
-          action: choice?.type ?? null,
-          rule: result && !result.ok ? result.error.rule : null,
-          message: result && !result.ok ? result.error.message : 'no move',
-        });
-        const fallback = view.legal.find((a) => a.type === 'draw' || a.type === 'discard') ?? (view.phase === 'showing' ? { type: 'showHand' as const, player: seat, groups: [] } : null);
-        if (fallback) this.dispatch(fallback);
-      }
+      this.#botMove(seat, true);
     }, delay);
+  }
+
+  /** One move for a bot seat. `live` moves tell the screen and schedule the next bot; finishDeal does that once at the end. */
+  #botMove(seat: Seat, live: boolean): void {
+    const play = (action: GameAction) => (live ? this.dispatch(action) : this.#apply(action));
+    const view = this.getView(seat);
+    const choice = this.#botFor(seat).choose(view);
+    const result = choice ? play(choice) : null;
+    if (!result?.ok) {
+      // A bot bug must never stall the table: fall back to the first legal move.
+      console.error('Bot move rejected', choice, result && !result.ok ? result.error : 'no move');
+      track('bot_error', {
+        bot: this.#botFor(seat).id,
+        phase: view.phase,
+        action: choice?.type ?? null,
+        rule: result && !result.ok ? result.error.rule : null,
+        message: result && !result.ok ? result.error.message : 'no move',
+      });
+      const fallback = view.legal.find((a) => a.type === 'draw' || a.type === 'discard') ?? (view.phase === 'showing' ? { type: 'showHand' as const, player: seat, groups: [] } : null);
+      if (fallback) play(fallback);
+    }
   }
 }

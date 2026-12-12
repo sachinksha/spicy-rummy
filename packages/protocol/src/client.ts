@@ -23,5 +23,7 @@ export interface GameClient {
   dispatch(action: GameAction): Result<void> | Promise<Result<void>>;
   /** The full game record as text. Offline only: online it would reveal the seed, so the remote client leaves it out. */
   recordText?: () => string;
+  /** Offline only: once this seat is out of the deal, play the bots' remaining moves at once. Online, people may still be playing. */
+  finishDeal?: () => void;
   dispose(): void;
 }

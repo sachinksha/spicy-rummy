@@ -250,6 +250,10 @@ export function GameScreen({ service, onNewGame, online, header, info }: GameScr
   };
   const addTo = (group: number) => (group < layout.groups.length ? onCards((ids) => groupSelected(group, ids)) : false);
   const playing = view.status !== 'between-deals' && view.status !== 'finished';
+  // Offline only: out of the deal (dropped, or hand shown), skip the bots' remaining moves.
+  const me = view.seats[view.seat];
+  const canSkip = service.finishDeal !== undefined && playing && (me?.dropped != null || (view.phase === 'showing' && me?.shownGroups != null));
+  const skip = () => (canSkip ? service.finishDeal?.() : false);
   useShortcuts(
     {
       ArrowLeft: () => step(-1),
@@ -293,6 +297,7 @@ export function GameScreen({ service, onNewGame, online, header, info }: GameScr
       r: () => (has('requestRedeal') ? void send({ type: 'requestRedeal', player: view.seat }) : false),
       w: () => (has('seeWildJoker') ? void send({ type: 'seeWildJoker', player: view.seat }) : false),
       v: () => setDiscardsAt(null),
+      f: skip,
       '?': () => setKeysOpen(true),
     },
     playing && rulesAt === false && discardsAt === false && !keysOpen,
@@ -351,6 +356,12 @@ export function GameScreen({ service, onNewGame, online, header, info }: GameScr
                   : view.phase === 'showing'
                     ? 'Waiting for the others to show their hands…'
                     : `Waiting for ${service.nameOf(view.turn)}…`}
+          {canSkip && (
+            <button type="button" className="skip" onClick={skip} {...key('Skip to the result', 'F')}>
+              Skip to the result
+              <KeyHint k="F" />
+            </button>
+          )}
         </p>
 
         <Hand

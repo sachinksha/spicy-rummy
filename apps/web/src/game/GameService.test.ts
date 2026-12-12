@@ -173,3 +173,36 @@ describe('game records (save/resume)', () => {
     expect(parseRecord(JSON.stringify({ app: 'spicy-rummy', version: 99 }))).toMatchObject({ ok: false, message: expect.stringContaining('version 99') });
   });
 });
+
+describe('finishDeal (skip to the result)', () => {
+  /** Three players, bots only move when finishDeal plays them; seat 0 has the first turn. */
+  function atHumanTurn(): GameService {
+    for (let i = 0; i < 50; i++) {
+      const s = new GameService({ setup: { players: 3, deals: 3, rules: DEFAULT_HOUSE_RULES }, seed: `skip-${i}`, schedule: () => null, cancel: () => {} });
+      if (s.getView().turn === 0) return s;
+    }
+    throw new Error('No seed found');
+  }
+
+  it('plays the bots out to the end of the deal after the human drops, telling the screen once', () => {
+    const s = atHumanTurn();
+    s.dispatch({ type: 'drop', player: 0 });
+    let changes = 0;
+    s.subscribe(() => changes++);
+    const before = s.getLog().length;
+    s.finishDeal();
+    expect(s.getView().status).toBe('between-deals');
+    expect(s.getLog().length).toBeGreaterThan(before);
+    expect(changes).toBe(1);
+    // The record replays to the same place.
+    expect(GameService.fromRecord(s.toRecord(), { schedule: () => null, cancel: () => {} }).getView()).toEqual(s.getView());
+  });
+
+  it('does nothing while the human is still in the deal', () => {
+    const s = atHumanTurn();
+    const log = s.getLog();
+    s.finishDeal();
+    expect(s.getLog()).toBe(log);
+    expect(s.getView().status).toBe('playing');
+  });
+});
