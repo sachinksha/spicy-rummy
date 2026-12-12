@@ -36,13 +36,21 @@ export function useShortcuts(handlers: Record<string, (e: KeyboardEvent) => bool
 export function shortcutKey(e: KeyboardEvent): string | null {
   if (e.defaultPrevented || e.altKey || e.isComposing) return null;
   const target = e.target as HTMLElement | null;
-  if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return null;
-  // A dialog (rules, discards, deal result) has keys of its own.
-  if (target?.closest?.('[role="dialog"]')) return null;
+  if (isTyping(target)) return null;
+  // A dialog (rules, discards, deal result, privacy, report a problem) has keys of its own,
+  // even when a click on its background has left focus on the page behind it.
+  if (target?.closest?.('[role="dialog"]') || document.querySelector('[aria-modal="true"]')) return null;
+  // While a group is dragged with the keyboard, the arrows and Escape belong to the drag.
+  if (document.querySelector('.hand .dragging')) return null;
   const letter = e.key.length === 1 && /[a-z]/i.test(e.key);
   const plain = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   const shift = e.shiftKey && (letter || e.key.length > 1) ? 'shift+' : '';
   return `${e.ctrlKey || e.metaKey ? 'mod+' : ''}${shift}${plain}`;
+}
+
+/** True when the key goes into a text field (or a select), where letters must type. */
+export function isTyping(target: EventTarget | null): boolean {
+  return target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
 }
 
 /** True on touch-only devices, where keyboard hints make no sense. */

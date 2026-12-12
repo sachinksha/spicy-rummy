@@ -34,4 +34,37 @@ describe('keys outside the game', () => {
     fireEvent.keyDown(document.activeElement!, { key: 'n' });
     expect(onNext).toHaveBeenCalledTimes(1);
   });
+
+  it('leaves N alone while typing in another dialog over the deal result', () => {
+    const s = new GameService({ setup: { players: 3, deals: 3, rules: DEFAULT_HOUSE_RULES }, seed: 'keys-1', schedule: () => null, cancel: () => {} });
+    for (let i = 0; i < 2; i++) {
+      const turn = s.getView(0).turn;
+      act(() => void s.dispatch({ type: 'drop', player: turn }));
+    }
+    const onNext = vi.fn<() => void>();
+    render(
+      <>
+        <DealResult view={s.getView(0)} onNext={onNext} onNewGame={() => {}} />
+        <div role="dialog" aria-modal="true" aria-label="Report a problem">
+          <textarea aria-label="What happened" />
+          <p>Some text</p>
+        </div>
+      </>,
+    );
+    fireEvent.keyDown(screen.getByLabelText('What happened'), { key: 'n' });
+    fireEvent.keyDown(screen.getByText('Some text'), { key: 'n' });
+    expect(onNext).not.toHaveBeenCalled();
+  });
+
+  it('keeps Enter on the home page from starting a game behind an open dialog', () => {
+    const onStart = vi.fn<() => void>();
+    render(
+      <>
+        <SetupScreen onStart={onStart} />
+        <div role="dialog" aria-modal="true" aria-label="Privacy" />
+      </>,
+    );
+    fireEvent.keyDown(document.body, { key: 'Enter' });
+    expect(onStart).not.toHaveBeenCalled();
+  });
 });

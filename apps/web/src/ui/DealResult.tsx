@@ -5,6 +5,7 @@ import { calledOffLayout, cardsOf, GROUP_LABEL, orderGroup, sortCards } from '..
 import { classifyGroup } from '@spicy-rummy/engine';
 import { Card, cardName } from './Card.tsx';
 import { useEffect, useRef } from 'react';
+import { isTyping } from '../game/useShortcuts.ts';
 
 const MULTIPLIER_TEXT: Record<Multiplier['reason'], string> = {
   'special-deal': '×2 first or last deal',
@@ -28,12 +29,15 @@ export function DealResult({ view, onNext, onNewGame }: { view: PlayerView; onNe
   const finished = view.status === 'finished';
   // N goes on: the next deal, or a new game once this one is over. Enter does too, on the focused button.
   const go = useRef(finished ? onNewGame : onNext);
+  const dialog = useRef<HTMLDivElement>(null);
   useEffect(() => {
     go.current = finished ? onNewGame : onNext;
   });
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key.toLowerCase() !== 'n' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+      if (e.key.toLowerCase() !== 'n' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented || isTyping(e.target)) return;
+      // Not while another dialog (report a problem, privacy) is open over this one.
+      if ([...document.querySelectorAll('[aria-modal="true"]')].some((d) => d !== dialog.current)) return;
       e.preventDefault();
       go.current();
     };
@@ -48,7 +52,7 @@ export function DealResult({ view, onNext, onNewGame }: { view: PlayerView; onNe
   const youWon = finished ? view.winners?.includes(view.seat) : dealWinner === view.seat;
 
   return (
-    <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="result-title">
+    <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="result-title" ref={dialog}>
       <div className={`result${youWon ? ' result-won' : ''}${finished ? ' result-final' : ''}`}>
         <h2 id="result-title">{finished ? 'Game over' : `Deal ${record.dealIndex + 1} result`}</h2>
         <p>{outcomeText(record, seatName)}</p>

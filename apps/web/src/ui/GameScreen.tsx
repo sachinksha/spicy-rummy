@@ -263,7 +263,6 @@ export function GameScreen({ service, onNewGame, online, header, info }: GameScr
       o: () => draw('open'),
       x: discardKey,
       Delete: discardKey,
-      Backspace: discardKey,
       g: () => onCards((ids) => groupSelected(layout.groups.length, ids)),
       // Written out: building these in a loop at render time costs the component its memoization.
       '1': () => addTo(0),
