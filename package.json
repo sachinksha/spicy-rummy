@@ -15,9 +15,11 @@
     "lint": "oxlint",
     "test": "vitest run",
     "test:watch": "vitest",
+    "e2e": "playwright test",
     "server": "npm run start -w @spicy-rummy/server"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "fast-check": "^4.11.0",
     "oxlint": "^1.97.0",
     "typescript": "~7.0.2",

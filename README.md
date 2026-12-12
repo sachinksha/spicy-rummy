@@ -26,7 +26,8 @@ docs/decisions     short records of design trade-offs (ADRs)
 npm install
 npm run dev        # web app at http://localhost:5173 (against bots; online needs the server too)
 npm run server     # game server at http://localhost:8787, also serves the built app
-npm test           # all tests (Vitest)
+npm test           # unit tests (Vitest)
+npm run e2e        # browser tests (Playwright; first time: npx playwright install chromium)
 npm run typecheck  # tsc -b across the workspace
 npm run lint       # oxlint
 npm run build      # build the web app into apps/web/dist
