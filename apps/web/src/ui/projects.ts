@@ -14,7 +14,7 @@ export const BUILT_IN_PROJECTS: ProjectList = {
       kind: 'game',
       name: 'Spicy Rummy',
       blurb: '13-card Indian rummy against bots or friends online.',
-      url: 'https://spicy-rummy.fly.dev',
+      url: 'https://rummy.sachinkiranshah.com',
       source: 'https://github.com/sachinksha/spicy-rummy',
       show: true,
     },
