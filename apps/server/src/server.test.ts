@@ -1,4 +1,5 @@
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { request } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -242,6 +243,34 @@ describe('game server over real sockets', () => {
     expect((await fetch(`${base}/api/rooms`, { method: 'POST', headers: { 'x-forwarded-for': '203.0.113.3, 10.0.0.1' } })).status).toBe(201);
     // Hosted: no network addresses for share links.
     expect(await (await fetch(`${base}/api/info`)).json()).toEqual({ addresses: [], hosted: true });
+  });
+
+  it('redirects old host names to the main address, but not the health check or other hosts', async () => {
+    const { port } = await startServer(undefined, null, { canonical: { origin: 'https://rummy.example.com', fromHosts: ['old.fly.dev'] } });
+    const get = (host: string, path: string) =>
+      new Promise<{ status: number; location: string | undefined }>((resolve, reject) => {
+        request({ host: '127.0.0.1', port, path, headers: { host } }, (res) => {
+          res.resume();
+          resolve({ status: res.statusCode ?? 0, location: res.headers.location });
+        })
+          .on('error', reject)
+          .end();
+      });
+    expect(await get('old.fly.dev', '/r/ABCD?x=1')).toEqual({ status: 308, location: 'https://rummy.example.com/r/ABCD?x=1' });
+    expect(await get('OLD.fly.dev:443', '/')).toEqual({ status: 308, location: 'https://rummy.example.com/' });
+    expect((await get('old.fly.dev', '/api/info')).status).toBe(200);
+    expect((await get('rummy.example.com', '/api/info')).status).toBe(200);
+  });
+
+  it('can still open a game socket on an old host name', async () => {
+    const { port } = await startServer(undefined, null, { canonical: { origin: 'https://rummy.example.com', fromHosts: ['127.0.0.1'] } });
+    const socket = new WebSocket(`ws://127.0.0.1:${port}/ws`);
+    await new Promise<void>((resolve, reject) => {
+      socket.once('open', () => resolve());
+      socket.once('error', reject);
+    });
+    expect(socket.readyState).toBe(WebSocket.OPEN);
+    socket.close();
   });
 
   it('ignores address headers when no proxy is trusted', async () => {

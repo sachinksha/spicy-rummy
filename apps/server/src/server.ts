@@ -43,6 +43,12 @@ export type ServerOptions = {
   readonly trustProxy?: boolean;
   /** List this machine's network addresses at /api/info, for home-network share links. Off when hosted. */
   readonly shareAddresses?: boolean;
+  /**
+   * Send page requests for these old host names to the site's main address, keeping the path
+   * (so room links like /r/ABCD still work). WebSockets and /api/info (Fly's health check) are
+   * never redirected, so games already open on an old address carry on.
+   */
+  readonly canonical?: { readonly origin: string; readonly fromHosts: readonly string[] };
 };
 
 /** Messages dropped for going too fast before the socket is closed. */
@@ -61,9 +67,10 @@ export function createGameServer({
   maxRooms = 1000,
   trustProxy = false,
   shareAddresses = true,
+  canonical,
 }: ServerOptions): { http: Server; close: () => Promise<void> } {
   const roomLimiter = new KeyedLimiter(roomLimit.capacity, roomLimit.perSecond);
-  const http = createServer((req, res) => handleHttp(req, res, { registry, staticDir, roomLimiter, maxRooms, trustProxy, shareAddresses }));
+  const http = createServer((req, res) => handleHttp(req, res, { registry, staticDir, roomLimiter, maxRooms, trustProxy, shareAddresses, canonical }));
   const wss = new WebSocketServer({ server: http, path: '/ws', maxPayload: MAX_MESSAGE_BYTES });
   const alive = new WeakMap<WebSocket, boolean>();
 
@@ -137,7 +144,7 @@ export function createGameServer({
   };
 }
 
-type HttpDeps = { registry: RoomRegistry; staticDir: string | null; roomLimiter: KeyedLimiter; maxRooms: number; trustProxy: boolean; shareAddresses: boolean };
+type HttpDeps = { registry: RoomRegistry; staticDir: string | null; roomLimiter: KeyedLimiter; maxRooms: number; trustProxy: boolean; shareAddresses: boolean; canonical: ServerOptions['canonical'] };
 
 /** The player's address: the socket's, or behind a trusted proxy the one it reports (Fly-Client-IP, else the first X-Forwarded-For). */
 export function clientAddress(req: IncomingMessage, trustProxy: boolean): string {
@@ -151,8 +158,14 @@ export function clientAddress(req: IncomingMessage, trustProxy: boolean): string
   return req.socket.remoteAddress ?? '?';
 }
 
-function handleHttp(req: IncomingMessage, res: ServerResponse, { registry, staticDir, roomLimiter, maxRooms, trustProxy, shareAddresses }: HttpDeps): void {
+function handleHttp(req: IncomingMessage, res: ServerResponse, { registry, staticDir, roomLimiter, maxRooms, trustProxy, shareAddresses, canonical }: HttpDeps): void {
   const url = new URL(req.url ?? '/', 'http://localhost');
+  const hostName = (req.headers.host ?? '').toLowerCase().replace(/:\d+$/, '');
+  if (canonical && url.pathname !== '/api/info' && canonical.fromHosts.includes(hostName)) {
+    res.writeHead(308, { location: `${canonical.origin.replace(/\/$/, '')}${req.url ?? '/'}`, 'cache-control': 'public, max-age=3600' });
+    res.end();
+    return;
+  }
   const json = (status: number, body: unknown) => {
     res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' });
     res.end(JSON.stringify(body));

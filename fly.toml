@@ -10,6 +10,9 @@ primary_region = "sin" # Singapore: the closest region to India
 [env]
   PORT = "8787"
   DATA_DIR = "/data"
+  # Send page requests for the old address to the custom domain (see apps/server/src/main.ts).
+  CANONICAL_ORIGIN = "https://rummy.sachinkiranshah.com"
+  REDIRECT_HOSTS = "spicy-rummy.fly.dev"
 
 # Rooms are saved here, so a restart or a stopped machine loses nothing.
 [mounts]

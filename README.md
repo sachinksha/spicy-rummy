@@ -4,7 +4,7 @@ A web version of my own 13-card Indian Rummy variant, played against bots or wit
 
 It is free to play and always will be: no real money, no betting, no prizes, no in-app purchases.
 
-**Play it: [spicy-rummy.fly.dev](https://spicy-rummy.fly.dev)**. Play against bots, or press **Create a room** and share the link with friends. A copy at [spicy-rummy.vercel.app](https://spicy-rummy.vercel.app) plays against bots only and links to the Fly site for online rooms.
+**Play it: [rummy.sachinkiranshah.com](https://rummy.sachinkiranshah.com)**. Play against bots, or press **Create a room** and share the link with friends. The old addresses (spicy-rummy.fly.dev and spicy-rummy.vercel.app) redirect there, room links included.
 
 - **[Rulebook](docs/rulebook.md)** (the spec: rules R1–R30, player aids P1–P5). The player-facing part is bundled in the game as `apps/web/src/content/rules.md`; update it when the rulebook changes.
 - **[Architecture](docs/architecture.md)**: the engine, hidden information, the action log, bots, UI and online play, with the milestone plan.
@@ -47,7 +47,7 @@ In development, `npm run dev` forwards `/api` and `/ws` to the server on port 87
 
 ## Hosting online (Fly.io)
 
-The same server runs on [Fly.io](https://fly.io) at [spicy-rummy.fly.dev](https://spicy-rummy.fly.dev), as one app that serves the game and its online rooms. `Dockerfile` builds it and `fly.toml` configures it: Singapore region (the closest to India), one small machine, a 1 GB volume at `/data` for saved rooms. The machine stops when nobody is connected and starts again on the next visit, taking a few seconds; rooms reload from the volume. This fits in Fly's Free plan ($5 of usage a month). The Vercel deployment only serves the app: the app checks for a game server (`/api/info`), and where there's none it links to spicy-rummy.fly.dev for online play instead of showing rooms. Set `VITE_ONLINE_URL` at build time to link somewhere else.
+The same server runs on [Fly.io](https://fly.io) at [rummy.sachinkiranshah.com](https://rummy.sachinkiranshah.com) (a custom domain on the `spicy-rummy` Fly app), as one app that serves the game and its online rooms. `Dockerfile` builds it and `fly.toml` configures it: Singapore region (the closest to India), one small machine, a 1 GB volume at `/data` for saved rooms. The machine stops when nobody is connected and starts again on the next visit, taking a few seconds; rooms reload from the volume. This fits in Fly's Free plan ($5 of usage a month). `CANONICAL_ORIGIN` and `REDIRECT_HOSTS` in `fly.toml` make the server redirect page requests for spicy-rummy.fly.dev to the custom domain (not WebSockets or `/api/info`, so open games and health checks carry on). The Vercel project now only redirects (`vercel.json`). A build served without a game server checks `/api/info`, and where there's none it links to the online site (`ONLINE_URL`, set by `VITE_ONLINE_URL`) instead of showing rooms.
 
 First time:
 
@@ -67,9 +67,9 @@ To try the container locally: `podman build -t spicy-rummy . && podman run -p 87
 
 | | Fly.io | Vercel | Your machine |
 |---|---|---|---|
-| Address | spicy-rummy.fly.dev | spicy-rummy.vercel.app | `npm run server` |
-| Against bots | yes | yes | yes |
-| Online rooms | yes | no: links to Fly | yes, on your network |
+| Address | rummy.sachinkiranshah.com | spicy-rummy.vercel.app (redirects to Fly) | `npm run server` |
+| Against bots | yes | redirects | yes |
+| Online rooms | yes | redirects | yes, on your network |
 | Deploys | push to `main` (CI, after checks) | push to `main` (Vercel) | n/a |
 
 Games against bots run entirely in the browser: they use no server and cost nothing anywhere.

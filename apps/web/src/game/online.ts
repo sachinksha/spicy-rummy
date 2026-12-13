@@ -6,7 +6,7 @@ import { readStored, writeStored } from './localKeys.ts';
 export const ROOM_PATH = /^\/r\/([A-Za-z0-9]{4,8})\/?$/;
 
 /** Where online play is hosted: linked from sites without a game server (the Vercel build). Set VITE_ONLINE_URL to change it. */
-export const ONLINE_URL: string = (import.meta.env.VITE_ONLINE_URL as string | undefined) || 'https://spicy-rummy.fly.dev';
+export const ONLINE_URL: string = (import.meta.env.VITE_ONLINE_URL as string | undefined) || 'https://rummy.sachinkiranshah.com';
 
 /** Is this site running on the online-play server? */
 export const isOnlineSite = (): boolean => location.origin === new URL(ONLINE_URL).origin;
