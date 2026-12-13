@@ -2,6 +2,7 @@
   "name": "@spicy-rummy/protocol",
   "private": true,
   "version": "0.0.0",
+  "license": "GPL-3.0-or-later",
   "type": "module",
   "description": "What the Spicy Rummy server and browser say to each other: message types and schemas, log entries, and the GameClient interface the UI talks to.",
   "exports": {

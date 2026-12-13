@@ -2,6 +2,7 @@
   "name": "@spicy-rummy/server",
   "private": true,
   "version": "0.0.0",
+  "license": "GPL-3.0-or-later",
   "type": "module",
   "description": "The Spicy Rummy game server: rooms over WebSockets, the engine as the only source of truth, bots on the server, logs on disk.",
   "scripts": {
