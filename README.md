@@ -116,3 +116,5 @@ npm run tournament -w @spicy-rummy/bots -- 60
 Copyright (C) 2026 Sachin Kiran Shah.
 
 This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. See [LICENSE](LICENSE).
+
+Third-party libraries keep their own licences. The Ubuntu Sans font is © Canonical Ltd and is used under the [Ubuntu Font Licence 1.0](https://ubuntu.com/legal/font-licence), bundled from `@fontsource-variable/ubuntu-sans`.
