@@ -23,7 +23,7 @@ export const BUILT_IN_PROJECTS: ProjectList = {
       kind: 'game',
       name: 'Ludo',
       blurb: 'Classic Ludo with bots that each have a playing style, or friends by invite link.',
-      url: 'https://ludo-game-flame.vercel.app/',
+      url: 'https://ludo.sachinkiranshah.com/',
       source: 'https://github.com/sachinksha/ludo-game',
       show: true,
     },
