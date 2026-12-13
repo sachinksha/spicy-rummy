@@ -64,6 +64,7 @@ export function App() {
         <button type="button" className="link" onClick={() => setDialog('privacy')}>
           Privacy
         </button>
+        <p className="site-footer-note">Free to play. No real money, no betting, no prizes: just a card game for fun.</p>
       </footer>
       {dialog === 'privacy' && <PrivacyDialog onClose={closeDialog} />}
       {dialog === 'report' && <ReportDialog onClose={closeDialog} />}

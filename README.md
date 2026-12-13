@@ -2,6 +2,8 @@
 
 A web version of my own 13-card Indian Rummy variant, played against bots or with friends online or on the same Wi-Fi. Built in TypeScript and React as a system-design learning project.
 
+It is free to play and always will be: no real money, no betting, no prizes, no in-app purchases.
+
 **Play it: [spicy-rummy.fly.dev](https://spicy-rummy.fly.dev)**. Play against bots, or press **Create a room** and share the link with friends. A copy at [spicy-rummy.vercel.app](https://spicy-rummy.vercel.app) plays against bots only and links to the Fly site for online rooms.
 
 - **[Rulebook](docs/rulebook.md)** (the spec: rules R1–R30, player aids P1–P5). The player-facing part is bundled in the game as `apps/web/src/content/rules.md`; update it when the rulebook changes.

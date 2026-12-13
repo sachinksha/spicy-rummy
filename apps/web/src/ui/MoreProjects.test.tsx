@@ -63,6 +63,11 @@ describe('footer dialogs', () => {
     expect(fallback.getAttribute('href')).toContain('https://github.com/sachinksha/spicy-rummy/issues/new?title=Cards+overlap+on+my+phone');
   });
 
+  it('says the game involves no real money', () => {
+    render(<App />);
+    expect(screen.getByText(/No real money, no betting, no prizes/)).toBeTruthy();
+  });
+
   it('lists the other projects from the footer, on any screen', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'More by Sachin' }));
