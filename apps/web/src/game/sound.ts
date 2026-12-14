@@ -1,8 +1,17 @@
-// Sound effects, synthesized with the Web Audio API: no audio files to ship or license,
-// and every sound is a few lines to tune. Silent where there is no AudioContext (tests,
-// old browsers). Whether sound is on is a per-device preference kept in localStorage.
+// Sound effects through the Web Audio API. Card handling (draws, auto-arrange, shuffle) uses
+// recorded samples from Kenney's Casino Audio pack (CC0, see src/sounds/CREDITS.md); the rest is
+// synthesized, a few lines each to tune. Until the samples have loaded (or if they fail to),
+// the synthesized version plays instead. Silent where there is no AudioContext (tests, old
+// browsers). Whether sound is on is a per-device preference kept in localStorage.
 
 import { readStored, writeStored } from './localKeys.ts';
+import arrange from '../sounds/arrange.mp3';
+import drawOpen1 from '../sounds/draw-open-1.mp3';
+import drawOpen2 from '../sounds/draw-open-2.mp3';
+import drawStock1 from '../sounds/draw-stock-1.mp3';
+import drawStock2 from '../sounds/draw-stock-2.mp3';
+import drawStock3 from '../sounds/draw-stock-3.mp3';
+import shuffle from '../sounds/shuffle.mp3';
 
 export type SoundName = 'drawStock' | 'drawOpen' | 'discard' | 'arrange' | 'wild' | 'declare' | 'wrong' | 'drop' | 'shuffle' | 'turn' | 'dealWon' | 'dealLost' | 'gameWon' | 'gameOver';
 
@@ -34,6 +43,36 @@ export const onSoundSetting = (listener: () => void) => {
 let ctx: AudioContext | null = null;
 let noise: AudioBuffer | null = null;
 
+/** Recorded samples: several takes of a sound are picked at random so repeats don't sound mechanical. */
+const SAMPLES: Partial<Record<SoundName, { urls: string[]; gain: number }>> = {
+  drawStock: { urls: [drawStock1, drawStock2, drawStock3], gain: 0.8 },
+  drawOpen: { urls: [drawOpen1, drawOpen2], gain: 0.8 },
+  arrange: { urls: [arrange], gain: 0.6 },
+  shuffle: { urls: [shuffle], gain: 0.7 },
+};
+const buffers = new Map<SoundName, AudioBuffer[]>();
+
+/** Fetch and decode the samples once, in the background; sounds fall back to synthesis until then. */
+function loadSamples(c: AudioContext): void {
+  for (const [name, { urls }] of Object.entries(SAMPLES) as [SoundName, { urls: string[] }][]) {
+    Promise.all(urls.map((u) => fetch(u).then((r) => r.arrayBuffer()).then((b) => c.decodeAudioData(b))))
+      .then((decoded) => buffers.set(name, decoded))
+      .catch(() => {}); // offline or blocked: keep the synthesized sound
+  }
+}
+
+function playSample(c: AudioContext, at: number, name: SoundName): boolean {
+  const takes = buffers.get(name);
+  if (!takes?.length) return false;
+  const src = c.createBufferSource();
+  src.buffer = takes[Math.floor(Math.random() * takes.length)]!;
+  const env = c.createGain();
+  env.gain.value = SAMPLES[name]!.gain;
+  src.connect(env).connect(c.destination);
+  src.start(at);
+  return true;
+}
+
 function audio(): AudioContext | null {
   if (ctx) return ctx;
   const Ctor = (globalThis as { AudioContext?: typeof AudioContext }).AudioContext;
@@ -43,6 +82,7 @@ function audio(): AudioContext | null {
   noise = ctx.createBuffer(1, ctx.sampleRate / 2, ctx.sampleRate);
   const data = noise.getChannelData(0);
   for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  loadSamples(ctx);
   return ctx;
 }
 
@@ -115,7 +155,7 @@ function tone(c: AudioContext, at: number, freq: number, { length = 0.35, gain =
 const NOTE = { C5: 523.25, D5: 587.33, E5: 659.25, G5: 783.99, A5: 880, C6: 1046.5, E6: 1318.5, G4: 392, E4: 329.63, C4: 261.63, A3: 220 };
 
 const RECIPES: Record<SoundName, (c: AudioContext, t: number) => void> = {
-  // Drawing: a short, low brush as the card comes off the pile (no airy swoosh), then the flip:
+  // Synthesized fallbacks for the sampled sounds below. Drawing: a short, low brush as the card comes off the pile (no airy swoosh), then the flip:
   // two crisp ticks, the main part of the sound. The stock card brushes a little longer,
   // since it's pulled from under the deck.
   drawStock: (c, t) => {
@@ -157,5 +197,6 @@ export function playSound(name: SoundName): void {
   if (!soundEnabled()) return;
   const c = audio();
   if (!c || c.state !== 'running') return; // still locked until the first click
-  RECIPES[name](c, c.currentTime + 0.01);
+  const at = c.currentTime + 0.01;
+  if (!playSample(c, at, name)) RECIPES[name](c, at);
 }
