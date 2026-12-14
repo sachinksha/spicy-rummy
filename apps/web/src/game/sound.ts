@@ -1,4 +1,4 @@
-// Sound effects through the Web Audio API. Card handling (draws, auto-arrange, shuffle) uses
+// Sound effects through the Web Audio API. Card handling (draws, auto-arrange) uses
 // recorded samples from Kenney's Casino Audio pack (CC0, see src/sounds/CREDITS.md); the rest is
 // synthesized, a few lines each to tune. Until the samples have loaded (or if they fail to),
 // the synthesized version plays instead. Silent where there is no AudioContext (tests, old
@@ -7,7 +7,6 @@
 import { readStored, writeStored } from './localKeys.ts';
 import arrange from '../sounds/arrange.mp3';
 import draw from '../sounds/draw.mp3';
-import shuffle from '../sounds/shuffle.mp3';
 
 export type SoundName = 'drawStock' | 'drawOpen' | 'discard' | 'arrange' | 'arrangeNone' | 'wild' | 'declare' | 'wrong' | 'drop' | 'shuffle' | 'turn' | 'dealWon' | 'dealLost' | 'gameWon' | 'gameOver';
 
@@ -44,7 +43,6 @@ const SAMPLES: Partial<Record<SoundName, { urls: string[]; gain: number }>> = {
   drawStock: { urls: [draw], gain: 0.8 },
   drawOpen: { urls: [draw], gain: 0.8 },
   arrange: { urls: [arrange], gain: 0.6 },
-  shuffle: { urls: [shuffle], gain: 0.7 },
 };
 const buffers = new Map<SoundName, AudioBuffer[]>();
 
@@ -104,9 +102,15 @@ export function installAudioUnlock(): void {
   };
   const listen = () => events.forEach((e) => addEventListener(e, onGesture, true));
   listen();
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && ctx && ctx.state !== 'running') listen();
-  });
+  // Coming back to the tab or window: wake audio straight away (allowed once the page has had a
+  // gesture), so the next move isn't silent; if that isn't allowed, the next gesture does it.
+  const wake = () => {
+    if (document.visibilityState !== 'visible' || !ctx || ctx.state === 'running') return;
+    void ctx.resume().catch(() => {});
+    listen();
+  };
+  document.addEventListener('visibilitychange', wake);
+  addEventListener('focus', wake);
 }
 
 /**
@@ -191,10 +195,25 @@ const RECIPES: Record<SoundName, (c: AudioContext, t: number) => void> = {
   gameOver: (c, t) => [NOTE.E5, NOTE.D5, NOTE.C5].forEach((f, i) => tone(c, t + i * 0.16, f, { length: 0.5, gain: 0.08 })),
 };
 
+/** A sound that waits longer than this for audio to wake up is dropped: the moment has passed. */
+const RESUME_GRACE_MS = 400;
+
 export function playSound(name: SoundName): void {
   if (!soundEnabled()) return;
   const c = audio();
-  if (!c || c.state !== 'running') return; // still locked until the first click
-  const at = c.currentTime + 0.01;
-  if (!playSample(c, at, name)) RECIPES[name](c, at);
+  if (!c) return;
+  const start = () => {
+    const at = c.currentTime + 0.01;
+    if (!playSample(c, at, name)) RECIPES[name](c, at);
+  };
+  if (c.state === 'running') return start();
+  // Suspended: after switching tabs or apps, a device change, or a phone call ('interrupted' on iOS).
+  // The click that caused this move may already be waking it, so try, and play if it wakes quickly.
+  // Before the page's first gesture it stays locked and the sound is dropped.
+  const asked = performance.now();
+  c.resume()
+    .then(() => {
+      if (c.state === 'running' && performance.now() - asked < RESUME_GRACE_MS) start();
+    })
+    .catch(() => {});
 }
