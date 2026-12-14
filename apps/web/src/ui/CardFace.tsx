@@ -3,9 +3,35 @@
 // figures for the court cards and the printed joker.
 
 import type { Card, NormalCard, Rank, Suit } from '@spicy-rummy/engine';
+import type { ReactNode } from 'react';
 
-// U+FE0E asks for the text (not emoji) form of the suit symbols, so red suits stay our red.
-const SUIT_GLYPH: Record<Suit, string> = { S: '♠︎', H: '♥︎', D: '♦︎', C: '♣︎' };
+/**
+ * The suits as our own shapes on a 100 × 100 grid, not font characters: in most fonts ♠ and ♣
+ * are both small dark blobs that are hard to tell apart at corner size. The spade is one smooth
+ * body with a sharp point; the club is three clearly round lobes on a flared stem.
+ */
+const SUIT_SHAPE: Record<Suit, ReactNode> = {
+  S: <path d="M50 3 C60 20 93 36 93 59 C93 76 77 85 62 79 C59 78 57 76 55 74 C56 84 60 91 69 97 L31 97 C40 91 44 84 45 74 C43 76 41 78 38 79 C23 85 7 76 7 59 C7 36 40 20 50 3 Z" />,
+  C: (
+    <>
+      <circle cx="50" cy="26" r="21" />
+      <circle cx="25" cy="58" r="21" />
+      <circle cx="75" cy="58" r="21" />
+      <path d="M43 38 H57 L62 60 H38 Z" />
+      <path d="M46 58 C46 80 41 90 31 97 H69 C59 90 54 80 54 58 Z" />
+    </>
+  ),
+  H: <path d="M50 93 C22 72 4 54 4 32 C4 16 16 6 29 6 C39 6 46 12 50 21 C54 12 61 6 71 6 C84 6 96 16 96 32 C96 54 78 72 50 93 Z" />,
+  D: <path d="M50 2 Q66 28 88 50 Q66 72 50 98 Q34 72 12 50 Q34 28 50 2 Z" />,
+};
+
+/** A suit drawn `size` wide, centred on (x, y); `flip` turns it upside down, as on real cards. */
+function SuitIcon({ suit, x, y, size, flip = false }: { suit: Suit; x: number; y: number; size: number; flip?: boolean }) {
+  const s = size / 100;
+  return (
+    <g transform={`translate(${x} ${y})${flip ? ' rotate(180)' : ''} scale(${s}) translate(-50 -50)`}>{SUIT_SHAPE[suit]}</g>
+  );
+}
 const RANK_TEXT: Record<Rank, string> = { 1: 'A', 2: '2', 3: '3', 4: '4', 5: '5', 6: '6', 7: '7', 8: '8', 9: '9', 10: '10', 11: 'J', 12: 'Q', 13: 'K' };
 
 const L = 34;
@@ -26,15 +52,13 @@ const PIPS: Partial<Record<Rank, readonly [number, number][]>> = {
 
 const flip = 'rotate(180 50 70)';
 
-function Corner({ rank, suit }: { rank: string; suit: string }) {
+function Corner({ rank, suit }: { rank: string; suit: Suit }) {
   const corner = (
     <>
       <text x="12" y="25" className={rank === '10' ? 'cf-rank cf-rank-10' : 'cf-rank'} textAnchor="middle">
         {rank}
       </text>
-      <text x="12" y="44" className="cf-corner-suit" textAnchor="middle">
-        {suit}
-      </text>
+      <SuitIcon suit={suit} x={12} y={37} size={15} />
     </>
   );
   return (
@@ -46,20 +70,11 @@ function Corner({ rank, suit }: { rank: string; suit: string }) {
 }
 
 function Pips({ card }: { card: NormalCard }) {
-  const glyph = SUIT_GLYPH[card.suit];
-  if (card.rank === 1) {
-    return (
-      <text x="50" y="86" className="cf-ace" textAnchor="middle">
-        {glyph}
-      </text>
-    );
-  }
+  if (card.rank === 1) return <SuitIcon suit={card.suit} x={50} y={70} size={46} />;
   return (
     <>
       {PIPS[card.rank]!.map(([x, y]) => (
-        <text key={`${x}-${y}`} x={x} y={y + 8} className="cf-pip" textAnchor="middle" transform={y > 70 ? `rotate(180 ${x} ${y})` : undefined}>
-          {glyph}
-        </text>
+        <SuitIcon key={`${x}-${y}`} suit={card.suit} x={x} y={y} size={17} flip={y > 70} />
       ))}
     </>
   );
@@ -118,9 +133,7 @@ function Court({ card }: { card: NormalCard & { rank: 11 | 12 | 13 } }) {
       <text x="50" y="98" className="cf-court-letter" textAnchor="middle">
         {RANK_TEXT[card.rank]}
       </text>
-      <text x="50" y="116" className="cf-court-suit" textAnchor="middle">
-        {SUIT_GLYPH[card.suit]}
-      </text>
+      <SuitIcon suit={card.suit} x={50} y={110} size={13} />
     </>
   );
 }
@@ -176,9 +189,7 @@ function Compact({ card }: { card: Card }) {
       <text x="50" y="66" className="cf-compact-rank" textAnchor="middle">
         {RANK_TEXT[card.rank]}
       </text>
-      <text x="50" y="122" className="cf-compact-suit" textAnchor="middle">
-        {SUIT_GLYPH[card.suit]}
-      </text>
+      <SuitIcon suit={card.suit} x={50} y={103} size={38} />
     </>
   );
 }
@@ -192,7 +203,7 @@ export function CardFace({ card, compact = false }: { card: Card; compact?: bool
         <Joker />
       ) : (
         <>
-          <Corner rank={RANK_TEXT[card.rank]} suit={SUIT_GLYPH[card.suit]} />
+          <Corner rank={RANK_TEXT[card.rank]} suit={card.suit} />
           {card.rank >= 11 ? <Court card={card as NormalCard & { rank: 11 | 12 | 13 }} /> : <Pips card={card} />}
         </>
       )}
