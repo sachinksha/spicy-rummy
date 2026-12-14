@@ -4,7 +4,7 @@
 
 import { readStored, writeStored } from './localKeys.ts';
 
-export type SoundName = 'drawStock' | 'drawOpen' | 'discard' | 'wild' | 'declare' | 'wrong' | 'drop' | 'shuffle' | 'turn' | 'dealWon' | 'dealLost' | 'gameWon' | 'gameOver';
+export type SoundName = 'drawStock' | 'drawOpen' | 'discard' | 'arrange' | 'wild' | 'declare' | 'wrong' | 'drop' | 'shuffle' | 'turn' | 'dealWon' | 'dealLost' | 'gameWon' | 'gameOver';
 
 const KEY = 'sound';
 
@@ -115,21 +115,26 @@ function tone(c: AudioContext, at: number, freq: number, { length = 0.35, gain =
 const NOTE = { C5: 523.25, D5: 587.33, E5: 659.25, G5: 783.99, A5: 880, C6: 1046.5, E6: 1318.5, G4: 392, E4: 329.63, C4: 261.63, A3: 220 };
 
 const RECIPES: Record<SoundName, (c: AudioContext, t: number) => void> = {
-  // Drawing: the card slides off the pile (a rising rustle), then flips over into your hand (two quick ticks).
-  // The stock card is pulled out from under the deck, so it slides longer than the open card.
+  // Drawing: a short, low brush as the card comes off the pile (no airy swoosh), then the flip:
+  // two crisp ticks, the main part of the sound. The stock card brushes a little longer,
+  // since it's pulled from under the deck.
   drawStock: (c, t) => {
-    swish(c, t, { freq: 700, sweepTo: 2400, q: 0.7, length: 0.2, gain: 0.2, attack: 0.08 });
-    swish(c, t + 0.19, { freq: 3200, q: 2.5, length: 0.03, gain: 0.3 });
-    swish(c, t + 0.225, { freq: 2200, q: 2, length: 0.04, gain: 0.22 });
+    swish(c, t, { freq: 500, sweepTo: 800, q: 1.2, length: 0.1, gain: 0.12, attack: 0.03 });
+    swish(c, t + 0.09, { freq: 3000, q: 3, length: 0.025, gain: 0.3 });
+    swish(c, t + 0.12, { freq: 2000, q: 2.5, length: 0.035, gain: 0.22 });
   },
   drawOpen: (c, t) => {
-    swish(c, t, { freq: 1000, sweepTo: 2600, q: 0.8, length: 0.13, gain: 0.18, attack: 0.05 });
-    swish(c, t + 0.12, { freq: 3400, q: 2.5, length: 0.03, gain: 0.28 });
-    swish(c, t + 0.15, { freq: 2400, q: 2, length: 0.04, gain: 0.2 });
+    swish(c, t, { freq: 600, sweepTo: 900, q: 1.2, length: 0.07, gain: 0.1, attack: 0.02 });
+    swish(c, t + 0.06, { freq: 3200, q: 3, length: 0.025, gain: 0.28 });
+    swish(c, t + 0.09, { freq: 2200, q: 2.5, length: 0.035, gain: 0.2 });
   },
   discard: (c, t) => {
     swish(c, t, { freq: 1800, q: 1.2, length: 0.07, gain: 0.35 });
     swish(c, t + 0.01, { freq: 400, q: 2, length: 0.05, gain: 0.25 });
+  },
+  // Auto-arrange: cards tapped into neat piles, quieter and shorter than a shuffle.
+  arrange: (c, t) => {
+    for (let i = 0; i < 4; i++) swish(c, t + i * 0.05, { freq: 1500 + (i % 2) * 500, q: 2, length: 0.03, gain: 0.12 });
   },
   wild: (c, t) => [NOTE.E5, NOTE.G5, NOTE.C6, NOTE.E6].forEach((f, i) => tone(c, t + i * 0.06, f, { length: 0.5, gain: 0.07, type: 'triangle' })),
   declare: (c, t) => [NOTE.C5, NOTE.E5, NOTE.G5].forEach((f, i) => tone(c, t + i * 0.09, f, { length: 0.45, gain: 0.12 })),

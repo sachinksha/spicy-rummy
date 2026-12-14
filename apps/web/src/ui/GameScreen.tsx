@@ -15,6 +15,7 @@ import { RulesDialog } from './Rules.tsx';
 import { Logo } from './Logo.tsx';
 import { SoundToggle } from './SoundToggle.tsx';
 import { useSounds } from '../game/useSounds.ts';
+import { playSound } from '../game/sound.ts';
 import { Celebration, useEndMoment } from './Celebration.tsx';
 import { SidePanel } from './SidePanel.tsx';
 import { Table } from './Table.tsx';
@@ -140,8 +141,10 @@ export function GameScreen({ service, onNewGame, online, header, info }: GameScr
 
   // Arranges a winning declaration when there is one (leaving the finish card ungrouped),
   // otherwise the grouping with the fewest points.
+  // Plays its own sound: it's local to this player, so it isn't in the log that useSounds reads.
   const autoArrange = () => {
     setManualDeal(null);
+    playSound('arrange');
     const win = view.turn === view.seat && view.phase === 'discard' ? solveDeclaration(view.hand, view.meldContext) : null;
     if (win) return applyGroups(win.groups);
     // Without a pure sequence every card counts (R26), so the lowest-points grouping is empty;
