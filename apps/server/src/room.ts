@@ -6,7 +6,7 @@
 // to a `RoomStore`, so tests can drive it directly and the server stays thin.
 
 import { createHash } from 'node:crypto';
-import { BOTS, type BotLevel } from '@spicy-rummy/bots';
+import { BOTS, botNameFor, type BotLevel } from '@spicy-rummy/bots';
 import { applyGameAction, newGame, pendingShows, viewFor, type GameAction, type GameSetup, type GameState, type Seat } from '@spicy-rummy/engine';
 import { describeAction, type ClientMessage, type LogEntry, type RoomInfo, type SeatInfo, type ServerMessage } from '@spicy-rummy/protocol';
 
@@ -193,7 +193,11 @@ export class Room {
         if (this.#meta.phase !== 'lobby') return fail('not-in-lobby', 'The game has started.');
         const target = this.#meta.seats[message.seat];
         if (!target || target.kind === 'human') return fail('bad-request', 'That seat has a person in it.');
-        this.#setSeat(message.seat, message.level ? { ...EMPTY, kind: 'bot', bot: message.level, name: `Bot ${message.seat + 1}` } : EMPTY);
+        // A spice name from the bot's level list, not one already at the table; the room code
+        // varies the pick from room to room.
+        const taken = this.#meta.seats.filter((_, i) => i !== message.seat).map((s) => s.name).filter((n): n is string => Boolean(n));
+        const name = message.level ? botNameFor(message.level, message.seat, taken, this.#meta.code) : '';
+        this.#setSeat(message.seat, message.level ? { ...EMPTY, kind: 'bot', bot: message.level, name } : EMPTY);
         return this.#broadcastRoom();
       }
 

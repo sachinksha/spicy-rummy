@@ -47,7 +47,7 @@ export class GameService implements GameClient {
   readonly startedAt: number;
   /** Each seat's bot label (Easy, Medium, Hard); null for the human. */
   readonly botLabels: readonly (string | null)[];
-  /** Each bot's name (content/botNames.ts), picked from the seed; null for the human. */
+  /** Each bot's name (packages/bots/src/botNames.ts), picked from the seed; null for the human. */
   readonly botNames: readonly (string | null)[];
   #game: GameState;
   #log: LogEntry[] = [];

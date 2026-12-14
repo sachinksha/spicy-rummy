@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOT_NAMES } from '../content/botNames.ts';
-import { pickBotNames } from './names.ts';
+import { BOT_NAMES, botNameFor, pickBotNames } from './botNames.ts';
 
 describe('pickBotNames', () => {
   it('names each bot from its own level, without repeats', () => {
@@ -26,5 +25,14 @@ describe('pickBotNames', () => {
 
   it('has enough names for five bots of any level', () => {
     for (const list of Object.values(BOT_NAMES)) expect(new Set(list).size).toBeGreaterThanOrEqual(5);
+  });
+});
+
+describe('botNameFor (online rooms)', () => {
+  it('picks a name from the level list, skipping names already at the table, any case', () => {
+    const lists = { easy: ['Haldi', 'Saunf'], medium: [], hard: [] };
+    expect(lists.easy).toContain(botNameFor('easy', 1, [], 'ROOM'));
+    expect(botNameFor('easy', 1, ['haldi'], 'ROOM', lists)).toBe('Saunf');
+    expect(botNameFor('easy', 2, ['Haldi', 'Saunf'], 'ROOM', lists)).toBe('Bot 3');
   });
 });

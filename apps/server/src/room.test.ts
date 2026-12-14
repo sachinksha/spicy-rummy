@@ -1,3 +1,4 @@
+import { BOT_NAMES } from '@spicy-rummy/bots';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_HOUSE_RULES, type GameAction } from '@spicy-rummy/engine';
 import { mediumBot } from '@spicy-rummy/bots';
@@ -85,6 +86,19 @@ describe('Room lobby', () => {
     room.handle(1, { type: 'setBot', seat: 2, level: 'easy' });
     room.handle(1, { type: 'start' });
     expect(friend.got.filter((m) => m.type === 'error').map((m) => m.type === 'error' && m.code)).toEqual(['not-host', 'not-host']);
+  });
+
+  it('names seated bots after spices from their level, never twice at one table', () => {
+    const { room } = makeRoom(4);
+    room.hello(new FakeConn(), hello({ name: 'Asha' }));
+    room.handle(0, { type: 'setBot', seat: 1, level: 'easy' });
+    room.handle(0, { type: 'setBot', seat: 2, level: 'easy' });
+    room.handle(0, { type: 'setBot', seat: 3, level: 'hard' });
+    const names = room.info().seats.slice(1).map((s) => s.name!);
+    expect(BOT_NAMES.easy).toContain(names[0]);
+    expect(BOT_NAMES.easy).toContain(names[1]);
+    expect(BOT_NAMES.hard).toContain(names[2]);
+    expect(new Set(names).size).toBe(3);
   });
 
   it('refuses to start with an empty seat and to seat a bot over a person', () => {
