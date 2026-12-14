@@ -8,7 +8,8 @@ const entry = (action: GameAction): LogEntry => ({ seq: 1, at: 0, action, text: 
 
 describe('sounds', () => {
   it('maps each move to a sound', () => {
-    expect(soundFor(entry({ type: 'draw', player: 1, from: 'stock' }), view)).toBe('draw');
+    expect(soundFor(entry({ type: 'draw', player: 1, from: 'stock' }), view)).toBe('drawStock');
+    expect(soundFor(entry({ type: 'draw', player: 1, from: 'open' }), view)).toBe('drawOpen');
     expect(soundFor(entry({ type: 'discard', player: 1, card: 3 }), view)).toBe('discard');
     expect(soundFor(entry({ type: 'seeWildJoker', player: 2 }), view)).toBe('wild');
     expect(soundFor(entry({ type: 'drop', player: 2 }), view)).toBe('drop');

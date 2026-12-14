@@ -4,7 +4,7 @@
 
 import { readStored, writeStored } from './localKeys.ts';
 
-export type SoundName = 'draw' | 'discard' | 'wild' | 'declare' | 'wrong' | 'drop' | 'shuffle' | 'turn' | 'dealWon' | 'dealLost' | 'gameWon' | 'gameOver';
+export type SoundName = 'drawStock' | 'drawOpen' | 'discard' | 'wild' | 'declare' | 'wrong' | 'drop' | 'shuffle' | 'turn' | 'dealWon' | 'dealLost' | 'gameWon' | 'gameOver';
 
 const KEY = 'sound';
 
@@ -73,17 +73,25 @@ export function installAudioUnlock(): void {
   });
 }
 
-/** A burst of filtered noise: the rustle or snap of a card. */
-function swish(c: AudioContext, at: number, { freq, q, length, gain }: { freq: number; q: number; length: number; gain: number }) {
+/**
+ * A burst of filtered noise: the rustle or snap of a card. With `sweepTo` the filter glides
+ * from `freq` to it, and with a longer `attack` the sound swells in: a card sliding over felt.
+ */
+function swish(
+  c: AudioContext,
+  at: number,
+  { freq, q, length, gain, sweepTo, attack = 0.005 }: { freq: number; q: number; length: number; gain: number; sweepTo?: number; attack?: number },
+) {
   const src = c.createBufferSource();
   src.buffer = noise;
   const filter = c.createBiquadFilter();
   filter.type = 'bandpass';
-  filter.frequency.value = freq;
+  filter.frequency.setValueAtTime(freq, at);
+  if (sweepTo) filter.frequency.exponentialRampToValueAtTime(sweepTo, at + length);
   filter.Q.value = q;
   const env = c.createGain();
   env.gain.setValueAtTime(0, at);
-  env.gain.linearRampToValueAtTime(gain, at + 0.005);
+  env.gain.linearRampToValueAtTime(gain, at + attack);
   env.gain.exponentialRampToValueAtTime(0.0001, at + length);
   src.connect(filter).connect(env).connect(c.destination);
   src.start(at);
@@ -107,7 +115,18 @@ function tone(c: AudioContext, at: number, freq: number, { length = 0.35, gain =
 const NOTE = { C5: 523.25, D5: 587.33, E5: 659.25, G5: 783.99, A5: 880, C6: 1046.5, E6: 1318.5, G4: 392, E4: 329.63, C4: 261.63, A3: 220 };
 
 const RECIPES: Record<SoundName, (c: AudioContext, t: number) => void> = {
-  draw: (c, t) => swish(c, t, { freq: 2600, q: 0.8, length: 0.12, gain: 0.25 }),
+  // Drawing: the card slides off the pile (a rising rustle), then flips over into your hand (two quick ticks).
+  // The stock card is pulled out from under the deck, so it slides longer than the open card.
+  drawStock: (c, t) => {
+    swish(c, t, { freq: 700, sweepTo: 2400, q: 0.7, length: 0.2, gain: 0.2, attack: 0.08 });
+    swish(c, t + 0.19, { freq: 3200, q: 2.5, length: 0.03, gain: 0.3 });
+    swish(c, t + 0.225, { freq: 2200, q: 2, length: 0.04, gain: 0.22 });
+  },
+  drawOpen: (c, t) => {
+    swish(c, t, { freq: 1000, sweepTo: 2600, q: 0.8, length: 0.13, gain: 0.18, attack: 0.05 });
+    swish(c, t + 0.12, { freq: 3400, q: 2.5, length: 0.03, gain: 0.28 });
+    swish(c, t + 0.15, { freq: 2400, q: 2, length: 0.04, gain: 0.2 });
+  },
   discard: (c, t) => {
     swish(c, t, { freq: 1800, q: 1.2, length: 0.07, gain: 0.35 });
     swish(c, t + 0.01, { freq: 400, q: 2, length: 0.05, gain: 0.25 });

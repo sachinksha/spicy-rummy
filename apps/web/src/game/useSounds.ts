@@ -12,8 +12,9 @@ export function soundFor(entry: LogEntry, after: PlayerView): SoundName | null {
   const a = entry.action;
   switch (a.type) {
     case 'draw':
-    case 'undoDiscard':
-      return 'draw';
+      return a.from === 'stock' ? 'drawStock' : 'drawOpen';
+    case 'undoDiscard': // the card comes back off the open pile
+      return 'drawOpen';
     case 'discard':
       return 'discard';
     case 'seeWildJoker':
