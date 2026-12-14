@@ -165,7 +165,16 @@ export function Hand({ view, layout, selected, drawn = null, onToggle, onAddToGr
             <span className="group-label">Ungrouped ({layout.ungrouped.length})</span>
           </div>
           <SortableContext items={layout.ungrouped.map(cardKey)} strategy={horizontalListSortingStrategy}>
-            <div className="cards">{cardsOf(layout.ungrouped, view.hand).map(renderCard)}</div>
+            <div className="cards">
+              {layout.ungrouped.length > 0 ? (
+                cardsOf(layout.ungrouped, view.hand).map(renderCard)
+              ) : (
+                // Empty: a card-sized slot keeps the box its usual size, so it stays easy to drop into.
+                <span className="card card-slot" aria-hidden="true">
+                  Drop cards here
+                </span>
+              )}
+            </div>
           </SortableContext>
         </DropZone>
         {dragging !== null && (

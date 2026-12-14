@@ -46,8 +46,17 @@ export function endSound(before: PlayerView['status'], view: PlayerView): EndMom
   return null;
 }
 
+/** The first deal is dealt with the game itself, so no log entry announces it: shuffle when a game opens before any move. */
+export const opensFreshGame = (view: PlayerView, log: readonly LogEntry[]): boolean => log.length === 0 && view.status === 'playing';
+
 export function useSounds(view: PlayerView, log: readonly LogEntry[]): void {
   const seen = useRef(log.length);
+  const opened = useRef(false);
+  useEffect(() => {
+    if (opened.current) return;
+    opened.current = true;
+    if (opensFreshGame(view, log)) playSound('shuffle');
+  }, [view, log]);
   const status = useRef(view.status);
   const myTurn = useRef(view.turn === view.seat && view.phase === 'draw');
 

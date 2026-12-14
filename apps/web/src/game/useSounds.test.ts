@@ -1,7 +1,7 @@
 import { DEFAULT_HOUSE_RULES, newGame, viewFor, type GameAction, type PlayerView } from '@spicy-rummy/engine';
 import type { LogEntry } from '@spicy-rummy/protocol';
 import { describe, expect, it } from 'vitest';
-import { endSound, soundFor } from './useSounds.ts';
+import { endSound, opensFreshGame, soundFor } from './useSounds.ts';
 
 const view = viewFor(newGame({ players: 3, deals: 3, rules: DEFAULT_HOUSE_RULES }, 'sound'), 0);
 const entry = (action: GameAction): LogEntry => ({ seq: 1, at: 0, action, text: '' });
@@ -29,5 +29,12 @@ describe('sounds', () => {
     expect(endSound('between-deals', won)).toBeNull(); // no repeat
     expect(endSound('playing', { ...view, status: 'finished', winners: [0] })).toBe('gameWon');
     expect(endSound('playing', { ...view, status: 'finished', winners: [1] })).toBe('gameOver');
+  });
+});
+
+describe('opening a game', () => {
+  it('shuffles for a new game before any move, not when reopening one in progress', () => {
+    expect(opensFreshGame(view, [])).toBe(true);
+    expect(opensFreshGame(view, [entry({ type: 'draw', player: 1, from: 'stock' })])).toBe(false);
   });
 });

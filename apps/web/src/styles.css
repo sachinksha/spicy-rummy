@@ -203,6 +203,8 @@ button.card:hover:not(:disabled) { background: var(--card); }
 .group-impure, .group-set { border-color: rgb(127 209 139 / 0.5); }
 .group-invalid { border-color: var(--bad); }
 .group-ungrouped { border-style: dashed; border-color: rgb(255 255 255 / 0.25); }
+.card.card-slot { background: none; box-shadow: none; border: 2px dashed rgb(255 255 255 / 0.25); color: var(--felt-quiet); font-size: 0.7rem; text-align: center; padding: 4px; }
+.hand .group-ungrouped .cards:has(.card-slot) { padding-left: 0; }
 .group-head { display: flex; gap: 6px; align-items: baseline; margin-bottom: 6px; }
 .group-label { font-size: 0.8rem; font-weight: 600; }
 .group-invalid .group-label { color: var(--bad); }
