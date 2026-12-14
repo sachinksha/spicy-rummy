@@ -6,14 +6,10 @@
 
 import { readStored, writeStored } from './localKeys.ts';
 import arrange from '../sounds/arrange.mp3';
-import drawOpen1 from '../sounds/draw-open-1.mp3';
-import drawOpen2 from '../sounds/draw-open-2.mp3';
-import drawStock1 from '../sounds/draw-stock-1.mp3';
-import drawStock2 from '../sounds/draw-stock-2.mp3';
-import drawStock3 from '../sounds/draw-stock-3.mp3';
+import draw from '../sounds/draw.mp3';
 import shuffle from '../sounds/shuffle.mp3';
 
-export type SoundName = 'drawStock' | 'drawOpen' | 'discard' | 'arrange' | 'wild' | 'declare' | 'wrong' | 'drop' | 'shuffle' | 'turn' | 'dealWon' | 'dealLost' | 'gameWon' | 'gameOver';
+export type SoundName = 'drawStock' | 'drawOpen' | 'discard' | 'arrange' | 'arrangeNone' | 'wild' | 'declare' | 'wrong' | 'drop' | 'shuffle' | 'turn' | 'dealWon' | 'dealLost' | 'gameWon' | 'gameOver';
 
 const KEY = 'sound';
 
@@ -45,8 +41,8 @@ let noise: AudioBuffer | null = null;
 
 /** Recorded samples: several takes of a sound are picked at random so repeats don't sound mechanical. */
 const SAMPLES: Partial<Record<SoundName, { urls: string[]; gain: number }>> = {
-  drawStock: { urls: [drawStock1, drawStock2, drawStock3], gain: 0.8 },
-  drawOpen: { urls: [drawOpen1, drawOpen2], gain: 0.8 },
+  drawStock: { urls: [draw], gain: 0.8 },
+  drawOpen: { urls: [draw], gain: 0.8 },
   arrange: { urls: [arrange], gain: 0.6 },
   shuffle: { urls: [shuffle], gain: 0.7 },
 };
@@ -172,6 +168,8 @@ const RECIPES: Record<SoundName, (c: AudioContext, t: number) => void> = {
     swish(c, t, { freq: 1800, q: 1.2, length: 0.07, gain: 0.35 });
     swish(c, t + 0.01, { freq: 400, q: 2, length: 0.05, gain: 0.25 });
   },
+  // Auto-arrange when the hand is already arranged: one soft, dull tap, so the press is acknowledged.
+  arrangeNone: (c, t) => swish(c, t, { freq: 600, q: 1.5, length: 0.05, gain: 0.15 }),
   // Auto-arrange: cards tapped into neat piles, quieter and shorter than a shuffle.
   arrange: (c, t) => {
     for (let i = 0; i < 4; i++) swish(c, t + i * 0.05, { freq: 1500 + (i % 2) * 500, q: 2, length: 0.03, gain: 0.12 });

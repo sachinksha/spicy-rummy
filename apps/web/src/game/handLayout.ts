@@ -201,6 +201,12 @@ export function openCardHint(view: PlayerView): string | null {
   return partner ? `It goes with your ${cardLabel(partner)}.` : null;
 }
 
+/** True when two groupings put the same cards together, whatever the order of groups or of cards in them. */
+export function sameGrouping(a: readonly (readonly CardId[])[], b: readonly (readonly CardId[])[]): boolean {
+  const key = (gs: readonly (readonly CardId[])[]) => gs.map((g) => [...g].sort((x, y) => x - y).join(',')).sort().join('|');
+  return key(a) === key(b);
+}
+
 /**
  * P3 discard warning: asks before a discard only for the two mistakes the game can be sure of.
  * Anything subtler (which loose card to keep, holding a card to deny the next player) depends

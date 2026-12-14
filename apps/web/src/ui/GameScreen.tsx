@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import type { GameClient } from '@spicy-rummy/protocol';
 import { SeatNamesContext } from '../game/names.ts';
 import { arrayMove } from '@dnd-kit/sortable';
-import { cardsOf, declareStatus, sortGroups, discardWarning, moveCards, type DropTarget, openCardHint, moveToGroup, orderGroup, previewPoints, reconcile, removeFromGroups } from '../game/handLayout.ts';
+import { cardsOf, declareStatus, sortGroups, discardWarning, moveCards, type DropTarget, openCardHint, moveToGroup, orderGroup, previewPoints, reconcile, removeFromGroups, sameGrouping } from '../game/handLayout.ts';
 import { useGameLog, usePlayerView } from '../game/useGame.ts';
 import { trackLeave, useGameTelemetry, type GameInfo } from '../telemetry/gameEvents.ts';
 import { CardFlights } from './CardFlights.tsx';
@@ -144,14 +144,14 @@ export function GameScreen({ service, onNewGame, online, header, info }: GameScr
   // Plays its own sound: it's local to this player, so it isn't in the log that useSounds reads.
   const autoArrange = () => {
     setManualDeal(null);
-    playSound('arrange');
     const win = view.turn === view.seat && view.phase === 'discard' ? solveDeclaration(view.hand, view.meldContext) : null;
-    if (win) return applyGroups(win.groups);
     // Without a pure sequence every card counts (R26), so the lowest-points grouping is empty;
     // show the melds the hand already forms instead, which is what a player would lay out.
-    const lowest = bestArrangement(view.hand, view.meldContext).groups;
-    const arranged = lowest.length > 0 ? lowest : formedMelds(view.hand, view.meldContext).groups;
-    applyGroups(arranged.map((g) => g.map((c) => c.id)));
+    const lowest = win ? [] : bestArrangement(view.hand, view.meldContext).groups;
+    const next = win ? win.groups : (lowest.length > 0 ? lowest : formedMelds(view.hand, view.meldContext).groups).map((g) => g.map((c) => c.id));
+    // Cards moving get the shove sound; a hand already arranged gets only a soft tap.
+    playSound(sameGrouping(next, layout.groups) ? 'arrangeNone' : 'arrange');
+    applyGroups(next);
   };
 
   const showHand = () => {

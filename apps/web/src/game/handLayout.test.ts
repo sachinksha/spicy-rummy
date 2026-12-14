@@ -1,6 +1,6 @@
 import { cardLabel, DEFAULT_HOUSE_RULES, newGame, parseCards, viewFor, type PlayerView } from '@spicy-rummy/engine';
 import { describe, expect, it } from 'vitest';
-import { calledOffLayout, declareStatus, discardWarning, labelGroup, openCardHint, sortGroups, moveCards, moveToGroup, orderGroup, reconcile, removeFromGroups } from './handLayout.ts';
+import { calledOffLayout, declareStatus, discardWarning, labelGroup, openCardHint, sortGroups, moveCards, moveToGroup, orderGroup, reconcile, removeFromGroups, sameGrouping } from './handLayout.ts';
 
 /** A view where seat 0 holds `hand` and is in `phase` on their own turn. */
 function viewWith(hand: string, phase: 'draw' | 'discard' = 'discard', open?: string, hints = true): PlayerView {
@@ -192,5 +192,13 @@ describe('calledOffLayout (R16 redeal, R20 void)', () => {
     expect(groups.some((g) => g.label === 'Double')).toBe(false);
     expect(groups.map((g) => g.label)).toEqual(expect.arrayContaining(['Pure sequence, lost to the redeal']));
     expect(calledOffLayout(parseCards('5H 5H 8C 8C KD KD 2S 3S 4S 9D JH QC 7D', 1), ctx, false).groups.every((g) => g.label !== 'Double')).toBe(true);
+  });
+});
+
+describe('sameGrouping', () => {
+  it('ignores the order of groups and of cards within them', () => {
+    expect(sameGrouping([[1, 2, 3], [4, 5, 6]], [[6, 5, 4], [3, 1, 2]])).toBe(true);
+    expect(sameGrouping([[1, 2, 3], [4, 5, 6]], [[1, 2, 3, 4], [5, 6]])).toBe(false);
+    expect(sameGrouping([[1, 2, 3]], [[1, 2, 3], [4, 5, 6]])).toBe(false);
   });
 });
