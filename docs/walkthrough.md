@@ -56,7 +56,7 @@ const log = useGameLog(service);
 When you tap a card, it goes into `selected`, which is local React state: selection, groups and drag order are *your* arrangement, not game state, so they never reach the engine. When you press Discard:
 
 1. `canDiscard` was computed from `view.legal`, the list of moves the engine says you may make now. The button is only enabled when the selected card's discard is in that list. The UI doesn't know the rules; it asks.
-2. `discardAdvice(view, layout, card)` in `handLayout.ts` may ask for confirmation before a near-certain mistake (P3). It's a player aid: it reads the view and never changes what is legal.
+2. `discardWarning(view, layout, card)` in `handLayout.ts` may ask for confirmation before a sure mistake: throwing a known joker, or breaking a pure sequence or London (P3). It's a player aid: it reads the view and never changes what is legal.
 3. `send({ type: 'discard', player: view.seat, card })` calls `service.dispatch(action)` and awaits it. Offline the answer is immediate; online it's a promise that resolves when the server answers. The screen can't tell which, because both implement `GameClient`.
 4. If the result is an error, the screen shows its message and its rule ID, and the rule ID opens the rules dialog at that rule.
 
@@ -181,7 +181,7 @@ A bot gets the same `PlayerView` you get and returns the same kind of action you
 
 **The solver** (`solver.ts`) is exact, not heuristic. It enumerates every valid meld in the hand as a bitmask, pruning a subset as soon as its natural cards can't share a suit or rank, then searches disjoint combinations with branch-and-bound: a branch stops when melding every remaining card couldn't beat the best found. The same three functions power the bots, Auto-arrange, the "you could save N points" check and the declaration check (P2).
 
-**Outs** (`outs.ts`) count, for each loose card, the unseen cards that would put it into a meld, counting only what this player can see (their hand, the open pile, known pickups). The hard bot and the P3 discard hint use the same function, so the hint reasons the way the strongest bot does.
+**Outs** (`outs.ts`) count, for each loose card, the unseen cards that would put it into a meld, counting only what this player can see (their hand, the open pile, known pickups). The hard bot uses them to choose its discard. The P3 discard hint used to show them too, but outs alone often pointed the wrong way, so the hint now only catches sure mistakes.
 
 **Measuring, not guessing.** `tournament.ts` plays seeded bot-vs-bot games with seats rotating, so a weight change can be judged by results (`npm run tournament -w @spicy-rummy/bots -- 60`). Bots run on the main thread offline and on the server's single thread online (ADR 0002). Milestone 5 measured the hard bot at p99 5 ms per move, under one 16 ms frame, so a Web Worker wasn't worth its cost. The 8d load test is where that assumption is under most pressure (Stop 6).
 

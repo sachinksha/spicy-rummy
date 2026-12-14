@@ -2,8 +2,8 @@
 // rearranging cards isn't a move, so it never enters the log. Groups are sent only
 // with declare or showHand, where the engine checks them again.
 
-import { formedMelds, looseCardOuts, type CardOuts } from '@spicy-rummy/bots';
-import { actsAsJoker, cardLabel, cardPoints, classifyGroup, countLoserHand, type Card, type CardId, type GroupKind, type MeldContext, type NormalCard, type PlayerView } from '@spicy-rummy/engine';
+import { formedMelds } from '@spicy-rummy/bots';
+import { actsAsJoker, cardLabel, classifyGroup, countLoserHand, type Card, type CardId, type GroupKind, type MeldContext, type NormalCard, type PlayerView } from '@spicy-rummy/engine';
 
 export type Layout = { readonly groups: readonly (readonly CardId[])[]; readonly ungrouped: readonly CardId[] };
 
@@ -201,72 +201,40 @@ export function openCardHint(view: PlayerView): string | null {
   return partner ? `It goes with your ${cardLabel(partner)}.` : null;
 }
 
-export type DiscardAdvice = {
-  /** A near-certain mistake: ask before discarding. */
-  readonly confirm: string | null;
-  /** Worth knowing, never blocking: shown while the card is selected. */
-  readonly note: string | null;
-};
-
-const NO_ADVICE: DiscardAdvice = { confirm: null, note: null };
-/** How many more outs the selected card needs than your weakest loose card before a note appears. */
-const NOTE_MARGIN = 4;
-
 /**
- * P3 discard hint. The game can't know your plan (holding a card to deny the next player,
- * waiting on a joker), so it only stops you for near-certain mistakes and otherwise shows
- * the numbers:
+ * P3 discard warning: asks before a discard only for the two mistakes the game can be sure of.
+ * Anything subtler (which loose card to keep, holding a card to deny the next player) depends
+ * on a plan the game can't see, so it says nothing rather than give advice that may be wrong.
  *
- * - confirm: throwing a joker, or breaking a meld while a card that is in no meld is
- *   available. The message states facts, not a verdict.
- * - note: the card you picked could still join a meld in clearly more ways than your weakest
- *   loose card. Outs count unseen cards that would put a card into a meld, including run
- *   extensions, rearrangements and jokers (looseCardOuts, shared with the hard bot).
+ * - The card is a joker you know about: a printed joker, or the wild joker once you've seen it.
+ * - The card is in a pure sequence or a London, and the meld doesn't survive without it.
+ *   Taking an end card off a run of 4 or more leaves a pure sequence, so that doesn't count.
+ *
+ * The meld is your own group when you've grouped it validly, otherwise the one the solver sees.
  */
-export function discardAdvice(view: PlayerView, layout: Layout, cardId: CardId): DiscardAdvice {
-  if (!view.setup.rules.hints) return NO_ADVICE;
+export function discardWarning(view: PlayerView, layout: Layout, cardId: CardId): string | null {
+  if (!view.setup.rules.hints) return null;
   const card = view.hand.find((c) => c.id === cardId);
-  if (!card) return NO_ADVICE;
+  if (!card) return null;
   const ctx = view.meldContext;
-  const outs = looseCardOuts(view);
-  const legal = view.hand.filter((c) => c.id !== view.takenFromOpen && c.id !== cardId);
-  // Cards in no meld that aren't jokers: the natural things to throw.
-  const loose = legal.filter((c) => outs.has(c.id) && !actsAsJoker(c, ctx));
-  // The weakest of them: fewest outs, then most points (it costs most if someone declares).
-  const weakest = [...loose].sort((x, y) => outs.get(x.id)!.outs - outs.get(y.id)!.outs || cardPoints(y, ctx) - cardPoints(x, ctx))[0];
 
   if (actsAsJoker(card, ctx)) {
-    return { confirm: `${cardLabel(card)} is a joker for you: it can stand in for any card in a sequence or set`, note: null };
+    return card.kind === 'joker'
+      ? `${cardLabel(card)} is a printed joker: it can stand in for any card in a sequence or set`
+      : `${cardLabel(card)} is the wild joker for you: it can stand in for any card in a sequence or set`;
   }
 
-  if (!outs.has(card.id)) {
-    // In a meld: yours if you grouped it validly, otherwise the one the solver sees.
-    if (!weakest) return NO_ADVICE; // every card is in a meld: something has to go
-    const own = layout.groups.find((g) => g.includes(card.id));
-    const ownKind = own ? labelGroup(own, view) : 'invalid';
-    const meld = ownKind !== 'invalid' ? cardsOf(own!, view.hand) : formedMelds(view.hand, ctx).groups.find((g) => g.includes(card));
-    if (!meld) return NO_ADVICE;
-    const kind = ownKind !== 'invalid' ? ownKind : classifyGroup(meld, ctx);
-    const others = orderGroup(meld, ctx).filter((c) => c !== card).map(cardLabel).join(' ');
-    const w = outs.get(weakest.id)!;
-    return {
-      confirm: `${cardLabel(card)} is in your ${GROUP_LABEL[kind].toLowerCase()} with ${others}. ${cardLabel(weakest)} is in no meld (${describeOuts(w)})`,
-      note: null,
-    };
-  }
-
-  const mine = outs.get(card.id)!;
-  if (!weakest || mine.outs - outs.get(weakest.id)!.outs < NOTE_MARGIN) return NO_ADVICE;
-  return { confirm: null, note: `${cardLabel(card)}: ${describeOuts(mine)}. ${cardLabel(weakest)}: ${describeOuts(outs.get(weakest.id)!)}` };
-}
-
-/** "8 unseen cards would put it in a meld: 7♥, 5♥ or a joker", or "nothing unseen would put it in a meld". */
-function describeOuts({ outs, helpers }: CardOuts): string {
-  if (outs === 0) return 'no single card would put it in a meld';
-  const names = helpers.filter((h) => h.kind === 'normal').map(cardLabel);
-  if (helpers.some((h) => h.kind === 'joker')) names.push('a joker');
-  const shown = names.length > 4 ? [...names.slice(0, 4), '…'] : names;
-  return `${outs} unseen card${outs === 1 ? '' : 's'} would put it in a meld (${shown.join(', ')})`;
+  const own = layout.groups.find((g) => g.includes(card.id));
+  const ownKind = own ? labelGroup(own, view) : 'invalid';
+  const meld = ownKind !== 'invalid' ? cardsOf(own!, view.hand) : formedMelds(view.hand, ctx).groups.find((g) => g.includes(card));
+  if (!meld) return null;
+  const kind = ownKind !== 'invalid' ? ownKind : classifyGroup(meld, ctx);
+  if (kind !== 'pure' && kind !== 'london') return null;
+  const rest = meld.filter((c) => c !== card);
+  if (rest.length >= 3 && classifyGroup(rest, ctx) === kind) return null;
+  const name = kind === 'london' ? 'London' : 'pure sequence';
+  const others = orderGroup(rest, ctx).map(cardLabel).join(' ');
+  return `${cardLabel(card)} is in your ${name} with ${others}. Without it, that ${name} breaks`;
 }
 
 export type ShownGroup = { readonly label: string; readonly cards: readonly Card[] };

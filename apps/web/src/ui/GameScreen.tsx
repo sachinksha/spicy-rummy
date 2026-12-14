@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import type { GameClient } from '@spicy-rummy/protocol';
 import { SeatNamesContext } from '../game/names.ts';
 import { arrayMove } from '@dnd-kit/sortable';
-import { cardsOf, declareStatus, sortGroups, discardAdvice, moveCards, type DropTarget, openCardHint, moveToGroup, orderGroup, previewPoints, reconcile, removeFromGroups } from '../game/handLayout.ts';
+import { cardsOf, declareStatus, sortGroups, discardWarning, moveCards, type DropTarget, openCardHint, moveToGroup, orderGroup, previewPoints, reconcile, removeFromGroups } from '../game/handLayout.ts';
 import { useGameLog, usePlayerView } from '../game/useGame.ts';
 import { trackLeave, useGameTelemetry, type GameInfo } from '../telemetry/gameEvents.ts';
 import { CardFlights } from './CardFlights.tsx';
@@ -157,11 +157,11 @@ export function GameScreen({ service, onNewGame, online, header, info }: GameScr
     send({ type: 'showHand', player: view.seat, groups: layout.groups });
   };
 
-  // P3: ask only before near-certain mistakes; otherwise a note shows while the card is selected.
-  const advice = useMemo(() => (canDiscard && onlySelected !== null ? discardAdvice(view, layout, onlySelected) : null), [canDiscard, onlySelected, view, layout]);
+  // P3: ask only before a discard that is surely a mistake (a joker, or breaking a pure sequence or London).
   const discardSelected = () => {
     if (onlySelected === null) return;
-    if (advice?.confirm && !confirm(`${advice.confirm}. Discard it anyway?`)) return;
+    const warn = discardWarning(view, layout, onlySelected);
+    if (warn && !confirm(`${warn}. Discard it anyway?`)) return;
     send({ type: 'discard', player: view.seat, card: onlySelected });
   };
   const declare = () => status.ready && status.finish !== null && send({ type: 'declare', player: view.seat, finish: status.finish, groups: layout.groups });
@@ -240,7 +240,7 @@ export function GameScreen({ service, onNewGame, online, header, info }: GameScr
   const discardKey = () => {
     const id = liveSelection.size === 1 ? onlySelected : liveSelection.size === 0 ? focusedCard() : null;
     if (id === null || !view.legal.some((a) => a.type === 'discard' && a.card === id)) return false;
-    const warn = discardAdvice(view, layout, id).confirm;
+    const warn = discardWarning(view, layout, id);
     if (warn && !confirm(`${warn}. Discard it anyway?`)) return;
     send({ type: 'discard', player: view.seat, card: id });
   };
@@ -463,14 +463,7 @@ export function GameScreen({ service, onNewGame, online, header, info }: GameScr
             )}
           </div>
         ) : (
-          <>
-            <p className={`declare-status${status.ready ? ' ready' : ''}`}>{myTurn && view.phase === 'discard' ? status.message : ''}</p>
-            {advice?.note && (
-              <p className="discard-advice" aria-live="polite">
-                {advice.note}
-              </p>
-            )}
-          </>
+          <p className={`declare-status${status.ready ? ' ready' : ''}`}>{myTurn && view.phase === 'discard' ? status.message : ''}</p>
         )}
         {error && (
           <p className="error" role="alert">

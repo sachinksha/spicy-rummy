@@ -398,7 +398,6 @@ button.danger { border-color: var(--bad); color: #ffd7d7; }
 .game:has(> .game-subhead) { grid-template-rows: auto auto 1fr; }
 .game-subhead:empty { display: none; }
 .game-subhead .presence { margin: 0; }
-.discard-advice { margin: 0; color: var(--felt-quiet); font-size: 0.85rem; max-width: 60ch; }
 .result-double { outline: 1px dashed var(--accent); outline-offset: 2px; border-radius: 6px; }
 
 /* Rules (in-game rulebook) */
@@ -533,7 +532,7 @@ button.rule-link { padding: 0 2px; border: 0; background: none; color: inherit; 
 
 /* Layout fixes: nothing may push the page sideways on a phone. */
 body { overflow-x: clip; }
-.turn-banner, .declare-status, .discard-advice, .show-hint p { overflow-wrap: anywhere; max-width: 100%; }
+.turn-banner, .declare-status, .show-hint p { overflow-wrap: anywhere; max-width: 100%; }
 .log-toggle { margin-top: 6px; }
 
 /* Phones: a shorter table, a compact header, and the action buttons pinned to the bottom of the screen. */
@@ -559,7 +558,7 @@ body { overflow-x: clip; }
     background: rgb(24 76 50 / 0.97); box-shadow: 0 0 0 8px rgb(24 76 50 / 0.97), 0 -10px 18px rgb(0 0 0 / 0.35);
   }
   .actions button { padding: 7px 10px; font-size: 0.85rem; }
-  .declare-status, .discard-advice { font-size: 0.8rem; }
+  .declare-status { font-size: 0.8rem; }
   /* Home, lobby and join pages: start at the top of the screen. */
   .setup { margin: 0 auto; padding: 12px 12px 20px; gap: 14px; }
   .setup-head h1 .logo { width: 36px; height: 36px; }
