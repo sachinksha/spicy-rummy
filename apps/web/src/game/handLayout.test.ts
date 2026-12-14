@@ -77,6 +77,7 @@ describe('orderGroup (sorted groups)', () => {
   it('puts the ace after the king in Q-K-A', () => expect(show('AD KD QD')).toEqual(['Q♦', 'K♦', 'A♦']));
   it('keeps a wild card as itself when it fits a pure run', () => expect(show('4C 6C 5C', 5)).toEqual(['4♣', '5♣', '6♣']));
   it('uses a wild card as a joker in the gap otherwise', () => expect(show('9H 5C 7H', 5)).toEqual(['7♥', '5♣', '9♥']));
+  it('puts a same-suit wild card in the gap, not at its own rank', () => expect(show('6D 8D KD', 13)).toEqual(['6♦', 'K♦', '8♦']));
   it('sorts a set by suit with jokers last', () => expect(show('JK 7D 7S 7H')).toEqual(['7♠', '7♥', '7♦', 'JK']));
 });
 

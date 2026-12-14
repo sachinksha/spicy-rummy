@@ -41,8 +41,10 @@ export function orderGroup(cards: readonly Card[], ctx: MeldContext): Card[] {
     const spare = [...jokers];
     const out: Card[] = [sorted[0]!];
     for (let i = 1; i < sorted.length; i++) {
-      for (let gap = rankOf(sorted[i]!) - rankOf(sorted[i - 1]!) - 1; gap > 0 && spare.length > 0; gap--) out.push(spare.shift()!);
-      out.push(sorted[i]!);
+      const gap = rankOf(sorted[i]!) - rankOf(sorted[i - 1]!) - 1;
+      // Not enough jokers for the gap: not a run read this way (6♦ 8♦ K♦ with K wild is 6 🃏 8, not 6 8 K).
+      if (gap > spare.length) return null;
+      out.push(...spare.splice(0, gap), sorted[i]!);
     }
     // Leftover jokers extend the run upward, or downward once it reaches the ace.
     return rankOf(sorted.at(-1)!) >= 14 ? [...spare, ...out] : [...out, ...spare];
