@@ -3,6 +3,7 @@ import { DEFAULT_HOUSE_RULES, type GameSetup } from '@spicy-rummy/engine';
 import { useState } from 'react';
 import { GameService } from '../game/GameService.ts';
 import { parseRecord, type GameRecord } from '../game/record.ts';
+import { decodeRecordText } from '../game/recordCode.ts';
 import { DealPlan } from './DealPlan.tsx';
 import { Logo } from './Logo.tsx';
 import { GameSettings } from './GameSettings.tsx';
@@ -57,8 +58,10 @@ export function SetupScreen({ onStart, saved: savedRecord = null, onResume, onOn
       setRecordError(e instanceof Error ? e.message : String(e));
     }
   };
-  const loadPasted = () => {
-    const parsed = parseRecord(recordText);
+  const loadPasted = async () => {
+    const decoded = await decodeRecordText(recordText);
+    if (!decoded.ok) return setRecordError(decoded.message);
+    const parsed = parseRecord(decoded.json);
     if (!parsed.ok) return setRecordError(parsed.message);
     resume(parsed.record);
   };
@@ -116,10 +119,10 @@ export function SetupScreen({ onStart, saved: savedRecord = null, onResume, onOn
         <details className="load-record">
           <summary>Load a game record</summary>
           <label>
-            Paste a record copied with "Copy game record"
+            Paste the code from "Copy game record"
             <textarea value={recordText} onChange={(e) => setRecordText(e.target.value)} rows={4} spellCheck={false} />
           </label>
-          <button type="button" disabled={recordText.trim() === ''} onClick={loadPasted}>
+          <button type="button" disabled={recordText.trim() === ''} onClick={() => void loadPasted()}>
             Load and continue
           </button>
         </details>

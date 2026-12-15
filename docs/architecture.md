@@ -116,7 +116,7 @@ What the log gives for free:
 
 - **Undo (P4).** `undoDiscard` is appended as its own entry, a compensating action, rather than deleting the old one. The log stays append-only, which keeps the history honest and makes online sync simpler: clients never have to reconcile a rewritten past.
 - **Game log and timer (P5).** Each entry's `at` gives turn times, deal durations and game duration. Time is stamped by the game service when an action is accepted, never read inside the reducer, so the engine stays pure and replays are exact.
-- **Replay and bug reports.** A saved `GameRecord` (a few kilobytes of JSON) reproduces a game step by step. A "copy game record" button turns any odd moment into a test case.
+- **Replay and bug reports.** A saved `GameRecord` (a few kilobytes of JSON) reproduces a game step by step. A "copy game record" button turns any odd moment into a test case; it copies the record as a short compressed code (`SR1-…`), and loading also accepts plain JSON.
 - **Save and resume.** The record goes to `localStorage` (IndexedDB if it grows) after every action; a reload rebuilds the state.
 
 **Cost.** Replaying from the start each time is fine for one game (a 7-deal game is under a thousand actions). The engine keeps the latest state in memory and stores a snapshot at the start of each deal, so a rebuild never replays more than one deal. That is the usual snapshot-plus-log trade-off, and it's worth being able to explain.

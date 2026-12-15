@@ -1,7 +1,7 @@
 // A game record: everything needed to rebuild a game exactly (architecture doc: "Action log").
 // Setup + seed + the accepted actions in order; the engine is deterministic, so replaying the
 // actions reproduces every deal, every hand and every score. Used for save/resume and for the
-// "Copy game record" button.
+// "Copy game record" button (as a short code: recordCode.ts).
 //
 // The seed reveals every hidden card, which is fine offline. Online, the server keeps the seed
 // and clients only ever get their PlayerView.
@@ -29,7 +29,7 @@ export function parseRecord(text: string): { ok: true; record: GameRecord } | { 
   try {
     value = JSON.parse(text);
   } catch {
-    return { ok: false, message: 'That is not valid JSON.' };
+    return { ok: false, message: 'That doesn’t look like a game record. Paste the whole code from "Copy game record".' };
   }
   const r = value as Partial<GameRecord> | null;
   if (!r || r.app !== 'spicy-rummy') return { ok: false, message: 'That is not a Spicy Rummy game record.' };

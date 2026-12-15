@@ -168,7 +168,7 @@ describe('game records (save/resume)', () => {
   });
 
   it('explains records it cannot read', () => {
-    expect(parseRecord('nope')).toMatchObject({ ok: false, message: 'That is not valid JSON.' });
+    expect(parseRecord('nope')).toMatchObject({ ok: false, message: expect.stringContaining('doesn’t look like a game record') });
     expect(parseRecord('{"app":"other"}')).toMatchObject({ ok: false });
     expect(parseRecord(JSON.stringify({ app: 'spicy-rummy', version: 99 }))).toMatchObject({ ok: false, message: expect.stringContaining('version 99') });
   });

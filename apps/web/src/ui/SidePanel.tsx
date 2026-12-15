@@ -3,6 +3,7 @@ import { isSpecialDeal, wildJokerUpfront, type PlayerView } from '@spicy-rummy/e
 import { useSeatName } from '../game/names.ts';
 import type { LogEntry } from '@spicy-rummy/protocol';
 import { ScoreCard } from './ScoreCard.tsx';
+import { encodeRecordText } from '../game/recordCode.ts';
 
 const clock = (ms: number) => {
   const s = Math.max(0, Math.round(ms / 1000));
@@ -11,6 +12,22 @@ const clock = (ms: number) => {
 
 /** The log shows this many latest moves until it's expanded. */
 const RECENT = 4;
+
+/**
+ * Copies text that is still being made. Safari allows a copy only straight after the click, so the
+ * pending text goes in a ClipboardItem; browsers without one get it with writeText.
+ */
+async function copyText(pending: Promise<string>): Promise<void> {
+  if (typeof ClipboardItem === 'function' && navigator.clipboard?.write) {
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ 'text/plain': pending.then((text) => new Blob([text], { type: 'text/plain' })) })]);
+      return;
+    } catch {
+      // Fall through to writeText.
+    }
+  }
+  await navigator.clipboard.writeText(await pending);
+}
 
 /** Scores (R29) and the timed game log (P5). */
 type SidePanelProps = { view: PlayerView; log: readonly LogEntry[]; startedAt: number; /** Returns the record as text for "Copy game record". */ recordText?: () => string };
@@ -21,14 +38,14 @@ export function SidePanel({ view, log, startedAt, recordText }: SidePanelProps) 
   const [copied, setCopied] = useState<'copied' | 'downloaded' | null>(null);
   const copyRecord = async () => {
     if (!recordText) return;
-    const text = recordText();
+    const code = encodeRecordText(recordText());
     try {
-      await navigator.clipboard.writeText(text);
+      await copyText(code);
       setCopied('copied');
     } catch {
-      // No clipboard access (insecure origin, denied permission): download the file instead.
-      const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-      const a = Object.assign(document.createElement('a'), { href: url, download: `spicy-rummy-${new Date(startedAt).toISOString().slice(0, 16).replace(':', '')}.json` });
+      // No clipboard access (insecure origin, denied permission): download the code as a file instead.
+      const url = URL.createObjectURL(new Blob([await code], { type: 'text/plain' }));
+      const a = Object.assign(document.createElement('a'), { href: url, download: `spicy-rummy-${new Date(startedAt).toISOString().slice(0, 16).replace(':', '')}.txt` });
       a.click();
       URL.revokeObjectURL(url);
       setCopied('downloaded');

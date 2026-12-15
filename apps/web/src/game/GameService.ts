@@ -126,7 +126,8 @@ export class GameService implements GameClient {
 
   botLabel = (seat: Seat): string | null => this.botLabels[seat] ?? null;
 
-  recordText = (): string => JSON.stringify(this.toRecord(), null, 1);
+  /** The record as JSON; "Copy game record" turns it into a short code (recordCode.ts). */
+  recordText = (): string => JSON.stringify(this.toRecord());
 
   /** Current game status, for deciding whether a saved game can be resumed. */
   get status(): GameState['status'] {
