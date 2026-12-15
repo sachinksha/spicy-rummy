@@ -10,15 +10,17 @@ import { GameScreen } from './ui/GameScreen.tsx';
 import { OnlineRoom } from './ui/OnlineRoom.tsx';
 import { SetupScreen, type BotChoice } from './ui/SetupScreen.tsx';
 import { newSeed } from './game/seed.ts';
-import { APP_VERSION, BUILD, gameIdFrom, track } from './telemetry/index.ts';
+import { APP_VERSION, BUILD, gameIdFrom, track, withRef } from './telemetry/index.ts';
 import { MoreProjects } from './ui/MoreProjects.tsx';
+import { SupportDialog } from './ui/SupportDialog.tsx';
+import { supportAvailable, supportFor } from './ui/support.ts';
+import { useProjectList } from './ui/useProjectList.ts';
 import { Modal } from './ui/Modal.tsx';
 import { PrivacyDialog } from './ui/Privacy.tsx';
 import { ReportDialog } from './ui/ReportProblem.tsx';
 import type { GameInfo } from './telemetry/gameEvents.ts';
 
-const PROFILE_URL = 'https://github.com/sachinksha';
-const REPO_URL = `${PROFILE_URL}/spicy-rummy`;
+const REPO_URL = 'https://github.com/sachinksha/spicy-rummy';
 
 const MIXED: BotLevel[] = ['easy', 'medium', 'hard'];
 
@@ -30,14 +32,19 @@ function botsFor(players: number, choice: BotChoice) {
 export function App() {
   const [path, navigate] = useRoute();
   const room = ROOM_PATH.exec(path)?.[1]?.toUpperCase();
-  const [dialog, setDialog] = useState<'privacy' | 'report' | 'projects' | null>(null);
+  const [dialog, setDialog] = useState<'privacy' | 'report' | 'projects' | 'support' | null>(null);
   const closeDialog = useCallback(() => setDialog(null), []);
+  // Support is a gift to the developer, never part of the game: it isn't offered while cards are dealt.
+  const [playing, setPlaying] = useState(false);
+  const projects = useProjectList();
+  const support = supportFor(projects, 'Spicy Rummy');
+  const showSupport = supportAvailable(support) && !room && !playing;
   return (
     <>
       {room ? (
         <OnlineRoom key={room} code={room} onLeave={() => navigate('/')} />
       ) : (
-        <OfflineGame onOnline={(code) => navigate(`/r/${code}`)} />
+        <OfflineGame onOnline={(code) => navigate(`/r/${code}`)} onPlaying={setPlaying} />
       )}
       <footer className="site-footer">
         <a href={REPO_URL} target="_blank" rel="noopener noreferrer" onClick={() => track('link_click', { target: 'source', place: 'footer' })}>
@@ -46,12 +53,20 @@ export function App() {
         <span aria-hidden="true">·</span>
         <span>
           Made by{' '}
-          <a href={PROFILE_URL} target="_blank" rel="noopener noreferrer" onClick={() => track('link_click', { target: 'github-profile', place: 'footer' })}>
-            @sachinksha
+          <a href={withRef(projects.author.home)} target="_blank" rel="noopener noreferrer" onClick={() => track('link_click', { target: 'home', place: 'footer' })}>
+            {projects.author.name}
           </a>
         </span>
         <span aria-hidden="true">·</span>
         <span>GPL-3.0</span>
+        {showSupport && (
+          <>
+            <span aria-hidden="true">·</span>
+            <button type="button" className="link" onClick={() => setDialog('support')}>
+              Support the developer
+            </button>
+          </>
+        )}
         <span aria-hidden="true">·</span>
         <button type="button" className="link" onClick={() => setDialog('projects')}>
           More by Sachin
@@ -72,6 +87,7 @@ export function App() {
       </footer>
       {dialog === 'privacy' && <PrivacyDialog onClose={closeDialog} />}
       {dialog === 'report' && <ReportDialog onClose={closeDialog} />}
+      {dialog === 'support' && showSupport && <SupportDialog config={support} onClose={closeDialog} />}
       {dialog === 'projects' && (
         <Modal title="More by Sachin" onClose={closeDialog}>
           <div className="modal-body">
@@ -84,10 +100,12 @@ export function App() {
 }
 
 /** Playing against bots in this browser, saved after every move. */
-function OfflineGame({ onOnline }: { onOnline: (code: string) => void }) {
+function OfflineGame({ onOnline, onPlaying }: { onOnline: (code: string) => void; onPlaying: (playing: boolean) => void }) {
   const [service, setService] = useState<GameService | null>(null);
   // Read once per visit to the setup screen; a finished game can't be resumed.
   const [saved, setSaved] = useState<GameRecord | null>(() => loadSavedGame());
+
+  useEffect(() => onPlaying(service !== null), [service, onPlaying]);
 
   useEffect(() => {
     if (!service) return;

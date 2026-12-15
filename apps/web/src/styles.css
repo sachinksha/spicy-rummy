@@ -617,7 +617,16 @@ a.button.primary { background: var(--accent); color: #2a2100; font-weight: 600; 
 .more-projects a { color: var(--accent); font-weight: 600; text-decoration: none; }
 .more-projects a:hover, .more-projects a:focus-visible { text-decoration: underline; }
 .more-projects .tag { font-size: 0.7rem; }
-.more-projects-all { font-weight: 400 !important; font-size: 0.85rem; justify-self: start; }
+.more-projects-all { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; font-size: 0.85rem; }
+.more-projects-all a { font-weight: 400; }
+.support h3 { margin: 0; font-size: 1rem; }
+.support-option { display: grid; gap: 8px; justify-items: start; padding: 12px; border: 1px solid rgb(255 255 255 / 0.15); border-radius: var(--radius); }
+.support-qr { width: 180px; height: 180px; object-fit: contain; background: #fff; border-radius: 6px; }
+.support-id { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.support-id code { font-size: 0.95rem; overflow-wrap: anywhere; }
+.support-button { display: inline-block; padding: 8px 16px; border-radius: var(--radius); background: var(--accent); color: var(--card-ink); font-weight: 600; text-decoration: none; }
+.support-button:hover, .support-button:focus-visible { filter: brightness(1.1); }
+.support-note { font-size: 0.85rem; color: var(--felt-quiet); }
 .modal .more-projects { max-width: none; margin: 0; padding: 0; }
 
 /* Keyboard play: the cursor is focus on a card, lifted above its overlapping neighbours. */

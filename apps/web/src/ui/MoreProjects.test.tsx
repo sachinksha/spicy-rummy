@@ -26,6 +26,8 @@ describe('MoreProjects', () => {
     expect(links).toEqual([
       ['Ludo', 'https://ludo.example/?ref=spicy-rummy'],
       ['Notes', 'https://github.com/sachinksha/notes'],
+      // An older list without home or page fields keeps the built-in home link.
+      ['About Sachin', 'https://sachinkiranshah.com/?ref=spicy-rummy'],
       ['Everything on GitHub', 'https://github.com/sachinksha'],
     ]);
   });

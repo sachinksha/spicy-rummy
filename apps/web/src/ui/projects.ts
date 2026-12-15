@@ -6,7 +6,14 @@ import type { ProjectList } from './MoreProjects.tsx';
 export const BUILT_IN_PROJECTS: ProjectList = {
   author: {
     name: 'Sachin Kiran Shah',
+    home: 'https://sachinkiranshah.com/',
     github: 'https://github.com/sachinksha',
+  },
+  support: {
+    upiId: 'sachinksha@okicici',
+    upiName: 'Sachin Kiran Shah',
+    upiQr: 'https://sachinkiranshah.com/upi-qr.png',
+    kofi: 'sachinkiranshah',
   },
   projects: [
     {
@@ -15,6 +22,7 @@ export const BUILT_IN_PROJECTS: ProjectList = {
       name: 'Spicy Rummy',
       blurb: '13-card Indian rummy against bots or friends online.',
       url: 'https://rummy.sachinkiranshah.com',
+      page: 'https://sachinkiranshah.com/projects/spicy-rummy/',
       source: 'https://github.com/sachinksha/spicy-rummy',
       show: true,
     },
@@ -24,6 +32,7 @@ export const BUILT_IN_PROJECTS: ProjectList = {
       name: 'Ludo',
       blurb: 'Classic Ludo with bots that each have a playing style, or friends by invite link.',
       url: 'https://ludo.sachinkiranshah.com/',
+      page: 'https://sachinkiranshah.com/projects/ludo/',
       source: 'https://github.com/sachinksha/ludo-game',
       show: true,
     },
@@ -33,6 +42,7 @@ export const BUILT_IN_PROJECTS: ProjectList = {
       name: 'Star Hop',
       blurb: 'A marble race for 2 to 6 players, with shortcuts across the stars.',
       url: 'https://starhop.sachinkiranshah.com/',
+      page: 'https://sachinkiranshah.com/projects/star-hop/',
       source: 'https://github.com/sachinksha/star-hop',
       show: true,
     },
@@ -42,6 +52,7 @@ export const BUILT_IN_PROJECTS: ProjectList = {
       name: 'FolioPulse',
       blurb: 'Live stock portfolio tracker with risk levels, for Indian markets.',
       url: 'https://foliopulse.streamlit.app/',
+      page: 'https://sachinkiranshah.com/projects/foliopulse/',
       source: 'https://github.com/sachinksha/foliopulse',
       show: true,
     },
@@ -51,6 +62,7 @@ export const BUILT_IN_PROJECTS: ProjectList = {
       name: 'System design case studies',
       blurb: 'System design problems worked through in depth, with recorded decisions.',
       url: 'https://github.com/sachinksha/system-design-case-studies',
+      page: '',
       source: 'https://github.com/sachinksha/system-design-case-studies',
       show: true,
     },
