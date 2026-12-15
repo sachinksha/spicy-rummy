@@ -10,7 +10,7 @@ import { GameScreen } from './ui/GameScreen.tsx';
 import { OnlineRoom } from './ui/OnlineRoom.tsx';
 import { SetupScreen, type BotChoice } from './ui/SetupScreen.tsx';
 import { newSeed } from './game/seed.ts';
-import { gameIdFrom, track } from './telemetry/index.ts';
+import { APP_VERSION, BUILD, gameIdFrom, track } from './telemetry/index.ts';
 import { MoreProjects } from './ui/MoreProjects.tsx';
 import { Modal } from './ui/Modal.tsx';
 import { PrivacyDialog } from './ui/Privacy.tsx';
@@ -64,6 +64,10 @@ export function App() {
         <button type="button" className="link" onClick={() => setDialog('privacy')}>
           Privacy
         </button>
+        <span aria-hidden="true">·</span>
+        <span className="footer-version" title={`Build ${BUILD}`}>
+          v{APP_VERSION}
+        </span>
         <p className="site-footer-note">Free to play. No real money, no betting, no prizes: just a card game for fun.</p>
       </footer>
       {dialog === 'privacy' && <PrivacyDialog onClose={closeDialog} />}

@@ -111,6 +111,18 @@ Compare bot strength (seats rotate, seeded):
 npm run tournament -w @spicy-rummy/bots -- 60
 ```
 
+## Versions
+
+Each release has a version number (`version` in the root package.json) and a git tag like `v1.2.0`. The game shows it in the footer, with the exact commit in its tooltip. Every push to `main` still deploys; the commit tells those deploys apart, and the version names the releases worth naming.
+
+- **Patch** (1.0.**1**): fixes only.
+- **Minor** (1.**1**.0): something new or changed that players would notice.
+- **Major** (**2**.0.0): breaks something players had: saved games, or online play against players still on the older version.
+
+To release, with everything committed: `npm version patch` (or `minor`, `major`) updates the root package.json, commits and tags it; then `git push --follow-tags`. Pushing a tag on its own never deploys.
+
+Analytics record both the version (`app_version`) and the commit (`build`), so a release can be compared with the one before it, for example to see whether it fixed an error (see game-telemetry's `queries/`).
+
 ## Licence
 
 Copyright (C) 2026 Sachin Kiran Shah.
