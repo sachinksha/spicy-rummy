@@ -22,9 +22,12 @@ primary_region = "sin" # Singapore: the closest region to India
 [http_service]
   internal_port = 8787
   force_https = true
-  # Stop when nobody is connected (an open game keeps its WebSocket, so it stays up while people play);
-  # the next visit starts it again in a few seconds and rooms reload from /data.
-  auto_stop_machines = "stop"
+  # Suspend when nobody is connected (an open game keeps its WebSocket, so it stays up while people play).
+  # Fly saves the machine's memory, so the next visit resumes it in a few hundred ms instead of a
+  # cold start of several seconds (5.7 s measured with "stop"). Costs the same as stopped: disk only.
+  # A deploy or host move discards the snapshot; then it cold-starts once and rooms reload from /data.
+  # Needs at most 2 GB memory and no swap (docs.fly.io/reference/suspend-resume).
+  auto_stop_machines = "suspend"
   auto_start_machines = true
   min_machines_running = 0
 
