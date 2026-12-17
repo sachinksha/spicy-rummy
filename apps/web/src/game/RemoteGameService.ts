@@ -6,10 +6,14 @@
 //   the same result instead of applying it twice.
 // - Every update carries a log seq. A gap means we missed something, so we say hello
 //   again with the last seq we have and get caught up.
-// - A dropped connection retries with growing pauses (0.5 s doubling to 8 s, with jitter).
+// - A dropped connection retries with growing pauses (0.5 s doubling to 8 s, with jitter),
+//   and at once when the page comes back (wake()).
+// - A connection the server closed because a newer one took the seat (another tab) does
+//   not reconnect by itself: the two tabs would take the seat from each other forever.
+//   Its status is 'replaced' until the player picks "Play here instead" (playHere()).
 
 import type { GameAction, PlayerView, Result, Seat } from '@spicy-rummy/engine';
-import { PROTOCOL_VERSION, type ClientMessage, type GameClient, type LogEntry, type RoomInfo, type ServerMessage } from '@spicy-rummy/protocol';
+import { CLOSE_REPLACED, PROTOCOL_VERSION, type ClientMessage, type GameClient, type LogEntry, type RoomInfo, type ServerMessage } from '@spicy-rummy/protocol';
 
 /** The part of WebSocket this class uses, so tests can pass a fake. */
 export type SocketLike = {
@@ -17,12 +21,13 @@ export type SocketLike = {
   close(): void;
   onopen: (() => void) | null;
   onmessage: ((event: { data: unknown }) => void) | null;
-  onclose: (() => void) | null;
+  onclose: ((event?: { code?: number }) => void) | null;
 };
 
 type ErrorCode = Extract<ServerMessage, { type: 'error' }>['code'];
 
-export type ConnectionStatus = 'connecting' | 'open' | 'reconnecting' | 'failed';
+/** 'replaced': another tab or device took this seat; this one waits for playHere(). */
+export type ConnectionStatus = 'connecting' | 'open' | 'reconnecting' | 'replaced' | 'failed';
 
 export type RemoteOptions = {
   readonly url: string;
@@ -87,6 +92,25 @@ export class RemoteGameService implements GameClient {
     const socket = this.#socket;
     this.#socket = null;
     socket?.close();
+  }
+
+  /** After 'replaced': take the seat back for this tab (the other one becomes 'replaced'). */
+  playHere(): void {
+    if (this.#status !== 'replaced' || this.#disposed) return;
+    this.#attempt = 0;
+    this.#setStatus('connecting');
+    this.#open();
+  }
+
+  /**
+   * The page is visible again, or the network is back: a phone that slept may have
+   * waited out a long retry pause, so try now instead of waiting for the timer.
+   */
+  wake(): void {
+    if (this.#disposed || this.#status !== 'reconnecting' || this.#retry === null) return;
+    this.#opts.cancel(this.#retry);
+    this.#retry = null;
+    this.#open();
   }
 
   // ---- GameClient ----
@@ -176,10 +200,11 @@ export class RemoteGameService implements GameClient {
       }
       this.#receive(message);
     };
-    socket.onclose = () => {
+    socket.onclose = (event) => {
       if (this.#socket !== socket || this.#disposed) return;
       this.#socket = null;
       if (this.#status === 'failed') return;
+      if (event?.code === CLOSE_REPLACED) return this.#setStatus('replaced');
       this.#setStatus('reconnecting');
       const delay = Math.min(8000, 500 * 2 ** this.#attempt) * (0.75 + this.#opts.random() * 0.5);
       this.#attempt += 1;

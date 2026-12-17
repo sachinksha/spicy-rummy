@@ -128,6 +128,21 @@ function Connected({ client, onLeave, onBadToken, onNameTaken }: { client: Remot
     if (room && !hasView) setPageState({ screen: 'lobby', mode: 'online' });
   }, [room, hasView]);
 
+  // A phone back from sleep, or a network that came back: reconnect now, not at the next retry.
+  useEffect(() => {
+    const wake = () => {
+      if (document.visibilityState === 'visible') client.wake();
+    };
+    document.addEventListener('visibilitychange', wake);
+    window.addEventListener('online', wake);
+    window.addEventListener('pageshow', wake);
+    return () => {
+      document.removeEventListener('visibilitychange', wake);
+      window.removeEventListener('online', wake);
+      window.removeEventListener('pageshow', wake);
+    };
+  }, [client]);
+
   useEffect(() => {
     if (failed && errorCode === 'bad-token') onBadToken();
     if (failed && errorCode === 'name-taken') onNameTaken(error ?? 'That name is taken.');
@@ -137,7 +152,12 @@ function Connected({ client, onLeave, onBadToken, onNameTaken }: { client: Remot
     return (
       <div className="setup">
         <Brand />
-        <p role={failed ? 'alert' : 'status'}>{failed ? error ?? 'Disconnected.' : status === 'reconnecting' ? 'Can’t reach the game server. Retrying…' : 'Connecting…'}</p>
+        <p role={failed ? 'alert' : 'status'}>{failed ? error ?? 'Disconnected.' : status === 'reconnecting' ? 'Can’t reach the game server. Retrying…' : status === 'replaced' ? 'This room is open in another tab or window.' : 'Connecting…'}</p>
+        {status === 'replaced' && (
+          <button type="button" className="primary" onClick={() => client.playHere()}>
+            Play here instead
+          </button>
+        )}
         <button type="button" onClick={onLeave}>
           Back to the start
         </button>
@@ -148,7 +168,7 @@ function Connected({ client, onLeave, onBadToken, onNameTaken }: { client: Remot
   if (!hasView) {
     return (
       <>
-        <ConnectionBanner status={status} />
+        <ConnectionBanner status={status} onPlayHere={() => client.playHere()} />
         <Lobby room={room} seat={client.seat} error={error} onSend={(m) => client.sendRoomMessage(m)} onLeave={onLeave} />
       </>
     );
@@ -163,7 +183,7 @@ function Connected({ client, onLeave, onBadToken, onNameTaken }: { client: Remot
       online={{ leaveLabel: 'Leave room', confirmText: 'Leave the room? Your seat is kept: open the room link again to come back.' }}
       header={
         <>
-          <ConnectionBanner status={status} />
+          <ConnectionBanner status={status} onPlayHere={() => client.playHere()} />
           <Presence room={room} seat={client.seat} onHandToBot={(seat, level) => client.sendRoomMessage({ type: 'handToBot', seat, level })} />
         </>
       }

@@ -7,8 +7,18 @@ import type { Seat } from '@spicy-rummy/engine';
 import type { RoomInfo } from '@spicy-rummy/protocol';
 import type { ConnectionStatus } from '../game/RemoteGameService.ts';
 
-export function ConnectionBanner({ status }: { status: ConnectionStatus }) {
+export function ConnectionBanner({ status, onPlayHere }: { status: ConnectionStatus; onPlayHere: () => void }) {
   if (status === 'open') return null;
+  if (status === 'replaced') {
+    return (
+      <div className="conn-banner" role="alert">
+        This game is open in another tab or window, and plays there now.{' '}
+        <button type="button" onClick={onPlayHere}>
+          Play here instead
+        </button>
+      </div>
+    );
+  }
   return (
     <div className="conn-banner" role="status">
       {status === 'failed' ? 'Disconnected from the game.' : 'Reconnecting… your seat is kept.'}

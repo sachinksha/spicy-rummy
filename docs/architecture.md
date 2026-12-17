@@ -188,6 +188,8 @@ Online play moves the game service and engine onto a small Node server; the brow
 - **Same code both sides.** The engine package runs on the server unchanged. The browser can still run `legalActions` on its own view to enable buttons instantly.
 - **Optimistic UI, carefully.** Rearranging your hand is instant because it's local UI state. Moves that reveal new cards (a stock draw) must wait for the server; a discard can be shown immediately and rolled back if the server rejects it.
 - **Reconnection.** Log entries carry a sequence number. A returning client says which entry it saw last and gets a fresh view, so dropped connections cost nothing.
+- **One tab per seat.** A newer connection for a seat (another tab, or the same player on another device) replaces the old one, and the server closes the old socket with code 4000 (`CLOSE_REPLACED`). The old client must not reconnect by itself: it would replace the new one, which would reconnect too, and the two tabs would take the seat from each other forever (they did, until this was fixed). It shows "open in another tab" with **Play here instead**. The same lesson came from the Ludo and Star Hop online play.
+- **Waking up.** A phone that slept may be partway through an 8-second retry pause; when the page becomes visible or the network comes back, the client retries at once.
 - **Bots on the server.** In a mixed game, bots run where the state lives, using the same `Bot` interface.
 
 Likely stack: Node with the `ws` library or PartyKit/Cloudflare Durable Objects (one object per game room fits this model well). That choice is deferred to milestone 8.

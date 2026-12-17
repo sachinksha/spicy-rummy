@@ -1,5 +1,5 @@
 import { DEFAULT_HOUSE_RULES, newGame, viewFor, type GameAction, type PlayerView } from '@spicy-rummy/engine';
-import type { ClientMessage, LogEntry, RoomInfo, ServerMessage } from '@spicy-rummy/protocol';
+import { CLOSE_REPLACED, type ClientMessage, type LogEntry, type RoomInfo, type ServerMessage } from '@spicy-rummy/protocol';
 import { describe, expect, it } from 'vitest';
 import { RemoteGameService, type SocketLike } from './RemoteGameService.ts';
 
@@ -24,7 +24,7 @@ class FakeSocket implements SocketLike {
   closed = false;
   onopen: (() => void) | null = null;
   onmessage: ((event: { data: unknown }) => void) | null = null;
-  onclose: (() => void) | null = null;
+  onclose: ((event?: { code?: number }) => void) | null = null;
   send(data: string) {
     this.sent.push(JSON.parse(data) as ClientMessage);
   }
@@ -34,8 +34,8 @@ class FakeSocket implements SocketLike {
   serverSays(message: ServerMessage) {
     this.onmessage?.({ data: JSON.stringify(message) });
   }
-  drop() {
-    this.onclose?.();
+  drop(code?: number) {
+    this.onclose?.(code === undefined ? undefined : { code });
   }
 }
 
@@ -147,6 +147,38 @@ describe('RemoteGameService', () => {
     expect(client.getLog().map((e) => e.seq)).toEqual([1, 2]);
     socket().serverSays({ type: 'ack', clientSeq: 1, seq: 3 });
     await expect(move).resolves.toMatchObject({ ok: true });
+  });
+
+  it('stands down when another tab takes the seat, until the player picks this tab again', () => {
+    const { client, sockets, socket, timers } = setupClient();
+    socket().onopen?.();
+    socket().serverSays(welcome([entry(1)]));
+    socket().drop(CLOSE_REPLACED);
+    // No retry: reconnecting would take the seat back from the other tab, and so on forever.
+    expect(client.getStatus()).toBe('replaced');
+    expect(timers).toHaveLength(0);
+    client.wake();
+    expect(sockets).toHaveLength(1);
+
+    client.playHere();
+    expect(client.getStatus()).toBe('connecting');
+    expect(sockets).toHaveLength(2);
+    socket().onopen?.();
+    expect(socket().sent[0]).toMatchObject({ type: 'hello', token: 'tok-1', lastSeq: 1 });
+    socket().serverSays(welcome([entry(2)]));
+    expect(client.getStatus()).toBe('open');
+  });
+
+  it('retries at once when the page wakes up, instead of waiting out the pause', () => {
+    const { client, sockets, socket, timers } = setupClient();
+    socket().onopen?.();
+    socket().serverSays(welcome());
+    socket().drop();
+    expect(timers.map((t) => t.ms)).toEqual([500]);
+    client.wake();
+    expect(sockets).toHaveLength(2);
+    client.wake(); // already trying: nothing more
+    expect(sockets).toHaveLength(2);
   });
 
   it('stops retrying when the room does not exist', () => {

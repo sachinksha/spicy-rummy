@@ -64,3 +64,30 @@ test('two people play a turn each in an online room', async ({ browser }) => {
   await hostContext.close();
   await guestContext.close();
 });
+
+test('a second tab takes the seat, and the first stands down instead of taking it back', async ({ browser }) => {
+  // One browser, two tabs: the same seat token, so both claim the same seat.
+  const context = await browser.newContext();
+  const first = await context.newPage();
+  await first.goto('/');
+  await first.getByRole('button', { name: 'Create a room' }).click();
+  await expect(first).toHaveURL(/\/r\/[A-Z0-9]+$/);
+  await join(first, 'Asha');
+  const lobby = (page: Page) => page.getByRole('group', { name: 'Seats, clockwise' });
+  await expect(lobby(first)).toBeVisible();
+
+  const second = await context.newPage();
+  await second.goto(first.url());
+  await expect(lobby(second)).toBeVisible();
+  await expect(first.getByText('This game is open in another tab or window')).toBeVisible();
+  // Before the fix the first tab reconnected within a second, and the tabs swapped forever.
+  await second.waitForTimeout(3000);
+  await expect(first.getByRole('button', { name: 'Play here instead' })).toBeVisible();
+  await expect(second.getByText('This game is open in another tab or window')).toHaveCount(0);
+
+  // Picking the first tab again moves the seat back, and the second stands down.
+  await first.getByRole('button', { name: 'Play here instead' }).click();
+  await expect(first.getByRole('button', { name: 'Play here instead' })).toHaveCount(0);
+  await expect(second.getByText('This game is open in another tab or window')).toBeVisible();
+  await context.close();
+});

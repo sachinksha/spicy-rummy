@@ -17,7 +17,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { networkInterfaces } from 'node:os';
 import { extname, join, normalize, sep } from 'node:path';
 import { WebSocketServer, type WebSocket } from 'ws';
-import { parseClientMessage, type ServerMessage } from '@spicy-rummy/protocol';
+import { CLOSE_REPLACED, parseClientMessage, type ServerMessage } from '@spicy-rummy/protocol';
 import { KeyedLimiter, TokenBucket } from './limits.ts';
 import type { Connection } from './room.ts';
 import type { RoomRegistry } from './rooms.ts';
@@ -81,7 +81,7 @@ export function createGameServer({
       send: (message: ServerMessage) => {
         if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(message));
       },
-      close: () => socket.close(4000, 'replaced by a newer connection'),
+      close: () => socket.close(CLOSE_REPLACED, 'replaced by a newer connection'),
     };
     let joined: { code: string; seat: number } | null = null;
     const bucket = new TokenBucket(messageLimit.capacity, messageLimit.perSecond);

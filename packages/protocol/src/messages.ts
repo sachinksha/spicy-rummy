@@ -12,6 +12,13 @@ import type { LogEntry } from './describe.ts';
 
 export const PROTOCOL_VERSION = 1;
 
+/**
+ * WebSocket close code the server uses when a newer connection (another tab, or the
+ * same player on another device) takes the seat. The old client must not reconnect on
+ * its own, or the two would take the seat from each other forever.
+ */
+export const CLOSE_REPLACED = 4000;
+
 const seat = z.number().int().min(0).max(5);
 const cardId = z.number().int().min(0).max(10_000);
 const groups = z.array(z.array(cardId).max(14).readonly()).max(14).readonly();
