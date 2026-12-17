@@ -11,6 +11,7 @@
   "scripts": {
     "dev": "npm run dev -w @spicy-rummy/web",
     "build": "npm run build -w @spicy-rummy/web",
+    "build:server": "npm run build -w @spicy-rummy/server",
     "typecheck": "tsc -b",
     "lint": "oxlint",
     "test": "vitest run",

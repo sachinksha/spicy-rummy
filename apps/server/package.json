@@ -7,6 +7,8 @@
   "description": "The Spicy Rummy game server: rooms over WebSockets, the engine as the only source of truth, bots on the server, logs on disk.",
   "scripts": {
     "start": "node src/main.ts",
+    "build": "rolldown -c rolldown.config.ts",
+    "start:bundle": "node dist/main.js",
     "dev": "node --watch src/main.ts",
     "loadtest": "node scripts/loadtest.ts"
   },
@@ -18,6 +20,7 @@
   },
   "devDependencies": {
     "@types/node": "^24.19.5",
-    "@types/ws": "^8.18.2"
+    "@types/ws": "^8.18.2",
+    "rolldown": "^1.4.0"
   }
 }

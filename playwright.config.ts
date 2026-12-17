@@ -2,8 +2,8 @@ import { join } from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 
 // Browser tests: what jsdom can't check (layout, drag and drop, real focus, online play over
-// WebSockets). They run against the production build served by the game server, the same way
-// the hosted site runs. `npm run e2e` builds and starts it; rooms go to a scratch data folder.
+// WebSockets). They run against the production build served by the bundled game server, the same
+// files the hosted site runs. `npm run e2e` builds and starts it; rooms go to a scratch data folder.
 const PORT = 4179;
 
 export default defineConfig({
@@ -18,7 +18,7 @@ export default defineConfig({
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
-    command: 'npm run build && npm run server',
+    command: 'npm run build && npm run build:server && npm run start:bundle -w @spicy-rummy/server',
     url: `http://127.0.0.1:${PORT}/api/info`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
