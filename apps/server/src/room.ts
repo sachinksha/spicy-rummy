@@ -169,7 +169,7 @@ export class Room {
   }
 
   /** Everything but hello, from a seat that has already said hello. */
-  handle(seat: Seat, message: Exclude<ClientMessage, { type: 'hello' }>): void {
+  handle(seat: Seat, message: Exclude<ClientMessage, { type: 'hello' | 'ping' }>): void {
     const conn = this.#conns.get(seat);
     const fail = (code: Extract<ServerMessage, { type: 'error' }>['code'], text: string) => conn?.send({ type: 'error', code, message: text });
     const isHost = this.#meta.seats[seat]?.host === true;

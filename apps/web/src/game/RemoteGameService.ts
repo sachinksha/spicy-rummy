@@ -8,12 +8,16 @@
 //   again with the last seq we have and get caught up.
 // - A dropped connection retries with growing pauses (0.5 s doubling to 8 s, with jitter),
 //   and at once when the page comes back (wake()).
+// - A heartbeat: a ping every HEARTBEAT_MS, answered by a pong. Hearing nothing for
+//   SILENCE_MS means the link is dead even if the browser still calls the socket open
+//   (a phone that slept, a network that changed), so we drop it and reconnect. Only once
+//   the server has answered a ping on this connection: an older server never would.
 // - A connection the server closed because a newer one took the seat (another tab) does
 //   not reconnect by itself: the two tabs would take the seat from each other forever.
 //   Its status is 'replaced' until the player picks "Play here instead" (playHere()).
 
 import type { GameAction, PlayerView, Result, Seat } from '@spicy-rummy/engine';
-import { CLOSE_REPLACED, PROTOCOL_VERSION, type ClientMessage, type GameClient, type LogEntry, type RoomInfo, type ServerMessage } from '@spicy-rummy/protocol';
+import { CLOSE_REPLACED, HEARTBEAT_MS, PROTOCOL_VERSION, SILENCE_MS, type ClientMessage, type GameClient, type LogEntry, type RoomInfo, type ServerMessage } from '@spicy-rummy/protocol';
 
 /** The part of WebSocket this class uses, so tests can pass a fake. */
 export type SocketLike = {
@@ -42,7 +46,14 @@ export type RemoteOptions = {
   readonly schedule?: (fn: () => void, ms: number) => unknown;
   readonly cancel?: (handle: unknown) => void;
   readonly random?: () => number;
+  /** Repeating timer for the heartbeat (swappable in tests). */
+  readonly every?: (fn: () => void, ms: number) => unknown;
+  readonly stopEvery?: (handle: unknown) => void;
+  readonly now?: () => number;
 };
+
+/** After waking, how long to wait for any answer before calling the link dead. */
+export const WAKE_CHECK_MS = 3_000;
 
 type Pending = { readonly message: ClientMessage; readonly resolve: (result: Result<void>) => void };
 
@@ -62,6 +73,11 @@ export class RemoteGameService implements GameClient {
   #attempt = 0;
   #retry: unknown = null;
   #disposed = false;
+  #beat: unknown = null;
+  /** When we last heard anything from the server on this connection. */
+  #heardAt = 0;
+  /** The server answered a ping on this connection, so silence means something. */
+  #pongs = false;
   #listeners = new Set<() => void>();
   readonly #opts: Required<Omit<RemoteOptions, 'name' | 'token' | 'onToken'>> & Pick<RemoteOptions, 'name' | 'onToken'>;
 
@@ -71,6 +87,9 @@ export class RemoteGameService implements GameClient {
       schedule: (fn, ms) => setTimeout(fn, ms),
       cancel: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
       random: Math.random,
+      every: (fn, ms) => setInterval(fn, ms),
+      stopEvery: (handle) => clearInterval(handle as ReturnType<typeof setInterval>),
+      now: () => Date.now(),
       ...options,
     };
     this.#token = token;
@@ -87,6 +106,7 @@ export class RemoteGameService implements GameClient {
   /** Close the connection and stop retrying. start() picks up again, with the same seat and log. */
   stop(): void {
     this.#disposed = true;
+    this.#stopBeat();
     if (this.#retry !== null) this.#opts.cancel(this.#retry);
     this.#retry = null;
     const socket = this.#socket;
@@ -107,7 +127,18 @@ export class RemoteGameService implements GameClient {
    * waited out a long retry pause, so try now instead of waiting for the timer.
    */
   wake(): void {
-    if (this.#disposed || this.#status !== 'reconnecting' || this.#retry === null) return;
+    if (this.#disposed) return;
+    if (this.#status === 'open' && this.#pongs) {
+      // The socket may have died while the page slept: ask, and give it a moment to answer.
+      const asked = this.#opts.now();
+      const socket = this.#socket;
+      this.#send({ type: 'ping' });
+      this.#opts.schedule(() => {
+        if (this.#socket === socket && this.#heardAt < asked) this.#dead();
+      }, WAKE_CHECK_MS);
+      return;
+    }
+    if (this.#status !== 'reconnecting' || this.#retry === null) return;
     this.#opts.cancel(this.#retry);
     this.#retry = null;
     this.#open();
@@ -177,7 +208,7 @@ export class RemoteGameService implements GameClient {
   getErrorCode = (): ErrorCode | null => this.#errorCode;
 
   /** Lobby and host messages: configure, setBot, start, handToBot. */
-  sendRoomMessage(message: Exclude<ClientMessage, { type: 'hello' | 'act' }>): void {
+  sendRoomMessage(message: Exclude<ClientMessage, { type: 'hello' | 'act' | 'ping' }>): void {
     this.#send(message);
   }
 
@@ -188,9 +219,14 @@ export class RemoteGameService implements GameClient {
     this.#socket = socket;
     socket.onopen = () => {
       this.#attempt = 0;
+      this.#heardAt = this.#opts.now();
+      this.#pongs = false;
+      this.#startBeat(socket);
       this.#hello();
     };
     socket.onmessage = (event) => {
+      if (this.#socket !== socket) return;
+      this.#heardAt = this.#opts.now();
       if (typeof event.data !== 'string') return;
       let message: ServerMessage;
       try {
@@ -203,16 +239,47 @@ export class RemoteGameService implements GameClient {
     socket.onclose = (event) => {
       if (this.#socket !== socket || this.#disposed) return;
       this.#socket = null;
+      this.#stopBeat();
       if (this.#status === 'failed') return;
       if (event?.code === CLOSE_REPLACED) return this.#setStatus('replaced');
-      this.#setStatus('reconnecting');
-      const delay = Math.min(8000, 500 * 2 ** this.#attempt) * (0.75 + this.#opts.random() * 0.5);
-      this.#attempt += 1;
-      this.#retry = this.#opts.schedule(() => {
-        this.#retry = null;
-        if (!this.#disposed) this.#open();
-      }, delay);
+      this.#retryLater();
     };
+  }
+
+  #retryLater(): void {
+    this.#setStatus('reconnecting');
+    const delay = Math.min(8000, 500 * 2 ** this.#attempt) * (0.75 + this.#opts.random() * 0.5);
+    this.#attempt += 1;
+    this.#retry = this.#opts.schedule(() => {
+      this.#retry = null;
+      if (!this.#disposed) this.#open();
+    }, delay);
+  }
+
+  #startBeat(socket: SocketLike): void {
+    this.#stopBeat();
+    this.#beat = this.#opts.every(() => {
+      if (this.#socket !== socket) return this.#stopBeat();
+      if (this.#pongs && this.#opts.now() - this.#heardAt > SILENCE_MS) return this.#dead();
+      this.#send({ type: 'ping' });
+    }, HEARTBEAT_MS);
+  }
+
+  #stopBeat(): void {
+    if (this.#beat !== null) this.#opts.stopEvery(this.#beat);
+    this.#beat = null;
+  }
+
+  /** The link is dead though the socket may not know it yet: let it go and reconnect now. */
+  #dead(): void {
+    const socket = this.#socket;
+    if (!socket || this.#disposed) return;
+    this.#socket = null;
+    this.#stopBeat();
+    socket.onopen = socket.onmessage = socket.onclose = null;
+    socket.close();
+    this.#setStatus('reconnecting');
+    this.#open();
   }
 
   #hello(): void {
@@ -278,6 +345,9 @@ export class RemoteGameService implements GameClient {
         pending.resolve(message.type === 'ack' ? { ok: true, value: undefined } : { ok: false, error: message.error });
         return;
       }
+      case 'pong':
+        this.#pongs = true;
+        return;
       case 'error':
         this.#error = message.message;
         this.#errorCode = message.code;

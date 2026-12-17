@@ -1,7 +1,7 @@
 import { DEFAULT_HOUSE_RULES, newGame, viewFor, type GameAction, type PlayerView } from '@spicy-rummy/engine';
-import { CLOSE_REPLACED, type ClientMessage, type LogEntry, type RoomInfo, type ServerMessage } from '@spicy-rummy/protocol';
+import { CLOSE_REPLACED, HEARTBEAT_MS, SILENCE_MS, type ClientMessage, type LogEntry, type RoomInfo, type ServerMessage } from '@spicy-rummy/protocol';
 import { describe, expect, it } from 'vitest';
-import { RemoteGameService, type SocketLike } from './RemoteGameService.ts';
+import { RemoteGameService, WAKE_CHECK_MS, type SocketLike } from './RemoteGameService.ts';
 
 const setup = { players: 3, deals: 3 as const, rules: { ...DEFAULT_HOUSE_RULES, jokerFreeEnds: false } };
 const view: PlayerView = viewFor(newGame(setup, 'remote'), 1);
@@ -43,6 +43,13 @@ function setupClient(options: { token?: string } = {}) {
   const sockets: FakeSocket[] = [];
   const timers: { fn: () => void; ms: number }[] = [];
   const tokens: string[] = [];
+  const beats: ((() => void) | null)[] = [];
+  const clock = { now: 0 };
+  /** Moves the clock on by one heartbeat and runs the live heartbeat timers. */
+  const beat = () => {
+    clock.now += HEARTBEAT_MS;
+    for (const fn of beats) fn?.();
+  };
   const client = new RemoteGameService({
     url: 'ws://test',
     room: 'K7QX',
@@ -57,11 +64,16 @@ function setupClient(options: { token?: string } = {}) {
     schedule: (fn, ms) => timers.push({ fn, ms }),
     cancel: () => {},
     random: () => 0.5,
+    every: (fn) => (beats.push(fn), beats.length - 1),
+    stopEvery: (handle) => {
+      beats[handle as number] = null;
+    },
+    now: () => clock.now,
   });
   client.start();
   const socket = () => sockets.at(-1)!;
   const runTimers = () => timers.splice(0).forEach((t) => t.fn());
-  return { client, sockets, socket, timers, runTimers, tokens };
+  return { client, sockets, socket, timers, runTimers, tokens, beat, clock };
 }
 
 describe('RemoteGameService', () => {
@@ -179,6 +191,66 @@ describe('RemoteGameService', () => {
     expect(sockets).toHaveLength(2);
     client.wake(); // already trying: nothing more
     expect(sockets).toHaveLength(2);
+  });
+
+  it('pings the server, and drops a link that has gone silent to reconnect at once', () => {
+    const { client, sockets, socket, beat } = setupClient();
+    socket().onopen?.();
+    socket().serverSays(welcome([entry(1)]));
+    beat();
+    expect(socket().sent.at(-1)).toEqual({ type: 'ping' });
+    socket().serverSays({ type: 'pong' });
+    // Long waits for other players are fine: the pongs keep coming.
+    for (let i = 0; i < 10; i++) {
+      beat();
+      socket().serverSays({ type: 'pong' });
+    }
+    expect(client.getStatus()).toBe('open');
+    // Then nothing at all, though the socket never closed (a phone that slept).
+    const dead = socket();
+    for (let t = 0; t <= SILENCE_MS; t += HEARTBEAT_MS) beat();
+    expect(dead.closed).toBe(true);
+    expect(sockets).toHaveLength(2);
+    expect(client.getStatus()).toBe('reconnecting');
+    socket().onopen?.();
+    expect(socket().sent[0]).toMatchObject({ type: 'hello', token: 'tok-1', lastSeq: 1 });
+    // The dead socket's late close changes nothing.
+    dead.drop();
+    socket().serverSays(welcome());
+    expect(client.getStatus()).toBe('open');
+  });
+
+  it('never calls silence dead on a server that does not answer pings', () => {
+    const { client, sockets, socket, beat } = setupClient();
+    socket().onopen?.();
+    socket().serverSays(welcome());
+    for (let t = 0; t <= SILENCE_MS * 3; t += HEARTBEAT_MS) beat();
+    expect(sockets).toHaveLength(1);
+    expect(client.getStatus()).toBe('open');
+  });
+
+  it('checks the link when the page wakes, and reconnects if nothing answers', () => {
+    const { client, sockets, socket, timers, runTimers, beat, clock } = setupClient();
+    socket().onopen?.();
+    socket().serverSays(welcome());
+    beat();
+    socket().serverSays({ type: 'pong' });
+
+    // Woken, and the server answers: nothing changes.
+    client.wake();
+    expect(socket().sent.at(-1)).toEqual({ type: 'ping' });
+    clock.now += 100;
+    socket().serverSays({ type: 'pong' });
+    expect(timers.map((t) => t.ms)).toEqual([WAKE_CHECK_MS]);
+    runTimers();
+    expect(sockets).toHaveLength(1);
+
+    // Woken, and silence: reconnect without waiting for the heartbeat.
+    clock.now += 60_000;
+    client.wake();
+    runTimers();
+    expect(sockets).toHaveLength(2);
+    expect(client.getStatus()).toBe('reconnecting');
   });
 
   it('stops retrying when the room does not exist', () => {

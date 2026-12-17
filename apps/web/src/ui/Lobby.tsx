@@ -9,7 +9,7 @@ import { DealPlan } from './DealPlan.tsx';
 import { describeSetup, GameSettings } from './GameSettings.tsx';
 import { RulesButton } from './Rules.tsx';
 
-type RoomMessage = Exclude<ClientMessage, { type: 'hello' | 'act' }>;
+type RoomMessage = Exclude<ClientMessage, { type: 'hello' | 'act' | 'ping' }>;
 
 export function Lobby({ room, seat, error, onSend, onLeave }: { room: RoomInfo; seat: Seat; error: string | null; onSend: (m: RoomMessage) => void; onLeave: () => void }) {
   const isHost = room.seats[seat]?.host === true;

@@ -19,6 +19,15 @@ export const PROTOCOL_VERSION = 1;
  */
 export const CLOSE_REPLACED = 4000;
 
+/** The client pings the server this often; the server answers with a pong. */
+export const HEARTBEAT_MS = 5_000;
+/**
+ * Hearing nothing at all from the server for this long means the connection is dead,
+ * even if the browser still calls the socket open (a phone that slept, a network that
+ * changed). Silence, not turn length: the pings flow whatever the game is doing.
+ */
+export const SILENCE_MS = 15_000;
+
 const seat = z.number().int().min(0).max(5);
 const cardId = z.number().int().min(0).max(10_000);
 const groups = z.array(z.array(cardId).max(14).readonly()).max(14).readonly();
@@ -56,6 +65,8 @@ export const clientMessageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('start') }),
   /** Host only, during a game: let a bot play a disconnected player's seat, or give it back. */
   z.object({ type: z.literal('handToBot'), seat, level: z.enum(['easy', 'medium', 'hard']).nullable() }),
+  /** Heartbeat: "are you still there?" Answered with a pong, before or after hello. */
+  z.object({ type: z.literal('ping') }),
 ]);
 
 export type ClientMessage = z.infer<typeof clientMessageSchema>;
@@ -104,6 +115,8 @@ export type ServerMessage =
   | { readonly type: 'reject'; readonly clientSeq: number; readonly error: RuleError }
   /** Your move with this clientSeq was accepted (its update has been sent too). */
   | { readonly type: 'ack'; readonly clientSeq: number; readonly seq: number }
+  /** The answer to a ping. */
+  | { readonly type: 'pong' }
   /** Something about the request was wrong (bad message, unknown room, not the host). */
   | { readonly type: 'error'; readonly code: 'bad-message' | 'bad-request' | 'no-room' | 'room-full' | 'not-host' | 'not-in-lobby' | 'bad-token' | 'version' | 'rate-limit' | 'name-taken'; readonly message: string };
 

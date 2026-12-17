@@ -280,6 +280,21 @@ describe('game server over real sockets', () => {
     expect((await create('203.0.113.2')).status).toBe(429); // a made-up header doesn't buy more rooms
   });
 
+  it('answers a heartbeat ping with a pong, before and after hello', async () => {
+    const { port, base } = await startServer();
+    const code = await createRoom(base);
+    const c = new Client(port);
+    await c.opened;
+    c.send({ type: 'ping' });
+    await c.waitFor(is('pong'));
+    const { client } = await joinRoom(port, code, { name: 'Asha' });
+    const from = client.got.length;
+    client.send({ type: 'ping' });
+    await client.waitFor(is('pong'), from);
+    // A ping is not a move or a room change: nobody else hears about it.
+    expect(client.got.slice(from).map((m) => m.type)).toEqual(['pong']);
+  });
+
   it('answers bad input with errors instead of falling over', async () => {
     const { port, base } = await startServer();
     const code = await createRoom(base);

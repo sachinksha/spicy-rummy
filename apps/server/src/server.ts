@@ -102,6 +102,8 @@ export function createGameServer({
       if (!parsed.ok) return conn.send({ type: 'error', code: 'bad-message', message: parsed.error });
       const message = parsed.message;
 
+      // The client's heartbeat: answering proves the whole path (socket, proxy, server) works.
+      if (message.type === 'ping') return conn.send({ type: 'pong' });
       if (message.type === 'hello') {
         if (message.version !== 1) return conn.send({ type: 'error', code: 'version', message: 'Please reload the page to get the latest version.' });
         const room = registry.get(message.room);
