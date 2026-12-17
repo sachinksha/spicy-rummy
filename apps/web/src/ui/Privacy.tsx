@@ -13,11 +13,11 @@ export function PrivacyDialog({ onClose }: { onClose: () => void }) {
       <div className="modal-body">
         <p>
           To learn how the game is played and to find bugs, Spicy Rummy sends anonymous usage data: the game settings you pick, how deals and games end
-          and how long they take, when a game is left unfinished, errors, your browser and screen size, and your country.
+          and how long they take, when a game is left unfinished, errors, your browser and screen size, and your country and region.
         </p>
         <p>
-          It never sends your name or what you type, uses no cookies or accounts, and doesn’t keep your IP address (the country is read from it and the
-          address dropped). A random number stored in this browser tells visits apart. The data is kept on Cloudflare and used only to improve these games.
+          It never sends your name or what you type, uses no cookies or accounts, and doesn’t keep your IP address (the country and region are read from it
+          and the address dropped). A random number stored in this browser tells visits apart. The data is kept on Cloudflare and used only to improve these games.
         </p>
         {reason === 'no-endpoint' ? (
           <p>
