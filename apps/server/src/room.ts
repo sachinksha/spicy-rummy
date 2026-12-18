@@ -125,6 +125,11 @@ export class Room {
       const found = this.#meta.seats.findIndex((s) => s.tokenHash === hash);
       if (found < 0) return this.#refuse(conn, 'bad-token', 'That seat link is not valid for this room.');
       seat = found;
+      // Back after being away, to a seat the host handed to a bot meanwhile: the seat is theirs
+      // again, with the cards where the bot left them. Someone still connected keeps the bot
+      // until the host gives the seat back (the host may have handed it over for being slow).
+      const held = this.#meta.seats[seat]!;
+      if (held.bot !== null && !this.#conns.has(seat) && this.#meta.phase === 'playing') this.#setSeat(seat, { ...held, bot: null });
     } else {
       if (!message.name) return this.#refuse(conn, 'bad-request', 'Give a name to join.');
       if (this.#meta.phase !== 'lobby') return this.#refuse(conn, 'room-full', 'This game has already started.');

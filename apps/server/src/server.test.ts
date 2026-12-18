@@ -316,7 +316,9 @@ describe('game server over real sockets', () => {
   it('serves the web app, falls back to index.html for room links, and never leaves its folder', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'rummy-web-'));
     mkdirSync(join(dir, 'assets'));
+    mkdirSync(join(dir, 'privacy'));
     writeFileSync(join(dir, 'index.html'), '<!doctype html><title>Spicy Rummy</title>');
+    writeFileSync(join(dir, 'privacy', 'index.html'), '<!doctype html><title>Privacy policy</title>');
     writeFileSync(join(dir, 'assets', 'app-1.js'), 'console.log(1)');
     writeFileSync(join(tmpdir(), 'rummy-secret.txt'), 'secret');
     cleanup.push(() => rmSync(dir, { recursive: true, force: true }));
@@ -324,6 +326,7 @@ describe('game server over real sockets', () => {
 
     const page = await fetch(`${base}/r/K7QX`);
     expect(await page.text()).toContain('Spicy Rummy');
+    expect(await (await fetch(`${base}/privacy/`)).text()).toContain('Privacy policy');
     const asset = await fetch(`${base}/assets/app-1.js`);
     expect(asset.headers.get('cache-control')).toContain('immutable');
     expect(await asset.text()).toBe('console.log(1)');

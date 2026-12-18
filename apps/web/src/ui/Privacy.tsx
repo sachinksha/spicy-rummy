@@ -48,6 +48,11 @@ export function PrivacyDialog({ onClose }: { onClose: () => void }) {
             Usage data and reports are deleted after 24 months. To have yours deleted sooner, email {SUPPORT_EMAIL} with this ID: <code>{client.installId}</code>
           </small>
         </p>
+        <p>
+          <a href="/privacy/" target="_blank" rel="noopener noreferrer">
+            Full privacy policy
+          </a>
+        </p>
       </div>
     </Modal>
   );

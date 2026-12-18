@@ -297,6 +297,25 @@ describe('Room game', () => {
     expect(room.info().seats[1]!.bot).toBeNull();
   });
 
+  it('gives a seat back from its bot when that player comes back after being away', () => {
+    const { room, host, friend, runBots } = startedRoom();
+    room.disconnect(1, friend);
+    room.handle(0, { type: 'handToBot', seat: 1, level: 'easy' });
+    playSome(room, [host], runBots, 4);
+    const back = new FakeConn();
+    expect(room.hello(back, hello({ token: 'token-2', lastSeq: 0 }))).toBe(1);
+    expect(room.info().seats[1]).toMatchObject({ name: 'Ravi', bot: null, connected: true });
+    expect(host.last('room')!.room.seats[1]!.bot).toBeNull();
+  });
+
+  it('keeps the bot on a seat whose player never left', () => {
+    const { room, friend } = startedRoom();
+    room.handle(0, { type: 'handToBot', seat: 1, level: 'easy' });
+    room.hello(new FakeConn(), hello({ token: 'token-2', lastSeq: 0 }));
+    expect(friend.closed).toBe(true);
+    expect(room.info().seats[1]!.bot).toBe('easy');
+  });
+
   it('is rebuilt from its stored moves after a restart, with resends still recognised', () => {
     const { room, store, deps, host, friend, runBots } = startedRoom();
     playSome(room, [host, friend], runBots, 10);

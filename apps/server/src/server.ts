@@ -55,7 +55,7 @@ export type ServerOptions = {
 const MAX_DROPPED = 50;
 
 const MAX_MESSAGE_BYTES = 16 * 1024;
-const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json', '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg' };
+const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg' };
 
 export function createGameServer({
   registry,
@@ -213,7 +213,9 @@ function handleHttp(req: IncomingMessage, res: ServerResponse, { registry, stati
     res.writeHead(403).end();
     return;
   }
-  if (!existsSync(file) || statSync(file).isDirectory()) file = join(root, 'index.html');
+  // A folder serves its own index.html (/privacy/), like the hosted site does.
+  if (existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html');
+  if (!existsSync(file)) file = join(root, 'index.html');
   if (!existsSync(file)) {
     res.writeHead(404).end();
     return;
