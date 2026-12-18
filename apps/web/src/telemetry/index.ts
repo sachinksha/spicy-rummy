@@ -10,6 +10,8 @@ import { createTelemetry, hash, type EventData, type Telemetry } from './telemet
 export const APP_ID = 'spicy-rummy';
 export const APP_VERSION: string = import.meta.env.APP_VERSION ?? '0.0.0';
 export const BUILD: string = import.meta.env.BUILD ?? 'dev';
+/** Where players write for help, deletion requests, or when a report can't be sent. */
+export const SUPPORT_EMAIL = 'support@sachinkiranshah.com';
 
 /** The shared collector (game-telemetry on Cloudflare). Production builds only, so development never mixes into real data. */
 const DEFAULT_ENDPOINT = 'https://game-telemetry.game-telemetry.workers.dev';

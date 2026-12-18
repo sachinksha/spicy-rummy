@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { telemetry } from '../telemetry/index.ts';
+import { SUPPORT_EMAIL, telemetry } from '../telemetry/index.ts';
 import { Modal } from './Modal.tsx';
 
 /** What the game collects, and the switch to stop it. */
@@ -42,6 +42,11 @@ export function PrivacyDialog({ onClose }: { onClose: () => void }) {
         )}
         <p>
           <small>Bug reports you send yourself are always sent, with what the report form lists.</small>
+        </p>
+        <p>
+          <small>
+            Usage data and reports are deleted after 24 months. To have yours deleted sooner, email {SUPPORT_EMAIL} with this ID: <code>{client.installId}</code>
+          </small>
         </p>
       </div>
     </Modal>

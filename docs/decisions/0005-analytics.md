@@ -40,7 +40,7 @@ working as the game changes, and serve the author's other games (Ludo, Star Hop)
 - **Bug reports** ("Report a problem" in the footer) go to the same collector, with a
   category (stopped me playing / looked wrong / idea), the recent events and errors, and the
   game record when the player leaves "Attach this game" on. A report replays with "Load a
-  game record". If it can't be sent, the form links to a prefilled GitHub issue.
+  game record". If it can't be sent, the form links to a prefilled email to support@sachinkiranshah.com.
 - **Cross-promotion:** the start screen lists the author's other projects from the shared
   `projects.json` in game-telemetry. Links carry `?ref=spicy-rummy`, so arrivals can be
   traced.

@@ -54,15 +54,15 @@ describe('MoreProjects', () => {
 });
 
 describe('footer dialogs', () => {
-  it('opens the report form, which points to GitHub when it cannot send', async () => {
+  it('opens the report form, which offers an email when it cannot send', async () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Report a problem' }));
     expect(screen.getByRole('dialog', { name: 'Report a problem' })).toBeTruthy();
     expect(screen.queryByLabelText(/Attach this game/)).toBeNull();
     fireEvent.change(screen.getByLabelText('What happened?'), { target: { value: 'Cards overlap on my phone' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
-    const fallback = await screen.findByRole('link', { name: 'Open a GitHub issue instead' });
-    expect(fallback.getAttribute('href')).toContain('https://github.com/sachinksha/spicy-rummy/issues/new?title=Cards+overlap+on+my+phone');
+    const fallback = await screen.findByRole('link', { name: 'Email it to support@sachinkiranshah.com' });
+    expect(fallback.getAttribute('href')).toContain('mailto:support@sachinkiranshah.com?subject=Spicy%20Rummy%3A%20Cards%20overlap%20on%20my%20phone');
   });
 
   it('says the game involves no real money', () => {

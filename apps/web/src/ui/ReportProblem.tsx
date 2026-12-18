@@ -1,9 +1,7 @@
 import { useState } from 'react';
-import { APP_VERSION, BUILD, currentReportContext, telemetry } from '../telemetry/index.ts';
+import { APP_VERSION, BUILD, SUPPORT_EMAIL, currentReportContext, telemetry } from '../telemetry/index.ts';
 import type { ReportCategory } from '../telemetry/telemetry.ts';
 import { Modal } from './Modal.tsx';
-
-const ISSUES_URL = 'https://github.com/sachinksha/spicy-rummy/issues/new';
 
 const CATEGORIES: { value: ReportCategory; label: string }[] = [
   { value: 'blocked', label: 'Something stopped me playing' },
@@ -26,7 +24,8 @@ export function ReportDialog({ onClose }: { onClose: () => void }) {
   const [attachGame, setAttachGame] = useState(true);
   const [sent, setSent] = useState<Sent>({ state: 'idle' });
 
-  const issueUrl = `${ISSUES_URL}?${new URLSearchParams({ title: message.split('\n')[0]!.slice(0, 80), body: `${message}\n\nVersion ${APP_VERSION} (${BUILD})` }).toString()}`;
+  // encodeURIComponent, not URLSearchParams: mail apps show its + signs as they are.
+  const mailUrl = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(`Spicy Rummy: ${message.split('\n')[0]!.slice(0, 80)}`)}&body=${encodeURIComponent(`${message}\n\nVersion ${APP_VERSION} (${BUILD})`)}`;
 
   if (sent.state === 'sent') {
     return (
@@ -77,10 +76,7 @@ export function ReportDialog({ onClose }: { onClose: () => void }) {
         {sent.state === 'failed' && (
           <p className="error" role="alert">
             It couldn’t be sent.{' '}
-            <a href={issueUrl} target="_blank" rel="noopener noreferrer">
-              Open a GitHub issue instead
-            </a>
-            .
+            <a href={mailUrl}>Email it to {SUPPORT_EMAIL}</a> instead.
           </p>
         )}
         <button type="submit" className="primary" disabled={sent.state === 'sending' || message.trim() === ''}>
