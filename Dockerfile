@@ -1,4 +1,4 @@
-# The game server, serving the built web app too: one container for online play (Fly.io, see fly.toml).
+# The Node game server, serving the built web app too, as one container (for self-hosting; the hosted game runs on Cloudflare, apps/worker).
 # Build:  podman build -t spicy-rummy .   (or docker build)
 # Run:    podman run -p 8787:8787 -v rummy-data:/data spicy-rummy
 
@@ -13,7 +13,7 @@ COPY packages/bots/package.json packages/bots/
 COPY packages/protocol/package.json packages/protocol/
 RUN npm ci
 COPY . .
-# The commit being built, for analytics (CI passes it: flyctl deploy --build-arg BUILD_SHA=...).
+# The commit being built, for analytics (podman build --build-arg BUILD_SHA=...).
 ARG BUILD_SHA=dev
 RUN BUILD_SHA=$BUILD_SHA npm run build && npm run build:server
 
@@ -25,6 +25,6 @@ ENV NODE_ENV=production PORT=8787 DATA_DIR=/data
 COPY apps/server/package.json apps/server/
 COPY --from=build /app/apps/server/dist apps/server/dist
 COPY --from=build /app/apps/web/dist apps/web/dist
-# Runs as root: a new Fly volume is owned by root, and the server writes its rooms there.
+# Runs as root: a new volume is usually owned by root, and the server writes its rooms there.
 EXPOSE 8787
 CMD ["node", "apps/server/dist/main.js"]

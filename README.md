@@ -4,7 +4,7 @@ A web version of my own 13-card Indian Rummy variant, played against bots or wit
 
 It is free to play and always will be: no real money, no betting, no prizes, no in-app purchases.
 
-**Play it: [rummy.sachinkiranshah.com](https://rummy.sachinkiranshah.com)**. Play against bots, or press **Create a room** and share the link with friends. The old addresses (spicy-rummy.fly.dev and spicy-rummy.vercel.app) redirect there, room links included.
+**Play it: [rummy.sachinkiranshah.com](https://rummy.sachinkiranshah.com)**. Play against bots, or press **Create a room** and share the link with friends. The old address spicy-rummy.vercel.app redirects there, room links included.
 
 - **[Rulebook](docs/rulebook.md)** (the spec: rules R1–R30, player aids P1–P5). The player-facing part is bundled in the game as `apps/web/src/content/rules.md`; update it when the rulebook changes.
 - **[Architecture](docs/architecture.md)**: the engine, hidden information, the action log, bots, UI and online play, with the milestone plan.
@@ -45,32 +45,30 @@ Open the address the server prints (for example `http://192.168.1.5:8787`), pres
 
 In development, `npm run dev` forwards `/api` and `/ws` to the server on port 8787; start Vite with `--host` if phones should reach it.
 
-## Hosting online (Fly.io)
+## Hosting online (Cloudflare)
 
-The same server runs on [Fly.io](https://fly.io) at [rummy.sachinkiranshah.com](https://rummy.sachinkiranshah.com) (a custom domain on the `spicy-rummy` Fly app), as one app that serves the game and its online rooms. `Dockerfile` builds it (the web app, and the server bundled into one file) and `fly.toml` configures it: Singapore region (the closest to India), one small machine, a 1 GB volume at `/data` for saved rooms. The machine stops when nobody is connected and starts again on the next visit, taking a few seconds; rooms reload from the volume. This fits in Fly's Free plan ($5 of usage a month). `CANONICAL_ORIGIN` and `REDIRECT_HOSTS` in `fly.toml` make the server redirect page requests for spicy-rummy.fly.dev to the custom domain (not WebSockets or `/api/info`, so open games and health checks carry on). The Vercel project now only redirects (`vercel.json`). A build served without a game server checks `/api/info`, and where there's none it links to the online site (`ONLINE_URL`, set by `VITE_ONLINE_URL`) instead of showing rooms.
+The hosted game runs on Cloudflare at [rummy.sachinkiranshah.com](https://rummy.sachinkiranshah.com), on the Workers Free plan. `apps/worker` is a Worker that serves the built web app as static assets and answers `/api/*` and `/ws`. Each room is its own Durable Object, named by its code (`apps/worker/src/room-object.ts`). It runs the same `Room` class as the Node server and keeps the room's meta and its move log in the object's own SQLite storage. The Node server (`npm run server`) is still how you play on a home network. Why it works this way: [ADR 0006](docs/decisions/0006-cloudflare-hosting.md). Until December 2026 the game ran on Fly.io, and it moved when Fly's free credit ran out.
 
-First time:
+The socket address carries the room (`/ws?room=K7QX`), so the Worker can send it to the right object before `hello`. A page from before that change gets a "please reload" error.
+
+Deploy by hand (CI has no Cloudflare secret, as with game-telemetry and peer-signal):
 
 ```sh
-# install flyctl: https://fly.io/docs/flyctl/install/
-fly auth signup                     # or: fly auth login
-fly apps create spicy-rummy         # pick another name if it's taken, and set `app` in fly.toml to match
-fly volumes create rummy_data --size 1 --region sin
-fly deploy --ha=false               # rooms live in one machine's memory: never run two
+npx wrangler login            # once
+npm run deploy                # builds the web app with this commit's id, then wrangler deploy
+npx wrangler tail spicy-rummy # live logs
 ```
 
-After that, every push to `main` deploys automatically once the checks pass (the `deploy` job in `.github/workflows/ci.yml`). It needs a repository secret `FLY_API_TOKEN`, made with `fly tokens create deploy -a spicy-rummy`. `fly deploy --ha=false` ships the current folder by hand, and `fly logs` shows the server's output. On Fly the server keys its room limit on the player's address that Fly's proxy reports (`TRUST_PROXY`, on automatically when `FLY_APP_NAME` is set). It also doesn't list its own network addresses.
-
-To try the container locally: `podman build -t spicy-rummy . && podman run -p 8787:8787 -v rummy-data:/data spicy-rummy` (or `docker`).
+On the first deploy, Cloudflare creates the DNS record and certificate for the custom domain (`routes` in `apps/worker/wrangler.toml`). `npm run dev -w @spicy-rummy/worker` runs it locally (after `npm run build`). `E2E_SERVER=worker npm run e2e` runs the browser tests against it, and `apps/worker/test` drives it over HTTP and WebSockets under `wrangler dev`.
 
 ### Where it runs
 
-| | Fly.io | Vercel | Your machine |
+| | Cloudflare | Vercel | Your machine |
 |---|---|---|---|
-| Address | rummy.sachinkiranshah.com | spicy-rummy.vercel.app (redirects to Fly) | `npm run server` |
+| Address | rummy.sachinkiranshah.com | spicy-rummy.vercel.app (redirects to Cloudflare) | `npm run server` |
 | Against bots | yes | redirects | yes |
 | Online rooms | yes | redirects | yes, on your network |
-| Deploys | push to `main` (CI, after checks) | push to `main` (Vercel) | n/a |
+| Deploys | `npm run deploy`, by hand | push to `main` (Vercel) | n/a |
 
 Games against bots run entirely in the browser: they use no server and cost nothing anywhere.
 
@@ -78,19 +76,17 @@ Games against bots run entirely in the browser: they use no server and cost noth
 
 The game sends anonymous usage events (setups, deal and game results, abandoned games, errors, device, country and region, never names or IP addresses) and players' bug reports to [game-telemetry](https://github.com/sachinksha/game-telemetry), a free Cloudflare Worker shared by the author's games. The footer has **Privacy** (what's collected, and an opt-out) and **Report a problem**. Why it works this way: [ADR 0005](docs/decisions/0005-analytics.md). Production builds send to `DEFAULT_ENDPOINT` in `apps/web/src/telemetry/index.ts`; development and tests send nothing unless `VITE_TELEMETRY_URL` is set (for example to a local `npm run dev` of game-telemetry).
 
-### Limits and costs on Fly (December 2026)
+### Limits and costs on Cloudflare (December 2026)
 
-Estimates, not measured on Fly: the load test below ran on a laptop.
+The free plan has daily limits that reset at 00:00 UTC. Past a limit, requests fail until the reset; nothing is billed.
 
-- **Games at once:** many rooms share the one machine (up to 6 players each). The code caps the server at 1000 rooms, but the machine (256 MB, a share of one CPU) runs out first. The laptop load test ran 100 rooms with hard bots in about 270 MB, so expect roughly **20–40 games at once** to stay smooth. Past that it may slow down or restart. Rooms are saved, so a restart loses no games; players see a brief reconnect. Hard bots cost the most, because their solver runs on the server's main thread.
-- **Other limits:** each device can create 1 room a minute (bursts of 5), and each player can send 10 messages a second. Rooms nobody is in are removed after a day, or a week for a game left halfway.
-- **Storage:** a 5-deal room is very roughly 100 KB on the 1 GB volume. Thousands would fit, and old rooms are removed anyway.
-- **Data:** every move sends each player their view of the table, a few MB per online game. Fly charges $0.12/GB for traffic to India, so 100 games cost cents.
-- **Cost:** the Free plan includes $5 of usage a month. The machine is about $2.19 a month if it ran all month, but it's only billed while running, and it stops when nobody is connected. The volume is $0.15 a month. Casual play stays well under $5; past it, Fly bills the card on file and nothing is switched off.
-- **Cold start:** after a quiet spell, the first visit waits while the machine starts. To keep that short, the image runs the server as one bundled file (`npm run build:server`) instead of about 30 TypeScript sources. In the container on a laptop, limited to a quarter of a CPU, Node took about 0.8 s to start listening, down from 2.9 s.
-- **Distance:** the server is in Singapore (Fly has no Mumbai region), adding roughly 50–80 ms per move from India. That's fine for a card game.
-- **Deploys:** every push to `main`, docs included, restarts the machine. Players in a game reconnect within seconds.
-- **If it outgrows this:** first raise `memory` in `fly.toml` to 512 MB, about $1 a month more. After that, move bots off the main thread (`docs/architecture.md`, 8d).
+- **Requests: 100,000 a day.** Opening a socket counts as one request, and 20 incoming socket messages count as one more. Each player's heartbeat (every 5 s) is the main traffic, about 36 requests an hour per player, so the plan covers roughly 2,500 player-hours a day.
+- **Duration: 13,000 GB-s a day,** about 28 hours of a room object being awake. Between messages the object hibernates and costs nothing. Heartbeats are answered without waking it (`setWebSocketAutoResponse`), and bot turns keep it awake only for their delay.
+- **Storage rows: 5 million reads and 100,000 writes a day.** A move writes one row, so a 5-deal game writes about 250. When a hibernated room wakes, it rebuilds itself by reading its whole log (about 200 rows late in a game). Reads are the limit to watch if many games run each day.
+- **CPU:** the free plan allows about 10 ms of CPU per event. The slowest hard-bot move measured about 5 ms in Node, and a replay about 1 ms.
+- **Other limits:** each address can create 5 rooms a minute (a Workers rate-limit binding), and each player can send 10 messages a second (bursts of 40). Rooms nobody is in are deleted by an alarm after a day, or after a week for a game left halfway.
+- **Distance:** each room's object starts in a Cloudflare data centre near the player who created it, so there's no fixed region.
+- **Deploys:** a deploy restarts the room objects, and players reconnect within seconds. Rooms reload from storage.
 
 ## Conventions
 
@@ -113,7 +109,7 @@ npm run tournament -w @spicy-rummy/bots -- 60
 
 ## Versions
 
-Each release has a version number (`version` in the root package.json) and a git tag like `v1.2.0`. The game shows it in the footer, with the exact commit in its tooltip. Every push to `main` still deploys; the commit tells those deploys apart, and the version names the releases worth naming.
+Each release has a version number (`version` in the root package.json) and a git tag like `v1.2.0`. The game shows it in the footer, with the exact commit in its tooltip. Deploys don't have to be releases (`npm run deploy` ships whatever is checked out); the commit tells deploys apart, and the version names the releases worth naming.
 
 - **Patch** (1.0.**1**): fixes only.
 - **Minor** (1.**1**.0): something new or changed that players would notice.

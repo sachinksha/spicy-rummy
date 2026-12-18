@@ -29,7 +29,8 @@ export const resetOnlineSupport = (): void => {
   support = null;
 };
 
-export const socketUrl = (): string => `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`;
+/** The room is in the address so the hosted server (one Durable Object per room) can route the socket before hello. */
+export const socketUrl = (code: string): string => `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?room=${encodeURIComponent(code.toUpperCase())}`;
 
 export class ServerUnreachable extends Error {
   constructor() {

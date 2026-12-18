@@ -5,7 +5,7 @@ import { DEFAULT_HOUSE_RULES, type GameSetup } from '@spicy-rummy/engine';
 import { Room, type RoomDeps, type RoomMeta, type RoomStore, type StoredMove } from './room.ts';
 
 /** No 0/O or 1/I, so a code read aloud across the table is never ambiguous. */
-const CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+export const CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const DEFAULT_SETUP: GameSetup = { players: 3, deals: 5, rules: DEFAULT_HOUSE_RULES };
 
 export type RegistryStore = RoomStore & { loadAll(): { meta: RoomMeta; moves: StoredMove[] }[]; deleteRoom(code: string): void };

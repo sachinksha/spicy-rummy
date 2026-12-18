@@ -17,6 +17,9 @@
       "path": "apps/server"
     },
     {
+      "path": "apps/worker"
+    },
+    {
       "path": "e2e"
     }
   ]

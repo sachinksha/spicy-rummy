@@ -17,7 +17,13 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
-  webServer: {
+  // E2E_SERVER=worker: the same tests against the hosted server (Cloudflare Worker, run by wrangler dev).
+  webServer: process.env.E2E_SERVER === 'worker' ? {
+    command: `npm run build && npx wrangler dev -c apps/worker/wrangler.toml --ip 127.0.0.1 --port ${PORT} --persist-to e2e/.data/wrangler`,
+    url: `http://127.0.0.1:${PORT}/api/info`,
+    reuseExistingServer: !process.env.CI,
+    timeout: 120_000,
+  } : {
     command: 'npm run build && npm run build:server && npm run start:bundle -w @spicy-rummy/server',
     url: `http://127.0.0.1:${PORT}/api/info`,
     reuseExistingServer: !process.env.CI,

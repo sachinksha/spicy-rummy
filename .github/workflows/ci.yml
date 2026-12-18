@@ -37,6 +37,10 @@ jobs:
       - if: steps.browsers.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
       - run: npm run e2e
+      # The same tests against the hosted server (the Cloudflare Worker, under wrangler dev).
+      - run: npm run e2e
+        env:
+          E2E_SERVER: worker
       - if: failure()
         uses: actions/upload-artifact@v7
         with:
@@ -45,21 +49,3 @@ jobs:
             playwright-report
             test-results
           retention-days: 7
-
-  # Ships main to Fly.io (https://spicy-rummy.fly.dev) once the checks pass. Needs the repository
-  # secret FLY_API_TOKEN: create one with `fly tokens create deploy -a spicy-rummy`.
-  deploy:
-    needs: [check, e2e]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    # One deploy at a time; a newer push waits for the running one instead of racing it.
-    concurrency:
-      group: fly-deploy
-      cancel-in-progress: false
-    steps:
-      - uses: actions/checkout@v7
-      - uses: superfly/flyctl-actions/setup-flyctl@master
-      # --ha=false: rooms live in one machine's memory, so never start a second one.
-      - run: flyctl deploy --remote-only --ha=false --build-arg BUILD_SHA=${{ github.sha }}
-        env:
-          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}

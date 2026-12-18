@@ -168,6 +168,15 @@ export class Room {
     this.#broadcastRoom();
   }
 
+  /**
+   * Put back a connection that was already open when this room was rebuilt from storage (on
+   * Cloudflare, a Durable Object that slept and woke up again). The player already has the room and
+   * their view, so nothing is sent.
+   */
+  reattach(seat: Seat, conn: Connection): void {
+    if (this.#meta.seats[seat]?.kind === 'human') this.#conns.set(seat, conn);
+  }
+
   /** Everything but hello, from a seat that has already said hello. */
   handle(seat: Seat, message: Exclude<ClientMessage, { type: 'hello' | 'ping' }>): void {
     const conn = this.#conns.get(seat);

@@ -9,7 +9,7 @@ afterEach(cleanup);
 const LIST = {
   author: { name: 'Sachin Kiran Shah', github: 'https://github.com/sachinksha' },
   projects: [
-    { id: 'spicy-rummy', kind: 'game', name: 'Spicy Rummy', blurb: 'This one', url: 'https://spicy-rummy.fly.dev', source: '', show: true },
+    { id: 'spicy-rummy', kind: 'game', name: 'Spicy Rummy', blurb: 'This one', url: 'https://rummy.sachinkiranshah.com', source: '', show: true },
     { id: 'notes', kind: 'writing', name: 'Notes', blurb: 'Writing', url: 'https://github.com/sachinksha/notes', source: '', show: true },
     { id: 'ludo', kind: 'game', name: 'Ludo', blurb: 'Board game', url: 'https://ludo.example/', source: '', show: true },
     { id: 'hidden', kind: 'game', name: 'Hidden', blurb: 'Half done', url: 'https://hidden.example/', source: '', show: false },

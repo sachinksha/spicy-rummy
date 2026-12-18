@@ -17,7 +17,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test",
-    "server": "npm run start -w @spicy-rummy/server"
+    "server": "npm run start -w @spicy-rummy/server",
+    "deploy": "BUILD_SHA=$(git rev-parse HEAD) npm run build && npm run deploy -w @spicy-rummy/worker"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",
@@ -25,5 +26,8 @@
     "oxlint": "^1.97.0",
     "typescript": "~7.0.2",
     "vitest": "^5.1.2"
+  },
+  "allowScripts": {
+    "workerd@1.20261216.1": true
   }
 }

@@ -5,9 +5,8 @@ import { useState } from 'react';
 import { createRoom, isOnlineSite, ONLINE_URL, roomExists } from '../game/online.ts';
 import { useOnlineSupport } from '../game/useOnlineSupport.ts';
 
-/** The free server's limits, shown under the room controls when hosted. Matches fly.toml and rooms.ts. */
-export const FREE_SERVER_NOTE =
-  'Free server: after a quiet spell it takes a few seconds to wake up. Rooms nobody is in are cleared after a day, a game left halfway after a week.';
+/** The free server's limits, shown under the room controls when hosted. Matches ROOM_TTL in apps/server/src/rooms.ts. */
+export const FREE_SERVER_NOTE = 'Free server: rooms nobody is in are cleared after a day, a game left halfway after a week.';
 
 const onlineHost = new URL(ONLINE_URL).host;
 

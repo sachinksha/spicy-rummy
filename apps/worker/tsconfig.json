@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": ["@cloudflare/workers-types", "node"],
+    "outDir": "../../node_modules/.tsbuild/worker"
+  },
+  "include": ["src", "test"],
+  "references": [{ "path": "../server" }, { "path": "../../packages/engine" }, { "path": "../../packages/bots" }, { "path": "../../packages/protocol" }]
+}

@@ -1,0 +1,22 @@
+{
+  "name": "@spicy-rummy/worker",
+  "private": true,
+  "version": "0.0.0",
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "description": "The hosted Spicy Rummy server on Cloudflare: a Worker serves the web app and sends each room to its own Durable Object.",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "@spicy-rummy/bots": "*",
+    "@spicy-rummy/engine": "*",
+    "@spicy-rummy/protocol": "*"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261209.1",
+    "@types/node": "^24.19.5",
+    "wrangler": "^4.174.0"
+  }
+}

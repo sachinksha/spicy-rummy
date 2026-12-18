@@ -102,7 +102,7 @@ function Room({ code, onLeave }: { code: string; onLeave: () => void }) {
 }
 
 function connect(code: string, as: { token: string } | { name: string }): RemoteGameService {
-  return new RemoteGameService({ url: socketUrl(), room: code, ...as, onToken: (token) => saveToken(code, token) });
+  return new RemoteGameService({ url: socketUrl(code), room: code, ...as, onToken: (token) => saveToken(code, token) });
 }
 
 function Connected({ client, onLeave, onBadToken, onNameTaken }: { client: RemoteGameService; onLeave: () => void; onBadToken: () => void; onNameTaken: (message: string) => void }) {
