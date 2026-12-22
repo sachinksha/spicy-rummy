@@ -53,7 +53,7 @@ test('two people play a turn each in an online room', async ({ browser }) => {
   const card = handCards(first).first();
   const label = (await card.getAttribute('aria-label'))!.replace(/, just drawn$/, '');
   await card.click();
-  await first.getByRole('button', { name: 'Discard selected' }).click();
+  await first.getByRole('button', { name: 'Discard', exact: true }).click();
   await expect(handCards(first)).toHaveCount(13);
 
   // The discard waits out the undo window on the server before play moves on.

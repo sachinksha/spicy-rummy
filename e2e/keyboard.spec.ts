@@ -43,7 +43,7 @@ test('keys are printed on the buttons, and a tip for the rest goes once the play
   await startBotGame(page);
   const actions = page.getByRole('toolbar', { name: 'Actions' });
   // The printed key doesn't change the button's name; screen readers get aria-keyshortcuts.
-  await expect(actions.getByRole('button', { name: 'Discard selected', exact: true }).locator('kbd')).toHaveText('X');
+  await expect(actions.getByRole('button', { name: 'Discard', exact: true }).locator('kbd')).toHaveText('X');
   await expect(actions.getByRole('button', { name: 'Declare', exact: true }).locator('kbd')).toHaveText('D');
   await expect(page.locator('[data-anchor="stock"] kbd')).toHaveText('S');
 

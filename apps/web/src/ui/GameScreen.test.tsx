@@ -89,7 +89,7 @@ describe('table feedback: grouping and drawn card', () => {
     const cards = () => hand().getAllByRole('button', { pressed: false }).filter((b) => b.classList.contains('card'));
     fireEvent.click(cards()[0]!);
     fireEvent.click(cards()[0]!);
-    fireEvent.click(screen.getByText('Group selected'));
+    fireEvent.click(screen.getByRole('button', { name: 'Group' }));
     expect(screen.getByText('Ungrouped (11)')).toBeTruthy();
     expect(screen.queryByText('Remove from group')).toBeNull();
     fireEvent.click(hand().getAllByRole('button').find((b) => b.classList.contains('card'))!); // first card is in the group
@@ -142,7 +142,7 @@ describe('GameScreen between deals', () => {
     render(<GameScreen service={s} onNewGame={() => {}} />);
     const cards = screen.getByText('Ungrouped (13)').closest('.group')!.querySelectorAll('[data-card-id]');
     for (const c of [...cards]) fireEvent.click(within(c as HTMLElement).getByRole('button'));
-    fireEvent.click(screen.getByRole('button', { name: 'Group selected' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Group' }));
     expect(screen.queryByText('Ungrouped (13)')).toBeNull();
     const firstHand = new Set(s.getView(0).hand.map((c) => c.id));
 

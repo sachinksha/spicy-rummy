@@ -392,8 +392,8 @@ export function GameScreen({ service, onNewGame, online, header, info }: GameScr
         />
 
         <div className="actions" role="toolbar" aria-label="Actions">
-          <button type="button" disabled={liveSelection.size === 0} onClick={() => groupSelected(layout.groups.length)} {...key('Group selected', 'G')}>
-            Group selected
+          <button type="button" disabled={liveSelection.size === 0} onClick={() => groupSelected(layout.groups.length)} {...key('Group the selected cards', 'G')}>
+            Group
             <KeyHint k="G" />
           </button>
           {selectedInGroups && (
@@ -411,8 +411,8 @@ export function GameScreen({ service, onNewGame, online, header, info }: GameScr
             Auto-arrange
             <KeyHint k="A" />
           </button>
-          <button type="button" disabled={!canDiscard} onClick={discardSelected} {...key('Discard selected', 'X')}>
-            Discard selected
+          <button type="button" disabled={!canDiscard} onClick={discardSelected} {...key('Discard the selected card', 'X')}>
+            Discard
             <KeyHint k="X" />
           </button>
           {has('undoDiscard') && (

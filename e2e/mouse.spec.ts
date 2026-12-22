@@ -35,7 +35,7 @@ test('play a turn with the mouse: draw from the stock, select a card, discard it
   const card = handCards(page).first();
   const id = await cardId(card);
   await card.click();
-  await page.getByRole('button', { name: 'Discard selected' }).click();
+  await page.getByRole('button', { name: 'Discard', exact: true }).click();
 
   await expect(handCards(page)).toHaveCount(13);
   await expect(page.locator(`.hand [data-card-id="${id}"]`)).toHaveCount(0);
