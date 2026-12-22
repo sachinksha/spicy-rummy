@@ -144,14 +144,23 @@ export function Hand({ view, layout, selected, drawn = null, onToggle, onAddToGr
                   </kbd>
                 )}
                 <span className="group-label">{GROUP_LABEL[kind]}</span>
+                {/* Icons, not words, so the header never makes a group wider than its cards. */}
+                <span className="group-tools">
                 {hasSelection && (
-                  <button type="button" className="link" onClick={() => onAddToGroup(index)}>
-                    Add here
+                  <button
+                    type="button"
+                    className="group-icon group-add"
+                    onClick={() => onAddToGroup(index)}
+                    aria-label={`Add the selected cards to ${GROUP_LABEL[kind]}`}
+                    title="Add the selected cards here"
+                  >
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>
                   </button>
                 )}
-                <button type="button" className="link" onClick={() => onUngroup(index)} aria-label={`Ungroup ${GROUP_LABEL[kind]}`}>
-                  Ungroup
+                <button type="button" className="group-icon group-ungroup" onClick={() => onUngroup(index)} aria-label={`Ungroup ${GROUP_LABEL[kind]}`} title="Ungroup">
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
                 </button>
+                </span>
               </div>
               <SortableContext items={ids.map(cardKey)} strategy={horizontalListSortingStrategy}>
                 <div className="cards">{cardsOf(ids, view.hand).map(renderCard)}</div>

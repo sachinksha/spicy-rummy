@@ -357,6 +357,23 @@ body:has(.overlay) { overflow: hidden; }
 .group.dragging { opacity: 0.4; }
 .group-ghost { padding: 10px 14px; font-weight: 600; background: var(--panel); border: 2px solid var(--accent); }
 .group-head { padding-right: 20px; }
+/* The head takes the group's width but never sets it (inline-size containment): the cards decide
+   how wide a group is, so the + appearing on a selection can't push groups onto separate rows.
+   The label wraps instead. */
+.group-head { contain: inline-size; align-items: center; flex-wrap: wrap; row-gap: 4px; }
+/* Beside the label when both fit; on their own line, at the right, in a narrow group. */
+.group-tools { display: flex; gap: 6px; margin-left: auto; }
+.group-label { flex: 1 1 auto; min-width: 0; line-height: 1.15; }
+.group-icon {
+  flex: none; display: grid; place-items: center; width: 22px; height: 22px; padding: 0;
+  border-radius: 50%; border: 1px solid rgb(255 255 255 / 0.3); background: rgb(0 0 0 / 0.2); color: var(--felt-quiet);
+}
+.group-icon svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.group-icon:hover, .group-icon:focus-visible { color: var(--felt-ink); border-color: currentColor; }
+.group-add { background: var(--accent); border-color: var(--accent); color: #2a2100; }
+.group-add:hover, .group-add:focus-visible { color: #2a2100; filter: brightness(1.1); }
+/* Bigger targets for fingers, still smaller than the words were. */
+@media (pointer: coarse) { .group-icon { width: 26px; height: 26px; } }
 
 /* Hands fan out: cards overlap so 14 fit in a row; the left strip (corner index) stays visible. */
 /* Every card overlaps the one before; the row's left padding makes room, so wrapped rows line up too.
