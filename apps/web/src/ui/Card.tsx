@@ -18,16 +18,18 @@ type CardProps = {
   small?: boolean;
   /** Just drawn: highlighted so it's easy to find. */
   fresh?: boolean;
+  /** On phones, show the big rank-and-suit face (as small cards do) at full card size: for the table piles. */
+  compactOnPhone?: boolean;
 };
 
-export function Card({ card, ctx, selected = false, onClick, small = false, fresh = false }: CardProps) {
+export function Card({ card, ctx, selected = false, onClick, small = false, fresh = false, compactOnPhone = false }: CardProps) {
   const red = card.kind === 'normal' && (card.suit === 'H' || card.suit === 'D');
   const wild = ctx !== undefined && card.kind === 'normal' && actsAsJoker(card, ctx);
-  const className = ['card', red && 'red', card.kind === 'joker' && 'joker', selected && 'selected', small && 'small', fresh && 'fresh'].filter(Boolean).join(' ');
+  const className = ['card', red && 'red', card.kind === 'normal' && `suit-${card.suit}`, card.kind === 'joker' && 'joker', selected && 'selected', small && 'small', fresh && 'fresh'].filter(Boolean).join(' ');
   const label = `${cardName(card)}${wild ? ', wild joker' : ''}${fresh ? ', just drawn' : ''}`;
   const face = (
     <>
-      <CardFace card={card} compact={small} />
+      <CardFace card={card} compact={small} compactOnPhone={compactOnPhone && !small} />
       {wild && <span className="card-badge">wild</span>}
       {fresh && <span className="card-badge new">new</span>}
     </>

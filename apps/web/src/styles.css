@@ -7,6 +7,9 @@
   --card: #fffdf7;
   --card-ink: #1d1d1f;
   --card-red: #c0262d;
+  /* Four-colour suits (html.four-colour): clubs and diamonds get their own colours. */
+  --card-club: #12773a;
+  --card-diamond: #1d5fc4;
   --card-back: #7a2431;
   --accent: #f2c14e;
   --good: #7fd18b;
@@ -115,6 +118,8 @@ button.link { padding: 0 4px; border: 0; background: none; text-decoration: unde
 button.card:hover:not(:disabled) { background: var(--card); }
 @media (hover: hover) { button.card:hover:not(:disabled):not(.selected) { transform: translateY(-3px); } }
 .card.red { color: var(--card-red); }
+.four-colour .card.suit-C { color: var(--card-club); }
+.four-colour .card.suit-D { color: var(--card-diamond); }
 .card.joker { font-size: 1.6rem; }
 .card.selected { transform: translateY(-14px); box-shadow: 0 0 0 3px var(--accent), 0 8px 14px rgb(0 0 0 / 0.5); }
 /* Selected cards also take a gold tint, so the visible strip of an overlapped card still shows it. */
@@ -274,7 +279,7 @@ body:has(.overlay) { overflow: hidden; }
 @media (max-width: 520px) {
   .table-top { height: 420px; }
   .seat-discards { padding: 2px 3px; gap: 2px; }
-  .seat-discards .card.small { width: 22px; height: 31px; font-size: 0.6rem; }
+  .seat-discards .card.small { width: 25px; height: 35px; font-size: 0.6rem; }
   .seat-discards .discard:nth-last-child(n + 3) { display: none; }
   .seat-discards-more { font-size: 0.6rem; }
 }
@@ -310,6 +315,11 @@ body:has(.overlay) { overflow: hidden; }
 .cf-joker-hat-mid { fill: #7a4fc4; }
 .cf-joker-index { font-size: 10.5px; font-weight: 700; fill: #4b2a86; }
 .cf-compact-rank { font-size: 58px; font-weight: 700; }
+.card-svg.adaptive .cf-compact { display: none; }
+@media (max-width: 520px) {
+  .card-svg.adaptive .cf-full { display: none; }
+  .card-svg.adaptive .cf-compact { display: inline; }
+}
 .cf-compact-joker { font-size: 20px; font-weight: 700; fill: #4b2a86; letter-spacing: 1px; }
 .card.joker { font-size: inherit; }
 
@@ -437,6 +447,11 @@ button.rule-link { padding: 0 2px; border: 0; background: none; color: inherit; 
 .game-head .sound-toggle { margin-left: auto; }
 .game-head > button + button { margin-left: 8px; }
 .sound-toggle { min-width: 44px; }
+.suit-colours-toggle { min-width: 44px; padding-inline: 6px; font-size: 1.05rem; line-height: 1; letter-spacing: 1px; }
+.suit-colours-toggle .sct-club { color: #e8e8e8; }
+.suit-colours-toggle .sct-diamond { color: #ff8a8a; }
+.suit-colours-toggle[aria-pressed="true"] .sct-club { color: #5fd38a; }
+.suit-colours-toggle[aria-pressed="true"] .sct-diamond { color: #7fb2ff; }
 
 /* End of deal and game: the result dialog's entrance, and the celebration above it */
 .overlay:has(.result) { animation: overlay-in 0.35s ease-out both; }
@@ -545,6 +560,19 @@ body { overflow-x: clip; }
   .game-head button { padding: 6px 10px; font-size: 0.85rem; }
   .game-head > button + button { margin-left: 0; }
   .table-top { height: 330px; }
+  /* Piles: the open pile and wild joker are what you read, so they get the room; the stock and
+     finish slot stay smaller. Cards grow downward into the space above your seat. */
+  .piles { top: 50%; transform: translate(-50%, -40%); gap: 4px; align-items: flex-end; }
+  .piles .card { width: 40px; height: 56px; }
+  .piles .pile:nth-child(2) .card, .piles .pile:nth-child(3) .card { width: 58px; height: 81px; }
+  .piles .pile-label { max-width: 44px; font-size: 0.75rem; line-height: 1.15; }
+  .piles .pile:nth-child(2) .pile-label, .piles .pile:nth-child(3) .pile-label { max-width: 58px; }
+  /* Five or six players: seats on both sides at mid-height, so the piles stay a little narrower. */
+  :is(.players-5, .players-6) .piles { gap: 3px; }
+  :is(.players-5, .players-6) .piles .pile:nth-child(2) .card, :is(.players-5, .players-6) .piles .pile:nth-child(3) .card { width: 52px; height: 73px; }
+  /* Room for the header buttons: the logo stands for the name. */
+  .game-head h1 .game-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .game-head button { white-space: nowrap; }
   .turn-banner { font-size: 0.9rem; }
   .hand { gap: 8px; }
   .group { padding: 6px; }

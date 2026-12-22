@@ -58,7 +58,7 @@ function Corner({ rank, suit }: { rank: string; suit: Suit }) {
       <text x="12" y="25" className={rank === '10' ? 'cf-rank cf-rank-10' : 'cf-rank'} textAnchor="middle">
         {rank}
       </text>
-      <SuitIcon suit={suit} x={12} y={37} size={15} />
+      <SuitIcon suit={suit} x={12} y={39} size={18} />
     </>
   );
   return (
@@ -194,18 +194,36 @@ function Compact({ card }: { card: Card }) {
   );
 }
 
-export function CardFace({ card, compact = false }: { card: Card; compact?: boolean }) {
+function FullFace({ card }: { card: Card }) {
+  if (card.kind === 'joker') return <Joker />;
   return (
-    <svg className="card-svg" viewBox="0 0 100 140" aria-hidden="true" focusable="false">
+    <>
+      <Corner rank={RANK_TEXT[card.rank]} suit={card.suit} />
+      {card.rank >= 11 ? <Court card={card as NormalCard & { rank: 11 | 12 | 13 }} /> : <Pips card={card} />}
+    </>
+  );
+}
+
+/**
+ * `compact`: the big rank-and-suit face, always. `compactOnPhone`: both faces, and CSS shows the
+ * compact one on narrow screens, where a full face's corner index would be a few pixels across.
+ */
+export function CardFace({ card, compact = false, compactOnPhone = false }: { card: Card; compact?: boolean; compactOnPhone?: boolean }) {
+  return (
+    <svg className={`card-svg${compactOnPhone && !compact ? ' adaptive' : ''}`} viewBox="0 0 100 140" aria-hidden="true" focusable="false">
       {compact ? (
         <Compact card={card} />
-      ) : card.kind === 'joker' ? (
-        <Joker />
-      ) : (
+      ) : compactOnPhone ? (
         <>
-          <Corner rank={RANK_TEXT[card.rank]} suit={card.suit} />
-          {card.rank >= 11 ? <Court card={card as NormalCard & { rank: 11 | 12 | 13 }} /> : <Pips card={card} />}
+          <g className="cf-full">
+            <FullFace card={card} />
+          </g>
+          <g className="cf-compact">
+            <Compact card={card} />
+          </g>
         </>
+      ) : (
+        <FullFace card={card} />
       )}
     </svg>
   );

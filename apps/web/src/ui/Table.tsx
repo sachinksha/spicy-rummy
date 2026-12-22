@@ -77,9 +77,9 @@ export function Table({ view, canDrawStock, canDrawOpen, onDraw, botLabel = () =
           </span>
           {top ? (
             canDrawOpen ? (
-              <Card card={top} ctx={view.meldContext} onClick={() => onDraw('open')} />
+              <Card card={top} ctx={view.meldContext} onClick={() => onDraw('open')} compactOnPhone />
             ) : (
-              <Card card={top} ctx={view.meldContext} />
+              <Card card={top} ctx={view.meldContext} compactOnPhone />
             )
           ) : (
             <span className="card empty" aria-label="Open pile is empty" />
@@ -90,12 +90,12 @@ export function Table({ view, canDrawStock, canDrawOpen, onDraw, botLabel = () =
           <span className="pile-label">Wild joker</span>
           {view.wildJoker.state === 'none' && <span className="card empty" aria-label="No wild joker this deal">none</span>}
           {view.wildJoker.state === 'hidden' && <CardBack label="Wild joker, face down" />}
-          {view.wildJoker.state === 'visible' && <Card card={view.wildJoker.card} />}
+          {view.wildJoker.state === 'visible' && <Card card={view.wildJoker.card} compactOnPhone />}
           {view.wildJoker.state === 'visible' && !view.wildJoker.faceUp && <small>only players who looked</small>}
         </div>
         <div className="pile" data-anchor="finish">
           <span className="pile-label">Finish slot</span>
-          {view.declaration?.finish ? <Card card={view.declaration.finish} /> : view.declaration ? <CardBack label="Finish card, face down" /> : <span className="card empty" />}
+          {view.declaration?.finish ? <Card card={view.declaration.finish} compactOnPhone /> : view.declaration ? <CardBack label="Finish card, face down" /> : <span className="card empty" />}
         </div>
       </div>
       <div className={`seat-you${view.turn === view.seat && view.phase !== 'over' ? ' active' : ''}`} style={{ left: '50%', top: '93%' }}>
