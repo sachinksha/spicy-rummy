@@ -46,7 +46,8 @@ button {
   color: inherit;
   cursor: pointer;
 }
-button:hover:not(:disabled) { background: rgb(255 255 255 / 0.18); }
+/* Cards are buttons too, but keep their own face or back on hover; they lift instead (below). */
+button:not(.card):hover:not(:disabled) { background: rgb(255 255 255 / 0.18); }
 button:disabled { opacity: 0.45; cursor: not-allowed; }
 button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 button.primary { background: var(--accent); color: #2a2100; border-color: transparent; font-weight: 600; }
@@ -112,7 +113,6 @@ button.link { padding: 0 4px; border: 0; background: none; text-decoration: unde
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.4);
   transition: transform 120ms ease, box-shadow 120ms ease;
 }
-button.card:hover:not(:disabled) { background: var(--card); }
 @media (hover: hover) { button.card:hover:not(:disabled):not(.selected) { transform: translateY(-3px); } }
 .card.red { color: var(--card-red); }
 .card.joker { font-size: 1.6rem; }
@@ -123,6 +123,25 @@ button.card:hover:not(:disabled) { background: var(--card); }
 .card.back {
   background: repeating-linear-gradient(45deg, var(--card-back), var(--card-back) 6px, #8f2e3c 6px, #8f2e3c 12px);
   border: 3px solid var(--card);
+}
+/* Other back designs (Settings): sober patterns, each with the same white border. A swatch's own
+   data-back wins over the page's choice, so the settings show every design. */
+:root[data-card-back="navy"] .card.back:not([data-back]), .card.back[data-back="navy"] {
+  background:
+    repeating-linear-gradient(45deg, rgb(255 255 255 / 0.14) 0 1px, transparent 1px 7px),
+    repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.14) 0 1px, transparent 1px 7px),
+    #1e3558;
+}
+:root[data-card-back="charcoal"] .card.back:not([data-back]), .card.back[data-back="charcoal"] {
+  background: radial-gradient(circle, rgb(201 162 39 / 0.75) 0 1px, transparent 1.6px) 0 0 / 7px 7px, #2a2b2f;
+}
+:root[data-card-back="burgundy"] .card.back:not([data-back]), .card.back[data-back="burgundy"] {
+  /* Deep burgundy inside a thin gold frame (the padding shows the gold layer). */
+  padding: 2px;
+  background: linear-gradient(#5e1a26, #4a1420) content-box, #c9a227;
+}
+:root[data-card-back="slate"] .card.back:not([data-back]), .card.back[data-back="slate"] {
+  background: repeating-linear-gradient(90deg, rgb(255 255 255 / 0.13) 0 1px, transparent 1px 5px), #3d4a5c;
 }
 .card.empty { background: transparent; border: 2px dashed rgb(255 255 255 / 0.3); box-shadow: none; color: var(--felt-quiet); font-size: 0.75rem; font-weight: 400; }
 /* Just drawn: a blue edge and a short pulse, then just the NEW badge. Distinct from selection (gold, raised). */
@@ -189,6 +208,7 @@ button.card:hover:not(:disabled) { background: var(--card); }
   .opponent-cards .card { width: 20px; height: 28px; }
   .opponent-cards { gap: 3px; font-size: 0.75rem; }
   .hint-text { display: none; }
+  .table-top .hint-line { display: block; margin: 0; max-width: 100%; text-align: center; color: #b9f0b9; font-size: 0.75rem; line-height: 1.25; }
 }
 .pile { display: grid; gap: 6px; justify-items: center; text-align: center; }
 .pile-label { font-size: 0.8rem; color: var(--felt-quiet); }
@@ -349,6 +369,7 @@ body:has(.overlay) { overflow: hidden; }
 /* P3 turn hints */
 .pile-hint .card { box-shadow: 0 0 0 3px #8be28b, 0 0 14px 2px rgb(139 226 139 / 0.6); }
 .hint-text { max-width: 9rem; color: #b9f0b9; font-size: 0.7rem; line-height: 1.2; }
+.hint-line { display: none; }
 
 /* Group reordering */
 .group { position: relative; }
@@ -479,9 +500,23 @@ button.rule-link { padding: 0 2px; border: 0; background: none; color: inherit; 
 .deal-plan-deal.is-double .deal-plan-points { color: var(--accent); font-weight: 600; }
 .deal-plan-notes { margin: 10px 0 0; padding-left: 18px; font-size: 0.85rem; color: var(--felt-quiet); }
 .lobby-actions { display: flex; gap: 8px; }
-.game-head .sound-toggle { margin-left: auto; }
+.game-head .settings-button { margin-left: auto; }
 .game-head > button + button { margin-left: 8px; }
-.sound-toggle { min-width: 44px; }
+.settings-button { position: relative; min-width: 44px; font-size: 1.1rem; line-height: 1; }
+.settings-muted { position: absolute; top: -6px; right: -6px; font-size: 0.7rem; }
+.setup-head-buttons { display: flex; gap: 8px; }
+.settings { display: grid; gap: 16px; }
+.settings-switch { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.settings-backs { border: 0; margin: 0; padding: 0; }
+.settings-backs legend { font-weight: 600; margin-bottom: 8px; }
+.back-choices { display: flex; flex-wrap: wrap; gap: 12px; }
+.back-choice { position: relative; display: grid; justify-items: center; gap: 6px; width: 84px; text-align: center; font-size: 0.75rem; cursor: pointer; }
+.back-choice input { position: absolute; opacity: 0; pointer-events: none; }
+.back-choice .card { width: 52px; height: 73px; transition: box-shadow 120ms ease; }
+.back-choice:has(input:checked) .card { box-shadow: 0 0 0 3px var(--accent), 0 2px 6px rgb(0 0 0 / 0.4); }
+.back-choice:has(input:focus-visible) .card { outline: 2px solid #fff; outline-offset: 3px; }
+.back-choice:has(input:checked) .back-name { color: var(--accent); font-weight: 600; }
+.settings-note { margin: 0; font-size: 0.8rem; color: var(--felt-quiet); }
 
 
 /* End of deal and game: the result dialog's entrance, and the celebration above it */

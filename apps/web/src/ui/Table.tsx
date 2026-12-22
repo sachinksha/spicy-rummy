@@ -98,6 +98,12 @@ export function Table({ view, canDrawStock, canDrawOpen, onDraw, botLabel = () =
           {view.declaration?.finish ? <Card card={view.declaration.finish} compactOnPhone /> : view.declaration ? <CardBack label="Finish card, face down" /> : <span className="card empty" />}
         </div>
       </div>
+      {/* P3 on phones: the piles are too narrow for the hint under the open card, so it gets its own line (CSS shows one or the other). */}
+      {openHint && (
+        <p className="hint-line">
+          Open pile: {openHint}
+        </p>
+      )}
       <div className={`seat-you${view.turn === view.seat && view.phase !== 'over' ? ' active' : ''}`} style={{ left: '50%', top: '93%' }}>
         You{view.dealer === view.seat && <span className="tag">dealer</span>}
         {view.seats[view.seat]?.dropped && <span className="tag dropped">dropped</span>}

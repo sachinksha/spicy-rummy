@@ -9,6 +9,7 @@ import { Logo } from './Logo.tsx';
 import { GameSettings } from './GameSettings.tsx';
 import { PlayOnline } from './PlayOnline.tsx';
 import { RulesButton } from './Rules.tsx';
+import { SettingsButton } from './Settings.tsx';
 import { IS_TOUCH, useShortcuts } from '../game/useShortcuts.ts';
 
 export type BotChoice = BotLevel | 'mixed';
@@ -85,7 +86,10 @@ export function SetupScreen({ onStart, saved: savedRecord = null, onResume, onOn
           <Logo size={44} />
           Spicy Rummy
         </h1>
-        <RulesButton />
+        <div className="setup-head-buttons">
+          <SettingsButton />
+          <RulesButton />
+        </div>
       </div>
       {saved && onResume && (
         <div className="resume">

@@ -14,7 +14,7 @@ import { DiscardsDialog } from './DiscardPiles.tsx';
 import { Hand } from './Hand.tsx';
 import { RulesDialog } from './Rules.tsx';
 import { Logo } from './Logo.tsx';
-import { SoundToggle } from './SoundToggle.tsx';
+import { SettingsButton } from './Settings.tsx';
 import { useSounds } from '../game/useSounds.ts';
 import { playSound } from '../game/sound.ts';
 import { Celebration, useEndMoment } from './Celebration.tsx';
@@ -326,7 +326,7 @@ export function GameScreen({ service, onNewGame, online, header, info }: GameScr
           <Logo />
           Spicy Rummy
         </h1>
-        <SoundToggle />
+        <SettingsButton />
         {!IS_TOUCH && (
           <button type="button" onClick={() => setKeysOpen(true)} aria-keyshortcuts="?" title="Keyboard shortcuts (?)">
             Keys
