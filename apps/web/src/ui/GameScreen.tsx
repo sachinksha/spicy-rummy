@@ -9,6 +9,7 @@ import { useGameLog, usePlayerView } from '../game/useGame.ts';
 import { trackLeave, useGameTelemetry, type GameInfo } from '../telemetry/gameEvents.ts';
 import { CardFlights } from './CardFlights.tsx';
 import { DealResult } from './DealResult.tsx';
+import { useScrollToTopOnChange } from './scrollToTop.ts';
 import { DiscardsDialog } from './DiscardPiles.tsx';
 import { Hand } from './Hand.tsx';
 import { RulesDialog } from './Rules.tsx';
@@ -61,6 +62,10 @@ export function GameScreen({ service, onNewGame, online, header, info }: GameScr
   const [keysOpen, setKeysOpen] = useState(false);
   const closeKeys = useCallback(() => setKeysOpen(false), []);
   useHandCursor();
+  // A new deal or a redeal starts when play resumes after the result: bring the table back into
+  // view if the long result (or a long hand) left the page scrolled down. Moves within a deal
+  // never scroll the page.
+  useScrollToTopOnChange(view.status === 'playing' ? dealKey : null);
 
   // Point 5: remember which card just arrived so the hand can highlight it until it leaves or the next draw.
   const [drawn, setDrawn] = useState<CardId | null>(null);

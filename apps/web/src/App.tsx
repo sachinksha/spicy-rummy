@@ -18,6 +18,7 @@ import { useProjectList } from './ui/useProjectList.ts';
 import { Modal } from './ui/Modal.tsx';
 import { PrivacyDialog } from './ui/Privacy.tsx';
 import { ReportDialog } from './ui/ReportProblem.tsx';
+import { useScrollToTopOnChange } from './ui/scrollToTop.ts';
 import type { GameInfo } from './telemetry/gameEvents.ts';
 
 const REPO_URL = 'https://github.com/sachinksha/spicy-rummy';
@@ -39,6 +40,8 @@ export function App() {
   const projects = useProjectList();
   const support = supportFor(projects, 'Spicy Rummy');
   const showSupport = supportAvailable(support) && !room && !playing;
+  // Moving between screens (setup, a game, an online room) starts at the top of the page.
+  useScrollToTopOnChange(room ? `room:${room}` : playing ? 'game' : 'setup');
   return (
     <>
       {room ? (

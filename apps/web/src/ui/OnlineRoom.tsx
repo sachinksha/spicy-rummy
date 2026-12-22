@@ -7,6 +7,7 @@ import { useOnlineSupport } from '../game/useOnlineSupport.ts';
 import { RemoteGameService } from '../game/RemoteGameService.ts';
 import { GameScreen } from './GameScreen.tsx';
 import { Lobby } from './Lobby.tsx';
+import { useScrollToTopOnChange } from './scrollToTop.ts';
 import { ConnectionBanner, Presence } from './Presence.tsx';
 import { gameIdFrom, setPageState } from '../telemetry/index.ts';
 import type { GameInfo } from '../telemetry/gameEvents.ts';
@@ -112,6 +113,8 @@ function Connected({ client, onLeave, onBadToken, onNameTaken }: { client: Remot
   const errorCode = useSyncExternalStore(client.subscribe, client.getErrorCode);
   const hasView = useSyncExternalStore(client.subscribe, () => client.hasView);
   const failed = status === 'failed';
+  // From the lobby into the game and back: start at the top of the page.
+  useScrollToTopOnChange(hasView);
 
   // Analytics: one id per room and start, and which seats bots play (people covered by a bot count as people).
   const roomCode = room?.code;
