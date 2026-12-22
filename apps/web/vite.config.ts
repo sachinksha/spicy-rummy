@@ -24,6 +24,8 @@ export default defineConfig({
   },
   // Online play in development: the game server (npm run server) answers /api and /ws.
   server: {
+    // Listen on the local network too, so phones on the same Wi-Fi can open the dev server.
+    host: true,
     proxy: {
       '/api': 'http://localhost:8787',
       '/ws': { target: 'ws://localhost:8787', ws: true },
