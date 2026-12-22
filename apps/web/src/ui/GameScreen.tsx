@@ -258,9 +258,11 @@ export function GameScreen({ service, onNewGame, online, header, info }: GameScr
   };
   const addTo = (group: number) => (group < layout.groups.length ? onCards((ids) => groupSelected(group, ids)) : false);
   const playing = view.status !== 'between-deals' && view.status !== 'finished';
-  // Offline only: out of the deal (dropped, or hand shown), skip the bots' remaining moves.
+  // Offline only: after dropping, skip the bots' remaining moves (the rest of the deal can take a
+  // while). Not after a declaration: the bots' hands follow in a second or two, so the button
+  // would only flash up.
   const me = view.seats[view.seat];
-  const canSkip = service.finishDeal !== undefined && playing && (me?.dropped != null || (view.phase === 'showing' && me?.shownGroups != null));
+  const canSkip = service.finishDeal !== undefined && playing && me?.dropped != null;
   const skip = () => (canSkip ? service.finishDeal?.() : false);
   useShortcuts(
     {
