@@ -82,6 +82,14 @@ export function DealResult({ view, onNext, onNewGame }: { view: PlayerView; onNe
           ) : null}
         </p>
 
+        {/* Scores before the hands: many players only want the score, then to move on. */}
+        {!finished && view.setup.deals > 1 && (
+          <section className="result-scores" aria-labelledby="score-card-title">
+            <h3 id="score-card-title">Score card</h3>
+            <ScoreCard view={view} />
+          </section>
+        )}
+
         <table className="result-table">
           <thead>
             <tr>
@@ -168,25 +176,21 @@ export function DealResult({ view, onNext, onNewGame }: { view: PlayerView; onNe
           </tbody>
         </table>
 
-        {!finished && view.setup.deals > 1 && (
-          <section className="result-scores" aria-labelledby="score-card-title">
-            <h3 id="score-card-title">Score card</h3>
-            <ScoreCard view={view} />
-          </section>
-        )}
-
-        {finished ? (
-          <>
-            {view.setup.deals === 1 && <p className="winner">{view.winners?.map((s) => seatName(s)).join(' and ')} won the game.</p>}
-            <button type="button" className="primary" onClick={onNewGame} ref={primary} aria-keyshortcuts="N">
-              New game
+        {/* Pinned to the bottom of the dialog, so moving on never needs a scroll past the hands. */}
+        <div className="result-actions">
+          {finished ? (
+            <>
+              {view.setup.deals === 1 && <p className="winner">{view.winners?.map((s) => seatName(s)).join(' and ')} won the game.</p>}
+              <button type="button" className="primary" onClick={onNewGame} ref={primary} aria-keyshortcuts="N">
+                New game
+              </button>
+            </>
+          ) : (
+            <button type="button" className="primary" onClick={onNext} ref={primary} aria-keyshortcuts="N">
+              Next deal
             </button>
-          </>
-        ) : (
-          <button type="button" className="primary" onClick={onNext} ref={primary} aria-keyshortcuts="N">
-            Next deal
-          </button>
-        )}
+          )}
+        </div>
       </div>
     </div>
   );

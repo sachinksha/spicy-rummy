@@ -59,13 +59,13 @@ describe('ScoreCard', () => {
 });
 
 describe('DealResult score card', () => {
-  it('follows the deal between deals, and leads the game-over screen', () => {
+  it('comes before the hands, between deals and at game over', () => {
     const { s, dropDeal, next } = game(3);
     dropDeal();
     const { rerender } = render(<DealResult view={s.getView(0)} onNext={() => {}} onNewGame={() => {}} />);
     const card = () => screen.getByRole('region', { name: 'Score card' });
     const hands = () => screen.getAllByRole('table').find((t) => within(t).queryByRole('columnheader', { name: 'Hand' }))!;
-    expect(hands().compareDocumentPosition(card()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(card().compareDocumentPosition(hands()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // Focused for Enter without scrolling away from the top of the dialog.
     expect(document.activeElement?.textContent).toContain('Next deal');
 
