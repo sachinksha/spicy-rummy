@@ -49,7 +49,7 @@ export function Table({ view, canDrawStock, canDrawOpen, onDraw, botLabel = () =
               className={`opponent${view.turn === seat && view.phase !== 'over' ? ' active' : ''}${s.dropped ? ' is-dropped' : ''}`}
             >
               <span className="opponent-name">
-                {seatName(seat)}
+                <span className="opponent-label">{seatName(seat)}</span>
                 {botLabel(seat) && <span className="tag level">{botLabel(seat)}</span>}
                 {seat === view.dealer && <span className="tag">dealer</span>}
                 {s.dropped && <span className="tag dropped">dropped</span>}
@@ -101,9 +101,6 @@ export function Table({ view, canDrawStock, canDrawOpen, onDraw, botLabel = () =
       <div className={`seat-you${view.turn === view.seat && view.phase !== 'over' ? ' active' : ''}`} style={{ left: '50%', top: '93%' }}>
         You{view.dealer === view.seat && <span className="tag">dealer</span>}
         {view.seats[view.seat]?.dropped && <span className="tag dropped">dropped</span>}
-        <span className="direction" aria-hidden="true">
-          ↻ clockwise
-        </span>
         <SeatDiscards view={view} seat={view.seat} onOpen={onShowDiscards} />
       </div>
     </section>

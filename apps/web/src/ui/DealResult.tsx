@@ -70,7 +70,7 @@ export function DealResult({ view, onNext, onNewGame }: { view: PlayerView; onNe
           </section>
         )}
         {finished && view.setup.deals > 1 && <h3>Deal {record.dealIndex + 1}, the last</h3>}
-        <p>{outcomeText(record, seatName)}</p>
+        <p className="result-outcome">{outcomeText(record, seatName)}</p>
         {/* Point 8: say what the wild joker was, since some players may never have looked (R8). */}
         <p className="result-wild">
           {view.wildJoker.state === 'visible' ? (
