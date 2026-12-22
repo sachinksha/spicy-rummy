@@ -189,9 +189,12 @@ describe('invariants under random legal play', () => {
             deal = result.value;
 
             expect(allCards(deal).map((c) => c.id).sort((a, b) => a - b)).toEqual(shoeIds);
+            // An R16 redeal can come out of turn, voiding the deal while the player to move holds 14.
+            const midTurnRedeal = deal.outcome?.kind === 'void' && deal.outcome.rule === 'R16';
             deal.hands.forEach((hand, seat) => {
-              const holding = seat === deal.turn && deal.phase === 'discard' ? HAND_SIZE + 1 : HAND_SIZE;
-              expect(hand).toHaveLength(holding);
+              const mover = seat === deal.turn;
+              const allowed = mover && midTurnRedeal ? [HAND_SIZE, HAND_SIZE + 1] : [mover && deal.phase === 'discard' ? HAND_SIZE + 1 : HAND_SIZE];
+              expect(allowed).toContain(hand.length);
             });
           }
         },

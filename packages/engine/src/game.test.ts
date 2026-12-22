@@ -3,6 +3,7 @@ import { parseCards } from './cards.ts';
 import type { Seat } from './deal.ts';
 import { applyGameAction, gameWinners, legalGameActions, newGame, type GameAction, type GameState } from './game.ts';
 import { DEFAULT_HOUSE_RULES, type DealCount } from './rules.ts';
+import { redealAsker } from './view.ts';
 import type { Result } from './turn.ts';
 
 const game = (players = 3, deals: DealCount = 3) => newGame({ players, deals, rules: DEFAULT_HOUSE_RULES }, 'game-tests');
@@ -207,6 +208,41 @@ describe('R16 redeal for three doubles', () => {
   it('is not possible after the first draw', () => {
     const g = withHand(game(4, 3), DOUBLES, { hadTurn: [true, true, true, true] });
     expect(ruleOf(applyGameAction(g, { type: 'requestRedeal', player: g.deal.turn }))).toBe('R16');
+  });
+
+  // Rigs the hand of the seat `ahead` places after the player to move.
+  const withHandAhead = (g: GameState, ahead: number, hand: string): { g: GameState; seat: Seat } => {
+    const seat = (g.deal.turn + ahead) % g.deal.hands.length;
+    const hands = g.deal.hands.map((h, s) => (s === seat ? parseCards(hand, 2000) : h));
+    return { g: { ...g, deal: { ...g.deal, hands } }, seat };
+  };
+
+  it('can be asked for out of turn, before your own first draw, even after others have played', () => {
+    const { g, seat } = withHandAhead(game(4, 3), 2, DOUBLES);
+    expect(legalGameActions(g, seat)).toContainEqual({ type: 'requestRedeal', player: seat });
+    // The player to move draws and discards; the asker still hasn't drawn.
+    const mover = g.deal.turn;
+    const drawn = act(g, { type: 'draw', player: mover, from: 'stock' });
+    const card = drawn.deal.hands[mover]!.at(-1)!.id;
+    const later = act(drawn, { type: 'discard', player: mover, card });
+    expect(later.deal.turn).not.toBe(seat);
+    const after = act(later, { type: 'requestRedeal', player: seat });
+    expect(after.history.at(-1)).toMatchObject({ counted: false, outcome: { kind: 'void', rule: 'R16', seat } });
+  });
+
+  it('is not possible after your own first draw, or after dropping', () => {
+    const { g, seat } = withHandAhead(game(4, 3), 0, DOUBLES);
+    const drawn = act(g, { type: 'draw', player: seat, from: 'stock' });
+    expect(ruleOf(applyGameAction(drawn, { type: 'requestRedeal', player: seat }))).toBe('R16');
+    const dropped = act(g, { type: 'drop', player: seat });
+    expect(ruleOf(applyGameAction(dropped, { type: 'requestRedeal', player: seat }))).toBe('R16');
+  });
+
+  it('redealAsker finds the seat that may ask, among the seats given', () => {
+    const { g, seat } = withHandAhead(game(4, 3), 3, DOUBLES);
+    expect(redealAsker(g, () => true)).toBe(seat);
+    expect(redealAsker(g, (s) => s !== seat)).toBeNull();
+    expect(redealAsker(game(4, 3), () => true)).toBeNull();
   });
 
   it("doesn't count a London as a double", () => {

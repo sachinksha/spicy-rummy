@@ -7,7 +7,7 @@
 
 import { createHash } from 'node:crypto';
 import { BOTS, botNameFor, type BotLevel } from '@spicy-rummy/bots';
-import { applyGameAction, newGame, pendingShows, viewFor, type GameAction, type GameSetup, type GameState, type Seat } from '@spicy-rummy/engine';
+import { applyGameAction, newGame, pendingShows, redealAsker, viewFor, type GameAction, type GameSetup, type GameState, type Seat } from '@spicy-rummy/engine';
 import { describeAction, type ClientMessage, type LogEntry, type RoomInfo, type SeatInfo, type ServerMessage } from '@spicy-rummy/protocol';
 
 export type SeatState = {
@@ -342,6 +342,9 @@ export class Room {
     const game = this.#game;
     if (!game || game.status !== 'playing') return null;
     if (game.deal.phase === 'showing') return pendingShows(game).find((s) => this.#botControls(s)) ?? null;
+    // R16: a bot with three doubles asks for the redeal at once, not when its turn comes round.
+    const asker = redealAsker(game, (s) => this.#botControls(s));
+    if (asker !== null) return asker;
     return this.#botControls(game.deal.turn) ? game.deal.turn : null;
   }
 

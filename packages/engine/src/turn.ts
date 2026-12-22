@@ -40,9 +40,10 @@ export function legalDealActions(deal: DealState, seat: Seat): DealAction[] {
   const actions: DealAction[] = [];
 
   if (deal.undoable?.seat === seat) actions.push({ type: 'undoDiscard', player: seat });
+  // R16 needn't wait for the player's turn: only for their first draw.
+  if (canRequestRedeal(deal, seat)) actions.push({ type: 'requestRedeal', player: seat });
   if (deal.turn !== seat) return actions;
   if (canSeeWildJoker(deal, seat)) actions.push({ type: 'seeWildJoker', player: seat });
-  if (canRequestRedeal(deal, seat)) actions.push({ type: 'requestRedeal', player: seat });
 
   if (deal.phase === 'draw') {
     actions.push({ type: 'drop', player: seat });
@@ -285,10 +286,14 @@ export function countDoubles(hand: readonly Card[]): number {
   return [...faces.values()].filter((n) => n === 2).length;
 }
 
-/** R16: 3 decks only (3–6 players), at the start of the player's first turn, before their first draw, with three or more doubles. */
+/**
+ * R16: 3 decks only (3–6 players), with three or more doubles, any time before the player's own
+ * first draw: on their turn or not, so nobody waits for a seat far round the table to void the deal.
+ */
 function redealBlocker(deal: DealState, seat: Seat): RuleError | null {
-  if (deal.turn !== seat) return { rule: 'R16', message: 'A redeal can only be asked for on your own turn' };
-  if (deal.phase !== 'draw' || deal.hadTurn[seat]) return { rule: 'R16', message: 'A redeal can only be asked for before your first draw' };
+  if (deal.phase !== 'draw' && deal.phase !== 'discard') return { rule: 'R16', message: 'A redeal can only be asked for while the deal is being played' };
+  if (deal.hadTurn[seat]) return { rule: 'R16', message: 'A redeal can only be asked for before your first draw' };
+  if (deal.dropped[seat] !== null) return { rule: 'R16', message: 'You have dropped out of this deal' };
   if (deal.decks < 3) return { rule: 'R16', message: 'Redeals are only for games with 3 decks (3–6 players)' };
   if (countDoubles(deal.hands[seat] ?? []) < 3) return { rule: 'R16', message: 'A redeal needs three doubles in your starting hand' };
   return null;

@@ -121,3 +121,17 @@ export function pendingShows(game: GameState): Seat[] {
   if (game.deal.phase !== 'showing') return [];
   return game.deal.shown.flatMap((s, seat) => (s === null ? [seat] : []));
 }
+
+/**
+ * R16: the first seat (from the player to move, round the table) that may ask for a redeal now and
+ * that `asks` covers. Bot drivers use it to let a bot with three doubles void the deal at once.
+ */
+export function redealAsker(game: GameState, asks: (seat: Seat) => boolean): Seat | null {
+  if (game.status !== 'playing') return null;
+  const players = game.deal.hands.length;
+  for (let i = 0; i < players; i++) {
+    const seat = (game.deal.turn + i) % players;
+    if (asks(seat) && legalGameActions(game, seat).some((a) => a.type === 'requestRedeal')) return seat;
+  }
+  return null;
+}

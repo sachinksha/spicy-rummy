@@ -6,6 +6,7 @@ import {
   applyGameAction,
   newGame,
   pendingShows,
+  redealAsker,
   viewFor,
   type GameAction,
   type GameSetup,
@@ -216,6 +217,9 @@ export class GameService implements GameClient {
     const game = this.#game;
     if (game.status !== 'playing') return null;
     if (game.deal.phase === 'showing') return pendingShows(game).find((s) => s !== this.humanSeat) ?? null;
+    // R16: a bot with three doubles asks for the redeal at once, not when its turn comes round.
+    const asker = redealAsker(game, (s) => s !== this.humanSeat);
+    if (asker !== null) return asker;
     return game.deal.turn !== this.humanSeat ? game.deal.turn : null;
   }
 

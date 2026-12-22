@@ -64,7 +64,7 @@ The base rules come from [Pagat](https://www.pagat.com/rummy/indian.html), [Octr
 Every turn is draw, then discard, until someone can declare. Play starts with the player next to the dealer, in the direction from R6.
 
 ```text
-start of turn ──► (first turn only: ask for a redeal, R16)  (or drop, R17)
+start of turn ──► (or drop, R17)        any time before your first draw, even out of turn: ask for a redeal (R16)
       │
       ▼
    draw (R18): top of the stock, or top of the open pile
@@ -74,7 +74,7 @@ start of turn ──► (first turn only: ask for a redeal, R16)  (or drop, R17)
       └──► declare (R21): 14th card on the finish slot, show melds ──► others show hands (R24) ──► score (R25–R29)
 ```
 
-**R16. Redeal for three doubles (3 decks only).** A **double** is two identical cards, same rank and suit; a London or a pair of printed jokers doesn't count. A player whose starting hand holds three or more doubles may ask for a redeal at the start of their first turn, before their first draw. The game offers this only when the hand qualifies. A 2-player game uses one deck, so it has no doubles and no redeals. The requester's hand is shown to everyone, then the deal is void, as when the stock runs out twice (R20): everyone scores 0 and the same dealer deals again. The redeal doesn't count toward the number of deals, so a redealt first deal is still the first deal (R7, R28).
+**R16. Redeal for three doubles (3 decks only).** A **double** is two identical cards, same rank and suit; a London or a pair of printed jokers doesn't count. A player whose starting hand holds three or more doubles may ask for a redeal at any time before their own first draw, on their turn or not, so the table doesn't play on while their turn comes round. The game offers this only when the hand qualifies, and bots holding three doubles ask at once. A 2-player game uses one deck, so it has no doubles and no redeals. The requester's hand is shown to everyone, then the deal is void, as when the stock runs out twice (R20): everyone scores 0 and the same dealer deals again. The redeal doesn't count toward the number of deals, so a redealt first deal is still the first deal (R7, R28).
 
 **R17. Drop.** A player may drop out of a deal at the start of their turn, before drawing: a **first drop**, before their first draw, costs 20 points; a **middle drop**, any time after that, costs 40. Dropping is the only way to leave a deal; to leave the whole game, start a new one.
 

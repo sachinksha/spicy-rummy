@@ -1,4 +1,4 @@
-import { DEFAULT_HOUSE_RULES, type GameSetup } from '@spicy-rummy/engine';
+import { DEFAULT_HOUSE_RULES, newGame, parseCards, type GameSetup } from '@spicy-rummy/engine';
 import { describe, expect, it } from 'vitest';
 import { GameService } from './GameService.ts';
 import { parseRecord, type GameRecord } from './record.ts';
@@ -205,4 +205,20 @@ describe('finishDeal (skip to the result)', () => {
     expect(s.getLog()).toBe(log);
     expect(s.getView().status).toBe('playing');
   });
+
+  it('R16: a bot with three doubles asks for the redeal at once, while it is still the human’s turn', () => {
+    const timers = fakeTimers();
+    const fresh = newGame({ players: 4, deals: 3, rules: DEFAULT_HOUSE_RULES }, 'redeal-bot');
+    const human = fresh.deal.turn;
+    const bot = (human + 2) % 4; // two seats round: it would otherwise wait two turns
+    const hands = fresh.deal.hands.map((h, s) => (s === bot ? parseCards('4H 4H 9C 9C KS KS 2D 5D 7S JC QH 3S 8D', 2000) : h));
+    const service = new GameService({ setup: fresh.setup, seed: 'redeal-bot', game: { ...fresh, deal: { ...fresh.deal, hands } }, humanSeat: human, ...timers });
+    expect(service.getView().turn).toBe(human);
+    timers.runNext();
+    const view = service.getView();
+    expect(view.status).toBe('between-deals');
+    expect(view.history.at(-1)?.outcome).toMatchObject({ kind: 'void', rule: 'R16', seat: bot });
+    service.dispose();
+  });
 });
+
