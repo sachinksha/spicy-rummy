@@ -359,21 +359,29 @@ body:has(.overlay) { overflow: hidden; }
 .group-head { padding-right: 20px; }
 /* The head takes the group's width but never sets it (inline-size containment): the cards decide
    how wide a group is, so the + appearing on a selection can't push groups onto separate rows.
-   The label wraps instead. */
-.group-head { contain: inline-size; align-items: center; flex-wrap: wrap; row-gap: 4px; }
-/* Beside the label when both fit; on their own line, at the right, in a narrow group. */
-.group-tools { display: flex; gap: 6px; margin-left: auto; }
-.group-label { flex: 1 1 auto; min-width: 0; line-height: 1.15; }
+   Label and icons share one line: a long label wraps onto two short lines (about one icon high)
+   rather than the icons dropping below it. A group is never narrower than that needs. */
+.group-head { contain: inline-size; align-items: center; flex-wrap: nowrap; gap: 6px; }
+/* Wider than on phones: room for the 1–9 key badge too. */
+.group { min-width: 11.5rem; }
+.group-label { flex: 1 1 auto; min-width: 0; line-height: 1.1; }
+.group-tools { display: flex; gap: 6px; margin-left: auto; flex: none; }
 .group-icon {
-  flex: none; display: grid; place-items: center; width: 22px; height: 22px; padding: 0;
+  position: relative; flex: none; display: grid; place-items: center; width: 22px; height: 22px; padding: 0;
   border-radius: 50%; border: 1px solid rgb(255 255 255 / 0.3); background: rgb(0 0 0 / 0.2); color: var(--felt-quiet);
 }
-.group-icon svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+/* A tap target bigger than the icon, reaching across the gap to the next one. */
+.group-icon::after { content: ""; position: absolute; inset: -5px -3px; }
+.group-icon svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
 .group-icon:hover, .group-icon:focus-visible { color: var(--felt-ink); border-color: currentColor; }
 .group-add { background: var(--accent); border-color: var(--accent); color: #2a2100; }
 .group-add:hover, .group-add:focus-visible { color: #2a2100; filter: brightness(1.1); }
-/* Bigger targets for fingers, still smaller than the words were. */
-@media (pointer: coarse) { .group-icon { width: 26px; height: 26px; } }
+@media (pointer: coarse) { .group-icon { width: 24px; height: 24px; } }
+@media (max-width: 520px) {
+  /* "sequence" (the longest word) + the icons + the handle + padding; two still fit side by side on a 320px phone. */
+  .group { min-width: 148px; }
+  .group-head .group-label { font-size: 0.72rem; }
+}
 
 /* Hands fan out: cards overlap so 14 fit in a row; the left strip (corner index) stays visible. */
 /* Every card overlaps the one before; the row's left padding makes room, so wrapped rows line up too.
