@@ -51,7 +51,7 @@ export function ScoreCard({ view, highlight = 'turn' }: { view: PlayerView; high
       <tbody>
         {view.totals.map((total, seat) => (
           <tr key={seat} className={rowClass(seat)}>
-            <th scope="row">{seatName(seat)}</th>
+            <th scope="row" title={seatName(seat)}>{seatName(seat)}</th>
             {columns.map((i) => {
               const record = deals.get(i);
               const won = record !== undefined && wonBy(record) === seat;

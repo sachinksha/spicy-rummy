@@ -246,7 +246,11 @@ button.link { padding: 0 4px; border: 0; background: none; text-decoration: unde
 /* Side panel */
 .side section { padding: 12px; border-radius: 12px; background: var(--panel); }
 .scores { width: 100%; border-collapse: collapse; margin-top: 8px; }
-.scores th, .scores td { text-align: left; padding: 4px; }
+.scores th, .scores td { text-align: left; padding: 7px 4px; }
+/* Ruled like a paper score sheet: a firm line under the header, hairlines between players. */
+.scores thead th { border-bottom: 1px solid rgb(255 255 255 / 0.35); color: var(--felt-quiet); font-weight: 600; font-size: 0.85rem; }
+.scores tbody tr + tr > * { border-top: 1px solid rgb(255 255 255 / 0.12); }
+.scores tr.active { background: rgb(242 193 78 / 0.12); }
 .scores tr.active th { color: var(--accent); }
 .log ol { margin: 8px 0 0; padding-left: 0; list-style: none; max-height: 240px; overflow-y: auto; font-size: 0.85rem; }
 .log li { padding: 2px 0; }
@@ -748,14 +752,21 @@ kbd { display: inline-block; min-width: 1.4em; padding: 1px 5px; border: 1px sol
 .shortcuts-note { margin: 12px 0 0; color: var(--felt-quiet); }
 
 /* Score card: points deal by deal (side panel, deal result). Narrow numeric columns so 7 deals fit the side panel. */
-.score-card th, .score-card td { padding: 4px 3px; }
+.score-card th, .score-card td { padding: 7px 3px; }
 .score-card .deal-col, .score-card .total-col { text-align: right; font-variant-numeric: tabular-nums; }
-.score-card thead .deal-col { color: var(--felt-quiet); font-weight: 600; font-size: 0.85rem; }
 .score-card thead .deal-col small { margin-left: 1px; font-size: 0.65rem; color: var(--accent); }
 .score-card .deal-col.current { background: rgb(255 255 255 / 0.07); }
 .score-card .unplayed { color: rgb(255 255 255 / 0.45); }
-.score-card .total-col { font-weight: 700; padding-left: 8px; }
+.score-card .deal-col.won { color: var(--accent); font-weight: 600; }
+.score-card .total-col { padding-left: 8px; border-left: 1px solid rgb(255 255 255 / 0.35); }
+.score-card tbody .total-col { font-weight: 700; font-size: 1.05em; }
 .score-card .star { margin-left: 1px; color: var(--accent); font-size: 0.75em; }
+/* Seven deals in the narrow side panel: smaller figures, and the name takes what is left, cut short if it must be. */
+.side .score-card:has(.deal-col:nth-child(8)) { font-size: 0.8rem; }
+.side .score-card:has(.deal-col:nth-child(8)) :is(th, td) { padding-inline: 2px; }
+.side .score-card:has(.deal-col:nth-child(8)) thead th { font-size: 0.75rem; }
+.side .score-card:has(.deal-col:nth-child(8)) .total-col { padding-left: 4px; }
+.side .score-card:has(.deal-col:nth-child(8)) tbody th { width: 100%; max-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .result-scores { margin: 4px 0 16px; }
 .result-scores h3 { margin: 0 0 4px; }
 .result-scores .score-card { width: auto; min-width: min(100%, 22rem); margin-top: 0; }
@@ -765,7 +776,7 @@ kbd { display: inline-block; min-width: 1.4em; padding: 1px 5px; border: 1px sol
 /* Phones: the roomy columns would scroll the dialog sideways with 5 or 7 deals; pack them like the side panel's. */
 @media (max-width: 520px) {
   .result-scores .score-card { min-width: 0; width: 100%; font-size: 0.85rem; }
-  .result-scores .score-card th, .result-scores .score-card td { padding: 4px 2px; }
+  .result-scores .score-card th, .result-scores .score-card td { padding: 7px 2px; }
   .result-scores .score-card .deal-col, .result-scores .score-card .total-col { min-width: 0; }
   .result-scores .score-card .total-col { padding-left: 6px; }
   .result-scores .score-card tbody th { overflow-wrap: anywhere; }
