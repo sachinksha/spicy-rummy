@@ -63,8 +63,13 @@ export const clientMessageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('configure'), setup: setupSchema }),
   z.object({ type: z.literal('setBot'), seat, level: z.enum(['easy', 'medium', 'hard']).nullable() }),
   z.object({ type: z.literal('start') }),
-  /** Host only, during a game: let a bot play a disconnected player's seat, or give it back. */
+  /**
+   * During a game: let a bot play someone's seat, or give it back (null). The host's job; while the
+   * host is away, any player may let a bot play for someone who is away (the host included).
+   */
   z.object({ type: z.literal('handToBot'), seat, level: z.enum(['easy', 'medium', 'hard']).nullable() }),
+  /** During a game: you are leaving on purpose, not dropping out. Your seat is kept; hello with your token takes it again. */
+  z.object({ type: z.literal('leave') }),
   /** Heartbeat: "are you still there?" Answered with a pong, before or after hello. */
   z.object({ type: z.literal('ping') }),
 ]);
@@ -93,6 +98,8 @@ export type SeatInfo = {
   readonly bot: BotLevel | null;
   readonly connected: boolean;
   readonly host: boolean;
+  /** Not connected because they chose to leave (a dropped connection is just `connected: false`). Missing from older servers. */
+  readonly left?: boolean;
 };
 
 export type RoomInfo = {

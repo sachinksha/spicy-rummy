@@ -18,6 +18,8 @@ export type SeatState = {
   /** sha256 of the seat token. The token itself is only ever held by its player. */
   readonly tokenHash: string | null;
   readonly host: boolean;
+  /** They left on purpose, and haven't come back. Missing means no (rooms stored before 1.9.0 don't have it). */
+  readonly left?: boolean;
 };
 
 /** Everything about a room except its moves; rewritten on each change. */
@@ -129,7 +131,8 @@ export class Room {
       // again, with the cards where the bot left them. Someone still connected keeps the bot
       // until the host gives the seat back (the host may have handed it over for being slow).
       const held = this.#meta.seats[seat]!;
-      if (held.bot !== null && !this.#conns.has(seat) && this.#meta.phase === 'playing') this.#setSeat(seat, { ...held, bot: null });
+      const back = this.#away(seat) && this.#meta.phase === 'playing';
+      if (held.left || (held.bot !== null && back)) this.#setSeat(seat, { ...held, bot: back ? null : held.bot, left: false });
     } else {
       if (!message.name) return this.#refuse(conn, 'bad-request', 'Give a name to join.');
       if (this.#meta.phase !== 'lobby') return this.#refuse(conn, 'room-full', 'This game has already started.');
@@ -229,15 +232,31 @@ export class Room {
       }
 
       case 'handToBot': {
-        if (!isHost) return fail('not-host', 'Only the host can hand a seat to a bot.');
         if (this.#meta.phase !== 'playing') return fail('bad-request', 'The game has not started.');
+        // While the host is away, the others keep the table going: they may cover anyone who is
+        // away, the host too. Otherwise a host who left on their turn would stop the game for good.
+        const standIn = this.#away(this.#meta.seats.findIndex((s) => s.host)) && message.level !== null && this.#away(message.seat);
+        if (!isHost && !standIn) return fail('not-host', 'Only the host can do that while they are here.');
         const target = this.#meta.seats[message.seat];
         if (!target || target.kind !== 'human') return fail('bad-request', 'Only a person’s seat can be handed to a bot.');
         this.#setSeat(message.seat, { ...target, bot: message.level });
         this.#broadcastRoom();
         return this.#scheduleBots();
       }
+
+      case 'leave': {
+        // The socket closes right after this; saying so first lets the others see "left", not "lost connection".
+        if (this.#meta.phase !== 'playing') return;
+        this.#setSeat(seat, { ...this.#meta.seats[seat]!, left: true });
+        return this.#broadcastRoom();
+      }
     }
+  }
+
+  /** Nobody is playing from this seat right now: they left, or their connection is gone. */
+  #away(seat: Seat): boolean {
+    const s = this.#meta.seats[seat];
+    return s?.kind === 'human' && (s.left === true || !this.#conns.has(seat));
   }
 
   info(): RoomInfo {
@@ -250,8 +269,9 @@ export class Room {
         name: s.name,
         kind: s.kind,
         bot: s.bot,
-        connected: s.kind === 'bot' || this.#conns.has(seat),
+        connected: s.kind === 'bot' || (s.kind === 'human' && !this.#away(seat)),
         host: s.host,
+        left: s.left === true,
       })),
     };
   }

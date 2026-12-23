@@ -75,6 +75,33 @@ describe('GameScreen', () => {
   });
 });
 
+describe('waiting for someone who has gone away (online)', () => {
+  const waiting = () => {
+    const s = service();
+    void s.dispatch({ type: 'draw', player: 0, from: 'stock' });
+    void s.dispatch({ type: 'discard', player: 0, card: s.getView(0).hand[0]!.id });
+    return s;
+  };
+
+  it('says so in the turn line, with the button that keeps the game going', () => {
+    const onCover = vi.fn<(seat: Seat) => void>();
+    const s = waiting();
+    render(<GameScreen service={s} onNewGame={() => {}} online={{ absence: (seat) => (seat === 1 ? 'left' : null), onCover, renderNotes: () => null }} />);
+    expect(screen.getByText(new RegExp(`${s.nameOf(1)} left the game`))).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Let a bot play' }));
+    expect(onCover).toHaveBeenCalledWith(1);
+  });
+
+  it('has no button when it is up to the host, and stays quiet about players it is not waiting for', () => {
+    const s = waiting();
+    const { rerender } = render(<GameScreen service={s} onNewGame={() => {}} online={{ absence: (seat) => (seat === 1 ? 'offline' : null), renderNotes: () => null }} />);
+    expect(screen.getByText(/lost connection\./)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Let a bot play' })).toBeNull();
+    rerender(<GameScreen service={s} onNewGame={() => {}} online={{ absence: (seat) => (seat === 2 ? 'offline' : null), renderNotes: () => null }} />);
+    expect(screen.getByText(/^Waiting for/)).toBeTruthy();
+  });
+});
+
 describe('table feedback: grouping and drawn card', () => {
   it('highlights the card just drawn from the stock (point 5)', () => {
     render(<GameScreen service={service()} onNewGame={() => {}} />);

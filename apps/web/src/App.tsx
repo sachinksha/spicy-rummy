@@ -14,14 +14,14 @@ import { APP_VERSION, BUILD, gameIdFrom, track, withRef } from './telemetry/inde
 import { MoreProjects } from './ui/MoreProjects.tsx';
 import { SupportDialog } from './ui/SupportDialog.tsx';
 import { supportAvailable, supportFor } from './ui/support.ts';
+import { REPO_URL } from './ui/projects.ts';
+import { OpenSiteDialog, type SiteDialog } from './ui/siteDialogs.ts';
 import { useProjectList } from './ui/useProjectList.ts';
 import { Modal } from './ui/Modal.tsx';
 import { PrivacyDialog } from './ui/Privacy.tsx';
 import { ReportDialog } from './ui/ReportProblem.tsx';
 import { useScrollToTopOnChange } from './ui/scrollToTop.ts';
 import type { GameInfo } from './telemetry/gameEvents.ts';
-
-const REPO_URL = 'https://github.com/sachinksha/spicy-rummy';
 
 const MIXED: BotLevel[] = ['easy', 'medium', 'hard'];
 
@@ -33,9 +33,10 @@ function botsFor(players: number, choice: BotChoice) {
 export function App() {
   const [path, navigate] = useRoute();
   const room = ROOM_PATH.exec(path)?.[1]?.toUpperCase();
-  const [dialog, setDialog] = useState<'privacy' | 'report' | 'projects' | 'support' | null>(null);
+  const [dialog, setDialog] = useState<SiteDialog | 'support' | null>(null);
   const closeDialog = useCallback(() => setDialog(null), []);
   // Support is a gift to the developer, never part of the game: it isn't offered while cards are dealt.
+  // Nor is the footer: during a game its links are in the game's Menu.
   const [playing, setPlaying] = useState(false);
   const projects = useProjectList();
   const support = supportFor(projects, 'Spicy Rummy');
@@ -43,51 +44,53 @@ export function App() {
   // Moving between screens (setup, a game, an online room) starts at the top of the page.
   useScrollToTopOnChange(room ? `room:${room}` : playing ? 'game' : 'setup');
   return (
-    <>
+    <OpenSiteDialog value={setDialog}>
       {room ? (
-        <OnlineRoom key={room} code={room} onLeave={() => navigate('/')} />
+        <OnlineRoom key={room} code={room} onLeave={() => navigate('/')} onPlaying={setPlaying} />
       ) : (
         <OfflineGame onOnline={(code) => navigate(`/r/${code}`)} onPlaying={setPlaying} />
       )}
-      <footer className="site-footer">
-        <a href={REPO_URL} target="_blank" rel="noopener noreferrer" onClick={() => track('link_click', { target: 'source', place: 'footer' })}>
-          Source on GitHub
-        </a>
-        <span aria-hidden="true">·</span>
-        <span>
-          Made by{' '}
-          <a href={withRef(projects.author.home)} target="_blank" rel="noopener noreferrer" onClick={() => track('link_click', { target: 'home', place: 'footer' })}>
-            {projects.author.name}
+      {!playing && (
+        <footer className="site-footer">
+          <a href={REPO_URL} target="_blank" rel="noopener noreferrer" onClick={() => track('link_click', { target: 'source', place: 'footer' })}>
+            Source on GitHub
           </a>
-        </span>
-        <span aria-hidden="true">·</span>
-        <span>GPL-3.0</span>
-        {showSupport && (
-          <>
-            <span aria-hidden="true">·</span>
-            <button type="button" className="link" onClick={() => setDialog('support')}>
-              Support the developer
-            </button>
-          </>
-        )}
-        <span aria-hidden="true">·</span>
-        <button type="button" className="link" onClick={() => setDialog('projects')}>
-          More by Sachin
-        </button>
-        <span aria-hidden="true">·</span>
-        <button type="button" className="link" onClick={() => setDialog('report')}>
-          Report a problem
-        </button>
-        <span aria-hidden="true">·</span>
-        <button type="button" className="link" onClick={() => setDialog('privacy')}>
-          Privacy
-        </button>
-        <span aria-hidden="true">·</span>
-        <span className="footer-version" title={`Build ${BUILD}`}>
-          v{APP_VERSION}
-        </span>
-        <p className="site-footer-note">Free to play. No real money, no betting, no prizes: just a card game for fun.</p>
-      </footer>
+          <span aria-hidden="true">·</span>
+          <span>
+            Made by{' '}
+            <a href={withRef(projects.author.home)} target="_blank" rel="noopener noreferrer" onClick={() => track('link_click', { target: 'home', place: 'footer' })}>
+              {projects.author.name}
+            </a>
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>GPL-3.0</span>
+          {showSupport && (
+            <>
+              <span aria-hidden="true">·</span>
+              <button type="button" className="link" onClick={() => setDialog('support')}>
+                Support the developer
+              </button>
+            </>
+          )}
+          <span aria-hidden="true">·</span>
+          <button type="button" className="link" onClick={() => setDialog('projects')}>
+            More by Sachin
+          </button>
+          <span aria-hidden="true">·</span>
+          <button type="button" className="link" onClick={() => setDialog('report')}>
+            Report a problem
+          </button>
+          <span aria-hidden="true">·</span>
+          <button type="button" className="link" onClick={() => setDialog('privacy')}>
+            Privacy
+          </button>
+          <span aria-hidden="true">·</span>
+          <span className="footer-version" title={`Build ${BUILD}`}>
+            v{APP_VERSION}
+          </span>
+          <p className="site-footer-note">Free to play. No real money, no betting, no prizes: just a card game for fun.</p>
+        </footer>
+      )}
       {dialog === 'privacy' && <PrivacyDialog onClose={closeDialog} />}
       {dialog === 'report' && <ReportDialog onClose={closeDialog} />}
       {dialog === 'support' && showSupport && <SupportDialog config={support} onClose={closeDialog} />}
@@ -98,7 +101,7 @@ export function App() {
           </div>
         </Modal>
       )}
-    </>
+    </OpenSiteDialog>
   );
 }
 

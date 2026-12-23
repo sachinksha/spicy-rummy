@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type WebSocketRoute } from '@playwright/test';
 import { handCards } from './helpers.ts';
 
 const banner = (page: Page) => page.locator('.turn-banner');
@@ -90,4 +90,75 @@ test('a second tab takes the seat, and the first stands down instead of taking i
   await expect(first.getByRole('button', { name: 'Play here instead' })).toHaveCount(0);
   await expect(second.getByText('This game is open in another tab or window')).toBeVisible();
   await context.close();
+});
+
+test('when the host leaves on their turn, the other player keeps the game going and nothing moves', async ({ browser }) => {
+  const phone = { viewport: { width: 390, height: 760 } };
+  const hostContext = await browser.newContext(phone);
+  const guestContext = await browser.newContext(phone);
+  const host = await hostContext.newPage();
+  const guest = await guestContext.newPage();
+  for (const page of [host, guest]) page.on('dialog', (d) => void d.accept());
+  await host.goto('/');
+  await host.getByRole('button', { name: 'Create a room' }).click();
+  await expect(host).toHaveURL(/\/r\/[A-Z0-9]+$/);
+  const room = host.url();
+  await join(host, 'Meenakshi Sundaram');
+  const two = host.getByRole('group', { name: 'Seats (people plus bots)' }).getByLabel('2');
+  await two.click();
+  await expect(two).toBeChecked();
+  // The guest's connection goes through here, so the test can cut it (going offline doesn't close an open socket).
+  let cut = false;
+  const open: WebSocketRoute[] = [];
+  await guest.routeWebSocket(/\/ws/, (ws) => {
+    if (cut) return void ws.close({ code: 1011 });
+    ws.connectToServer();
+    open.push(ws);
+  });
+  const cutOff = () => {
+    cut = true;
+    for (const ws of open) void ws.close({ code: 1011 });
+  };
+  await guest.goto(room);
+  await join(guest, 'Ben');
+  await host.getByRole('button', { name: 'Start game' }).click();
+  await expect(handCards(guest)).toHaveCount(13);
+  // A long name on a small phone: the notices must still fit where the turn line was.
+  // The site footer makes way for the game.
+  await expect(guest.locator('.site-footer')).toHaveCount(0);
+
+  // Make it the host's turn.
+  await expect(banner(guest)).toHaveText(/Your turn: draw|Waiting for/);
+  if (/Your turn/.test((await banner(guest).textContent()) ?? '')) {
+    await guest.getByRole('button', { name: 'Draw from the stock' }).click();
+    await expect(handCards(guest)).toHaveCount(14);
+    await handCards(guest).first().click();
+    await guest.getByRole('button', { name: 'Discard', exact: true }).click();
+  }
+  await expect(banner(guest)).toHaveText(/Waiting for Meenakshi Sundaram/);
+  const places = () => guest.evaluate(() => ['.table-top', '.hand'].map((q) => document.querySelector(q)!.getBoundingClientRect().top));
+  const before = await places();
+
+  await host.getByRole('button', { name: 'Menu' }).click();
+  await host.getByRole('button', { name: /^Leave room/ }).click();
+  await expect(host.getByRole('button', { name: 'Create a room' })).toBeVisible();
+  await expect(banner(guest)).toHaveText(/Meenakshi Sundaram left the game\./);
+  expect(await places()).toEqual(before);
+
+  await guest.getByRole('button', { name: 'Let a bot play' }).click();
+  await expect(banner(guest)).toHaveText(/Your turn: draw/, { timeout: 15_000 });
+  await expect(guest.getByText('A bot is playing for Meenakshi Sundaram until they come back.')).toBeVisible();
+
+  // The host opens the link again: the seat is theirs, and the notes go.
+  await host.goto(room);
+  await expect(handCards(host)).toHaveCount(13);
+  await expect(guest.getByText(/A bot is playing for Meenakshi Sundaram/)).toHaveCount(0);
+
+  // A dropped connection says so without pushing the table down.
+  const steady = await places();
+  cutOff();
+  await expect(guest.getByText(/Reconnecting/)).toBeVisible();
+  expect(await places()).toEqual(steady);
+  await hostContext.close();
+  await guestContext.close();
 });

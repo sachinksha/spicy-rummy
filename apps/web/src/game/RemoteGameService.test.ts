@@ -294,4 +294,16 @@ describe('RemoteGameService start and stop', () => {
     socket().onopen?.();
     expect(socket().sent[0]).toMatchObject({ type: 'hello', token: 'tok-1', lastSeq: 1 });
   });
+
+  it('tells the server when you leave on purpose, but only during a game', () => {
+    const { client, sockets } = setupClient();
+    client.start();
+    const socket = sockets[0]!;
+    socket.onopen?.();
+    client.leave();
+    expect(socket.sent.map((m) => m.type)).not.toContain('leave');
+    socket.serverSays(welcome());
+    client.leave();
+    expect(socket.sent.at(-1)).toEqual({ type: 'leave' });
+  });
 });

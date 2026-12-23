@@ -308,6 +308,59 @@ describe('Room game', () => {
     expect(host.last('room')!.room.seats[1]!.bot).toBeNull();
   });
 
+  it('lets another player keep the game going when the host leaves on their turn', () => {
+    const { room, host, friend } = startedRoom();
+    // While the host is here, only the host decides.
+    room.handle(1, { type: 'handToBot', seat: 0, level: 'medium' });
+    expect(friend.last('error')?.code).toBe('not-host');
+    expect(room.info().seats[0]!.bot).toBeNull();
+
+    room.handle(0, { type: 'leave' });
+    room.disconnect(0, host);
+    expect(friend.last('room')!.room.seats[0]).toMatchObject({ connected: false, left: true });
+    room.handle(1, { type: 'handToBot', seat: 0, level: 'medium' });
+    expect(room.info().seats[0]).toMatchObject({ name: 'Asha', bot: 'medium', host: true });
+
+    // The host comes back to their own seat, as host again.
+    const back = new FakeConn();
+    room.hello(back, hello({ token: 'token-1', lastSeq: 0 }));
+    expect(room.info().seats[0]).toMatchObject({ bot: null, connected: true, left: false, host: true });
+    friend.got = [];
+    room.disconnect(0, back);
+    room.hello(new FakeConn(), hello({ token: 'token-1', lastSeq: 0 }));
+    room.handle(1, { type: 'handToBot', seat: 0, level: 'medium' });
+    expect(friend.last('error')?.code).toBe('not-host');
+  });
+
+  it('never lets a stand-in take over someone who is here, or take a seat back from a bot', () => {
+    const t = makeRoom(3);
+    const conns = ['Asha', 'Ravi', 'Meena'].map((name) => {
+      const conn = new FakeConn();
+      t.room.hello(conn, hello({ name }));
+      return conn;
+    });
+    t.room.handle(0, { type: 'start' });
+    t.room.disconnect(0, conns[0]!);
+    t.room.handle(1, { type: 'handToBot', seat: 2, level: 'easy' });
+    expect(t.room.info().seats[2]!.bot).toBeNull();
+    t.room.handle(1, { type: 'handToBot', seat: 0, level: 'easy' });
+    t.room.handle(1, { type: 'handToBot', seat: 0, level: null });
+    expect(t.room.info().seats[0]!.bot).toBe('easy');
+  });
+
+  it('tells leaving apart from a dropped connection, also after a restart', () => {
+    const { room, store, deps, host, friend } = startedRoom();
+    room.disconnect(1, friend);
+    expect(host.last('room')!.room.seats[1]).toMatchObject({ connected: false, left: false });
+    const again = new FakeConn();
+    room.hello(again, hello({ token: 'token-2', lastSeq: 0 }));
+    room.handle(1, { type: 'leave' });
+    room.disconnect(1, again);
+    room.close();
+    const { meta, moves } = store.loadAll()[0]!;
+    expect(new Room(meta, moves, deps).info().seats[1]).toMatchObject({ connected: false, left: true });
+  });
+
   it('keeps the bot on a seat whose player never left', () => {
     const { room, friend } = startedRoom();
     room.handle(0, { type: 'handToBot', seat: 1, level: 'easy' });

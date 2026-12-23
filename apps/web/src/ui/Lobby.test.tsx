@@ -4,7 +4,7 @@ import type { ClientMessage, RoomInfo } from '@spicy-rummy/protocol';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Lobby } from './Lobby.tsx';
-import { Presence } from './Presence.tsx';
+import { AwayNotes, Presence } from './Presence.tsx';
 
 afterEach(cleanup);
 
@@ -50,21 +50,42 @@ describe('Lobby', () => {
   });
 });
 
-describe('Presence', () => {
-  it('offers the host a bot for an offline player, and to give the seat back', () => {
+describe('players who are away', () => {
+  const playing: RoomInfo = { ...room, phase: 'playing', seats: [room.seats[0]!, room.seats[1]!, { seat: 2, name: 'Meena', kind: 'human', bot: null, connected: true, host: false }] };
+  const change = (seat: number, by: Partial<RoomInfo['seats'][number]>): RoomInfo => ({ ...playing, seats: playing.seats.map((s) => (s.seat === seat ? { ...s, ...by } : s)) });
+
+  it('says in the row of players who left and who lost connection', () => {
+    const { rerender } = render(<Presence room={playing} seat={0} />);
+    expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['You', 'Ravioffline', 'Meena']);
+    rerender(<Presence room={change(1, { left: true })} seat={0} />);
+    expect(screen.getByText('left')).toBeTruthy();
+    rerender(<Presence room={change(1, { left: true, bot: 'medium' })} seat={0} />);
+    expect(screen.getByText('bot')).toBeTruthy();
+  });
+
+  it('offers the host a bot for them, and to give the seat back', () => {
     const onHandToBot = vi.fn<(seat: number, level: BotLevel | null) => void>();
-    const playing: RoomInfo = { ...room, phase: 'playing' };
-    const { rerender } = render(<Presence room={playing} seat={0} onHandToBot={onHandToBot} />);
+    const { rerender } = render(<AwayNotes room={playing} seat={0} except={null} onHandToBot={onHandToBot} />);
+    expect(screen.getByText(/Ravi lost connection/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Let a bot play' }));
     expect(onHandToBot).toHaveBeenLastCalledWith(1, 'medium');
-    const covered: RoomInfo = { ...playing, seats: playing.seats.map((s) => (s.seat === 1 ? { ...s, bot: 'medium' } : s)) };
-    rerender(<Presence room={covered} seat={0} onHandToBot={onHandToBot} />);
+    rerender(<AwayNotes room={change(1, { bot: 'medium', left: true })} seat={0} except={null} onHandToBot={onHandToBot} />);
     fireEvent.click(screen.getByRole('button', { name: 'Give seat back' }));
     expect(onHandToBot).toHaveBeenLastCalledWith(1, null);
   });
 
-  it('shows no host buttons to other players', () => {
-    render(<Presence room={{ ...room, phase: 'playing' }} seat={1} onHandToBot={() => {}} />);
+  it('leaves it to the host while they are here, and to anyone once the host is gone', () => {
+    const onHandToBot = vi.fn<(seat: number, level: BotLevel | null) => void>();
+    const { rerender } = render(<AwayNotes room={playing} seat={2} except={null} onHandToBot={onHandToBot} />);
     expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.getByText(/The host can let a bot play/)).toBeTruthy();
+    rerender(<AwayNotes room={change(0, { connected: false, left: true })} seat={2} except={1} onHandToBot={onHandToBot} />);
+    expect(screen.getByText(/Asha left the game/)).toBeTruthy();
+    expect(screen.queryByText(/Ravi/)).toBeNull(); // the turn line says it
+    fireEvent.click(screen.getByRole('button', { name: 'Let a bot play' }));
+    expect(onHandToBot).toHaveBeenLastCalledWith(0, 'medium');
+    // Still theirs to do once a bot plays for the host.
+    rerender(<AwayNotes room={change(0, { connected: false, bot: 'medium' })} seat={2} except={null} onHandToBot={onHandToBot} />);
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Let a bot play']);
   });
 });

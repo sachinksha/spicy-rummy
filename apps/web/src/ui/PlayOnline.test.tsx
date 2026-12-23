@@ -49,7 +49,7 @@ describe('PlayOnline', () => {
 describe('OnlineRoom', () => {
   it('sends a room link opened on a static site to the same room online', async () => {
     serve('static');
-    render(<OnlineRoom code="AB12" onLeave={() => {}} />);
+    render(<OnlineRoom code="AB12" onLeave={() => {}} onPlaying={() => {}} />);
     const link = await screen.findByRole('link', { name: /Open room AB12/ });
     expect(link.getAttribute('href')).toBe(`${ONLINE_URL}/r/AB12`);
   });

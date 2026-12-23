@@ -446,13 +446,32 @@ button.danger { border-color: var(--bad); color: #ffd7d7; }
 .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; background: rgb(255 255 255 / 0.25); }
 .dot.on { background: #6fdc8c; box-shadow: 0 0 0 3px rgb(111 220 140 / 0.2); }
 .lobby-seat.kind-empty .dot { background: transparent; border: 1px dashed rgb(255 255 255 / 0.4); }
-.conn-banner { position: sticky; top: 0; z-index: 20; padding: 8px 16px; text-align: center; background: var(--accent); color: #2a2100; font-weight: 600; }
-.presence { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 8px; padding: 0 4px; font-size: 0.85rem; }
-.presence li { display: flex; align-items: center; gap: 6px; }
+.conn-banner { position: sticky; top: 0; z-index: 20; padding: 8px 16px; border-radius: var(--radius); text-align: center; background: var(--accent); color: #2a2100; font-weight: 600; }
+/* The players' row never changes size: names shorten to make room for "left" or "offline". */
+.presence { list-style: none; display: flex; gap: 4px 18px; margin: 0 0 8px; padding: 0 4px; font-size: 0.85rem; }
+.presence li { display: flex; align-items: center; gap: 6px; min-width: 0; height: 1.5em; line-height: 1.5; }
+.presence-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.presence .away .presence-name { color: var(--felt-quiet); }
+.presence-state { flex: none; padding: 0 6px; border-radius: 999px; background: var(--accent); color: #2a2100; font-size: 0.7rem; font-weight: 600; line-height: 1.5; }
+@media (max-width: 900px) {
+  .presence { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 10px; }
+}
+.away-notes { display: grid; gap: 6px; }
+.away-notes:empty { display: none; }
+.away-notes p { margin: 0; }
+.away-notes button { margin-left: 8px; padding: 4px 12px; font-size: 0.9rem; }
+
+.game-menu > button { padding: 12px 14px; text-align: left; font-size: 1rem; }
+.game-menu > button small { display: block; margin-top: 2px; font-size: 0.8rem; color: var(--felt-quiet); }
+.game-menu > .danger { margin-top: 8px; }
+.game-menu-links { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 6px; font-size: 0.8rem; color: var(--felt-quiet); }
+.game-menu-links a { color: var(--felt-quiet); }
 .name-field { display: grid; gap: 6px; }
 .name-field input { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid rgb(255 255 255 / 0.3); background: rgb(0 0 0 / 0.2); color: inherit; }
 
-.game-subhead { grid-column: 1 / -1; }
+/* The connection banner lies over the players' row instead of pushing the table down. */
+.game-subhead { position: relative; grid-column: 1 / -1; }
+.game-subhead .conn-banner { position: absolute; inset: 50% 0 auto; transform: translateY(-50%); }
 .game:has(> .game-subhead) { grid-template-rows: auto auto 1fr; }
 .game-subhead:empty { display: none; }
 .game-subhead .presence { margin: 0; }
@@ -622,7 +641,7 @@ body { overflow-x: clip; }
   .game { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 520px) {
-  .game { gap: 10px; padding: 8px 8px 0; }
+  .game { gap: 10px; padding: 8px 8px 16px; }
   .board { gap: 8px; }
   .game-head { gap: 6px; }
   .game-head h1 { font-size: 1.15rem; margin-right: auto; gap: 8px; }
@@ -791,4 +810,8 @@ button:disabled .key-hint { opacity: 0.45; }
 .keys-tip button.link { padding: 0 4px; font-size: 1rem; line-height: 1; text-decoration: none; color: var(--felt-quiet); }
 
 /* Out of a deal against bots: skip their remaining moves. Sits at the end of the turn line. */
-.turn-banner .skip { margin-left: 12px; padding: 4px 12px; font-size: 0.9rem; vertical-align: middle; }
+.turn-banner .skip { margin: -6px 0 -6px 12px; padding: 4px 12px; font-size: 0.9rem; vertical-align: middle; }
+/* Someone the table waits for has gone away: still exactly one line, so the hand below stays put. */
+.turn-banner.away { display: flex; align-items: center; height: 1lh; }
+.turn-away { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.turn-banner.away .skip { flex: none; }

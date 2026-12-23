@@ -68,3 +68,6 @@ export const BUILT_IN_PROJECTS: ProjectList = {
     },
   ],
 };
+
+/** This game's source code. */
+export const REPO_URL = 'https://github.com/sachinksha/spicy-rummy';

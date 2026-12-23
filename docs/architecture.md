@@ -215,7 +215,7 @@ Start with Node + `ws` behind a small `RoomHost` interface, so moving a room int
 - **No accounts.** The host creates a room and gets a short code (`/r/K7QX`). Players join with a display name.
 - **Seat tokens.** Joining gives a random secret token for that seat, kept in `localStorage`. The token, not the name, proves who you are on reconnect. Without it you can only watch.
 - **Lobby, then game.** In the lobby the host picks players, deals and house rules, and fills empty seats with bots. Starting locks the setup; the seed is made on the server and never leaves it.
-- **Leaving.** With no time limits nobody is removed automatically. The host can hand a disconnected player's seat to a bot, and that player can take it back on return.
+- **Leaving.** With no time limits nobody is removed automatically. The host can hand a disconnected player's seat to a bot, and that player can take it back on return. While the host is away, any player can do it (for the host's seat too); otherwise a host who left on their turn would stop the game for good. **Leave room** sends `leave` first, so the others see "left the game" rather than "lost connection".
 
 ### Protocol
 

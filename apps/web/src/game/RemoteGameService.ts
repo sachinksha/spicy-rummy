@@ -207,9 +207,14 @@ export class RemoteGameService implements GameClient {
   /** Why the last error happened, e.g. 'bad-token' when this browser's seat link no longer works. */
   getErrorCode = (): ErrorCode | null => this.#errorCode;
 
-  /** Lobby and host messages: configure, setBot, start, handToBot. */
-  sendRoomMessage(message: Exclude<ClientMessage, { type: 'hello' | 'act' | 'ping' }>): void {
+  /** Lobby and table messages: configure, setBot, start, handToBot. */
+  sendRoomMessage(message: Exclude<ClientMessage, { type: 'hello' | 'act' | 'ping' | 'leave' }>): void {
     this.#send(message);
+  }
+
+  /** Tell the others you are leaving on purpose. Call just before stop(); your seat and token still work. */
+  leave(): void {
+    if (this.#status === 'open' && this.#view) this.#send({ type: 'leave' });
   }
 
   // ---- internals ----

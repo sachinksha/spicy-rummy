@@ -74,7 +74,7 @@ Games against bots run entirely in the browser: they use no server and cost noth
 
 ### Analytics and bug reports
 
-The game sends anonymous usage events (setups, deal and game results, abandoned games, errors, device, country and region, never names or IP addresses) and players' bug reports to [game-telemetry](https://github.com/sachinksha/game-telemetry), a free Cloudflare Worker shared by the author's games. The footer has **Privacy** (what's collected, and an opt-out) and **Report a problem**. Why it works this way: [ADR 0005](docs/decisions/0005-analytics.md). Production builds send to `DEFAULT_ENDPOINT` in `apps/web/src/telemetry/index.ts`; development and tests send nothing unless `VITE_TELEMETRY_URL` is set (for example to a local `npm run dev` of game-telemetry).
+The game sends anonymous usage events (setups, deal and game results, abandoned games, errors, device, country and region, never names or IP addresses) and players' bug reports to [game-telemetry](https://github.com/sachinksha/game-telemetry), a free Cloudflare Worker shared by the author's games. The footer, and the Menu during a game, have **Privacy** (what's collected, and an opt-out) and **Report a problem**. Why it works this way: [ADR 0005](docs/decisions/0005-analytics.md). Production builds send to `DEFAULT_ENDPOINT` in `apps/web/src/telemetry/index.ts`; development and tests send nothing unless `VITE_TELEMETRY_URL` is set (for example to a local `npm run dev` of game-telemetry).
 
 ### Limits and costs on Cloudflare (December 2026)
 
@@ -109,7 +109,7 @@ npm run tournament -w @spicy-rummy/bots -- 60
 
 ## Versions
 
-Each release has a version number (`version` in the root package.json) and a git tag like `v1.2.0`. The game shows it in the footer, with the exact commit in its tooltip. Deploys don't have to be releases (`npm run deploy` ships whatever is checked out); the commit tells deploys apart, and the version names the releases worth naming.
+Each release has a version number (`version` in the root package.json) and a git tag like `v1.2.0`. The game shows it in the footer (in the Menu during a game), with the exact commit in its tooltip. Deploys don't have to be releases (`npm run deploy` ships whatever is checked out); the commit tells deploys apart, and the version names the releases worth naming.
 
 - **Patch** (1.0.**1**): fixes only.
 - **Minor** (1.**1**.0): something new or changed that players would notice.

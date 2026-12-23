@@ -200,7 +200,7 @@ The hardest case is the one tested in `server.test.ts`: you press Discard, and t
 | The server restarts | Each room is rebuilt by replaying its move log through the engine. The answer memory is rebuilt too, so a resend from before the restart is still recognised | `Room` constructor, `#restoring` |
 | The server crashes mid-write | A half-written last line in the log is ignored on load. The meta file is written to a temp file and renamed, so it's never half-written | `FileRoomStore` |
 | A laptop sleeps without closing the socket | The server pings every 30 s and drops a socket that misses a pong | heartbeat in `server.ts` |
-| A player leaves for good | The host can hand their seat to a bot; it is theirs again when they come back, or when the host takes it back | `handToBot`, `hello` |
+| A player leaves for good | The host (or, while the host is away, any player) can hand their seat to a bot; it is theirs again when they come back, or when the host takes it back | `leave`, `handToBot`, `hello` |
 | A client floods the server | 10 messages a second per socket (bursts of 40), then dropped; 50 drops in a row closes the socket. 1 new room a minute per IP (bursts of 5), at most 1000 rooms | token buckets in `limits.ts` |
 | Rooms pile up | Rooms nobody is in are removed after a day, or a week for a game left halfway; swept at start-up and hourly | `RoomRegistry.sweep` |
 

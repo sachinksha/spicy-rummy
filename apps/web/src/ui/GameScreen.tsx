@@ -1,6 +1,6 @@
 import { bestArrangement, formedMelds, solveDeclaration } from '@spicy-rummy/bots';
 import type { CardId, GameAction, Seat } from '@spicy-rummy/engine';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { GameClient } from '@spicy-rummy/protocol';
 import { SeatNamesContext } from '../game/names.ts';
 import { arrayMove } from '@dnd-kit/sortable';
@@ -14,7 +14,10 @@ import { DiscardsDialog } from './DiscardPiles.tsx';
 import { Hand } from './Hand.tsx';
 import { RulesDialog } from './Rules.tsx';
 import { Logo } from './Logo.tsx';
-import { SettingsButton } from './Settings.tsx';
+import { SettingsDialog } from './Settings.tsx';
+import { GameMenu } from './GameMenu.tsx';
+import { absenceText, type Absence } from './Presence.tsx';
+import { onSoundSetting, soundEnabled } from '../game/sound.ts';
 import { useSounds } from '../game/useSounds.ts';
 import { playSound } from '../game/sound.ts';
 import { Celebration, useEndMoment } from './Celebration.tsx';
@@ -31,8 +34,14 @@ const NO_GROUPS: CardId[][] = [];
 type GameScreenProps = {
   service: GameClient;
   onNewGame: () => void;
-  /** Online: "Leave room" and its own confirmation instead of "New game". */
-  online?: { leaveLabel: string; confirmText: string };
+  /** Online: "Leave room" instead of "New game", and what to show about players who are away. */
+  online?: {
+    absence: (seat: Seat) => Absence | null;
+    /** Lets a bot play for someone away; missing when that's up to the host. */
+    onCover?: (seat: Seat) => void;
+    /** Notes for below the hand, except about the player the turn line already covers. */
+    renderNotes: (except: Seat | null) => ReactNode;
+  };
   /** Shown under the header (online: connection banner and who's connected). */
   header?: ReactNode;
   /** For analytics: which game this is. Memoize it; without it nothing is reported. */
@@ -61,6 +70,9 @@ export function GameScreen({ service, onNewGame, online, header, info }: GameScr
   const closeRules = useCallback(() => setRulesAt(false), []);
   const [keysOpen, setKeysOpen] = useState(false);
   const closeKeys = useCallback(() => setKeysOpen(false), []);
+  const [menu, setMenu] = useState<'menu' | 'settings' | null>(null);
+  const closeMenu = useCallback(() => setMenu(null), []);
+  const sound = useSyncExternalStore(onSoundSetting, soundEnabled);
   useHandCursor();
   // A new deal or a redeal starts when play resumes after the result: bring the table back into
   // view if the long result (or a long hand) left the page scrolled down. Moves within a deal
@@ -310,10 +322,22 @@ export function GameScreen({ service, onNewGame, online, header, info }: GameScr
       f: skip,
       '?': () => setKeysOpen(true),
     },
-    playing && rulesAt === false && discardsAt === false && !keysOpen,
+    playing && rulesAt === false && discardsAt === false && !keysOpen && menu === null,
   );
   // Title text naming a button's key, on devices with a keyboard.
   const key = (label: string, k: string) => (IS_TOUCH ? {} : { title: `${label} (${k})`, 'aria-keyshortcuts': k });
+
+  const leave = () => {
+    const question = online ? 'Leave the room? Your seat is kept: open the room link again to come back.' : 'Abandon this game and start a new one?';
+    if (view.status !== 'finished' && !confirm(question)) return;
+    trackLeave(service, info);
+    onNewGame();
+  };
+
+  // Online: whoever the table is waiting for, if they have gone away.
+  const waitedFor = !playing ? [] : view.phase === 'showing' ? view.seats.flatMap((s, seat) => (s.shownGroups === null && !s.dropped && seat !== view.declaration?.seat ? [seat] : [])) : [view.turn];
+  const awaySeat = (online && waitedFor.find((s) => s !== view.seat && online.absence(s) !== null)) ?? null;
+  const away = awaySeat !== null && !mustShow ? { seat: awaySeat, text: absenceText(service.nameOf(awaySeat), online!.absence(awaySeat)!) } : null;
 
   const latest = log.at(-1)?.text ?? '';
   const myTurn = view.turn === view.seat && (view.phase === 'draw' || view.phase === 'discard');
@@ -326,25 +350,10 @@ export function GameScreen({ service, onNewGame, online, header, info }: GameScr
           <Logo />
           Spicy Rummy
         </h1>
-        <SettingsButton />
-        {!IS_TOUCH && (
-          <button type="button" onClick={() => setKeysOpen(true)} aria-keyshortcuts="?" title="Keyboard shortcuts (?)">
-            Keys
-          </button>
-        )}
-        <button type="button" onClick={() => setRulesAt(null)}>
-          Rules
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            if (view.status === 'finished' || confirm(online?.confirmText ?? 'Abandon this game and start a new one?')) {
-              trackLeave(service, info);
-              onNewGame();
-            }
-          }}
-        >
-          {online?.leaveLabel ?? 'New game'}
+        {/* A muted game shows it here, so silence is never a puzzle. */}
+        <button type="button" onClick={() => setMenu('menu')} aria-haspopup="dialog" aria-label={`Menu${sound ? '' : ', sound off'}`}>
+          {!sound && <span aria-hidden="true">🔇 </span>}
+          Menu
         </button>
       </header>
       {header && <div className="game-subhead">{header}</div>}
@@ -352,7 +361,7 @@ export function GameScreen({ service, onNewGame, online, header, info }: GameScr
       <main className="board">
         <Table view={view} openHint={openHint} botLabel={service.botLabel} onShowDiscards={setDiscardsAt} canDrawStock={canDraw('stock')} canDrawOpen={canDraw('open')} onDraw={(from) => send({ type: 'draw', player: view.seat, from })} />
 
-        <p className="turn-banner" aria-live="polite">
+        <p className={`turn-banner${away ? ' away' : ''}`} aria-live="polite">
           {mustShow
             ? 'Someone declared. Group your cards to cut your points, then show your hand.'
             : myTurn
@@ -361,11 +370,18 @@ export function GameScreen({ service, onNewGame, online, header, info }: GameScr
                 : 'Discard a card, or declare if your groups are ready.'
               : view.phase === 'over'
                 ? ''
+                : away
+                ? <span className="turn-away">{away.text}</span>
                 : view.seats[view.seat]?.dropped
                   ? 'You dropped out of this deal. Waiting for the others to finish…'
                   : view.phase === 'showing'
                     ? 'Waiting for the others to show their hands…'
                     : `Waiting for ${service.nameOf(view.turn)}…`}
+          {away && online?.onCover && (
+            <button type="button" className="skip" onClick={() => online.onCover?.(away.seat)}>
+              Let a bot play
+            </button>
+          )}
           {canSkip && (
             <button type="button" className="skip" onClick={skip} {...key('Skip to the result', 'F')}>
               Skip to the result
@@ -488,6 +504,19 @@ export function GameScreen({ service, onNewGame, online, header, info }: GameScr
             ) : null}
           </p>
         )}
+        {online?.renderNotes(online.onCover ? (away?.seat ?? null) : null)}
+        {menu === 'menu' && (
+          <GameMenu
+            onClose={closeMenu}
+            onRules={() => setRulesAt(null)}
+            onSettings={() => setMenu('settings')}
+            onKeys={() => setKeysOpen(true)}
+            onLeave={leave}
+            leaveLabel={online ? 'Leave room' : 'New game'}
+            leaveDetail={online ? 'Your seat is kept: open the room link again to come back.' : 'Ends this game and goes back to the start screen.'}
+          />
+        )}
+        {menu === 'settings' && <SettingsDialog onClose={closeMenu} />}
         {rulesAt !== false && <RulesDialog rule={rulesAt} onClose={closeRules} />}
         {keysOpen && <ShortcutsDialog onClose={closeKeys} />}
         {discardsAt !== false && <DiscardsDialog view={view} focus={discardsAt} onClose={closeDiscards} />}

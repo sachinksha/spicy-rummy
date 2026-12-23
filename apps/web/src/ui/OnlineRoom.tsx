@@ -8,13 +8,14 @@ import { RemoteGameService } from '../game/RemoteGameService.ts';
 import { GameScreen } from './GameScreen.tsx';
 import { Lobby } from './Lobby.tsx';
 import { useScrollToTopOnChange } from './scrollToTop.ts';
-import { ConnectionBanner, Presence } from './Presence.tsx';
+import { absenceOf, AwayNotes, canCover, ConnectionBanner, Presence } from './Presence.tsx';
 import { gameIdFrom, setPageState } from '../telemetry/index.ts';
 import type { GameInfo } from '../telemetry/gameEvents.ts';
 import type { BotLevel } from '@spicy-rummy/bots';
+import type { Seat } from '@spicy-rummy/engine';
 
 /** A room link opened where no game server answers (the Vercel build) points to the same room on the online site. */
-export function OnlineRoom({ code, onLeave }: { code: string; onLeave: () => void }) {
+export function OnlineRoom({ code, onLeave, onPlaying }: { code: string; onLeave: () => void; /** Whether the game itself is on screen (not the join form or the lobby). */ onPlaying: (playing: boolean) => void }) {
   const support = useOnlineSupport();
   if (support === null) {
     return (
@@ -45,7 +46,7 @@ export function OnlineRoom({ code, onLeave }: { code: string; onLeave: () => voi
       </div>
     );
   }
-  return <Room code={code} onLeave={onLeave} />;
+  return <Room code={code} onLeave={onLeave} onPlaying={onPlaying} />;
 }
 
 function Brand() {
@@ -57,7 +58,7 @@ function Brand() {
   );
 }
 
-function Room({ code, onLeave }: { code: string; onLeave: () => void }) {
+function Room({ code, onLeave, onPlaying }: { code: string; onLeave: () => void; onPlaying: (playing: boolean) => void }) {
   // You have a seat here already if this browser kept a token; otherwise ask for a name first.
   const [client, setClient] = useState<RemoteGameService | null>(() => {
     const token = savedToken(code);
@@ -89,6 +90,7 @@ function Room({ code, onLeave }: { code: string; onLeave: () => void }) {
     <Connected
       client={client}
       onLeave={onLeave}
+      onPlaying={onPlaying}
       onBadToken={() => {
         // The room was reset or the link belongs to someone else's browser: join fresh.
         saveToken(code, null);
@@ -106,13 +108,18 @@ function connect(code: string, as: { token: string } | { name: string }): Remote
   return new RemoteGameService({ url: socketUrl(code), room: code, ...as, onToken: (token) => saveToken(code, token) });
 }
 
-function Connected({ client, onLeave, onBadToken, onNameTaken }: { client: RemoteGameService; onLeave: () => void; onBadToken: () => void; onNameTaken: (message: string) => void }) {
+function Connected({ client, onLeave, onPlaying, onBadToken, onNameTaken }: { client: RemoteGameService; onLeave: () => void; onPlaying: (playing: boolean) => void; onBadToken: () => void; onNameTaken: (message: string) => void }) {
   const status = useSyncExternalStore(client.subscribe, client.getStatus);
   const room = useSyncExternalStore(client.subscribe, client.getRoom);
   const error = useSyncExternalStore(client.subscribe, client.getError);
   const errorCode = useSyncExternalStore(client.subscribe, client.getErrorCode);
   const hasView = useSyncExternalStore(client.subscribe, () => client.hasView);
   const failed = status === 'failed';
+  const inGame = hasView && !failed && room !== null;
+  useEffect(() => {
+    onPlaying(inGame);
+    return () => onPlaying(false);
+  }, [inGame, onPlaying]);
   // From the lobby into the game and back: start at the top of the page.
   useScrollToTopOnChange(hasView);
 
@@ -177,17 +184,25 @@ function Connected({ client, onLeave, onBadToken, onNameTaken }: { client: Remot
     );
   }
 
+  const handToBot = (seat: Seat, level: BotLevel | null) => client.sendRoomMessage({ type: 'handToBot', seat, level });
   return (
     <GameScreen
       key={client.startedAt}
       service={client}
       info={info}
-      onNewGame={onLeave}
-      online={{ leaveLabel: 'Leave room', confirmText: 'Leave the room? Your seat is kept: open the room link again to come back.' }}
+      onNewGame={() => {
+        client.leave();
+        onLeave();
+      }}
+      online={{
+        absence: (seat) => absenceOf(room.seats[seat]),
+        ...(canCover(room, client.seat) ? { onCover: (seat: Seat) => handToBot(seat, 'medium') } : {}),
+        renderNotes: (except) => <AwayNotes room={room} seat={client.seat} except={except} onHandToBot={handToBot} />,
+      }}
       header={
         <>
           <ConnectionBanner status={status} onPlayHere={() => client.playHere()} />
-          <Presence room={room} seat={client.seat} onHandToBot={(seat, level) => client.sendRoomMessage({ type: 'handToBot', seat, level })} />
+          <Presence room={room} seat={client.seat} />
         </>
       }
     />
