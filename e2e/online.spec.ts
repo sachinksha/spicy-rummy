@@ -1,5 +1,5 @@
 import { expect, test, type Page, type WebSocketRoute } from '@playwright/test';
-import { handCards } from './helpers.ts';
+import { handCards, waitForDraw } from './helpers.ts';
 
 const banner = (page: Page) => page.locator('.turn-banner');
 
@@ -146,7 +146,7 @@ test('when the host leaves on their turn, the other player keeps the game going 
   expect(await places()).toEqual(before);
 
   await guest.getByRole('button', { name: 'Let a bot play' }).click();
-  await expect(banner(guest)).toHaveText(/Your turn: draw/, { timeout: 15_000 });
+  await waitForDraw(guest); // the bot may ask for a redeal, or drop out
   await expect(guest.getByText('A bot is playing for Meenakshi Sundaram until they come back.')).toBeVisible();
 
   // The host opens the link again: the seat is theirs, and the notes go.
@@ -194,6 +194,10 @@ test('the host removes a player: a bot plays on, and the player is told and canâ
   await expect(host).toHaveURL(/\/r\/[A-Z0-9]+$/);
   const room = host.url();
   await join(host, 'Asha');
+  // No bot at the start: one could ask for a redeal, and the result would cover the menu.
+  const two = host.getByRole('group', { name: 'Seats (people plus bots)' }).getByLabel('2');
+  await two.click();
+  await expect(two).toBeChecked();
 
   // In the lobby: out, and back in only once the host opens the seat.
   await guest.goto(room);
@@ -205,7 +209,6 @@ test('the host removes a player: a bot plays on, and the player is told and canâ
   await expect(host.getByLabel('Seat 2')).toHaveValue('');
   await guest.goto(room);
   await join(guest, 'Ben');
-  await host.getByLabel('Seat 3').selectOption('easy');
   await host.getByRole('button', { name: 'Start game' }).click();
   await expect(handCards(guest)).toHaveCount(13);
 
@@ -218,7 +221,7 @@ test('the host removes a player: a bot plays on, and the player is told and canâ
   await host.getByRole('button', { name: 'Remove Ben' }).click();
   await expect(guest.getByRole('alert')).toHaveText('The host removed you from this game.');
   await expect(host.getByText('The host removed Ben. A bot plays the rest of the game.')).toBeVisible();
-  await expect(banner(host)).toHaveText(/Your turn: draw/, { timeout: 20_000 });
+  await waitForDraw(host);
 
   await guest.getByRole('button', { name: 'Back to the start' }).click();
   await expect(guest.getByRole('button', { name: 'Create a room' })).toBeVisible();
