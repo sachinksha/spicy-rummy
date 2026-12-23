@@ -19,7 +19,12 @@ function gitCommit(): string {
 export default defineConfig(({ mode }) => ({
   plugins: [react()],
   // The Android app's build (Capacitor copies it into android/) stays apart from the website's.
-  build: { outDir: mode === 'android' ? 'dist-android' : 'dist' },
+  build: {
+    outDir: mode === 'android' ? 'dist-android' : 'dist',
+    // Old Android WebViews (see src/oldBrowsers.ts): Vite's default targets shorten media queries to
+    // `(width<=700px)`, which Chrome before 104 ignores, so phones lost their whole layout.
+    cssTarget: ['chrome90', 'edge90', 'firefox114', 'safari16.4'],
+  },
   define: {
     'import.meta.env.APP_VERSION': JSON.stringify(appVersion),
     'import.meta.env.BUILD': JSON.stringify(gitCommit()),
