@@ -59,7 +59,7 @@ export function DealResult({ view, onNext, onNewGame }: { view: PlayerView; onNe
   const youWon = finished ? view.winners?.includes(view.seat) : dealWinner === view.seat;
 
   return (
-    <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="result-title" ref={dialog}>
+    <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="result-title" data-stays ref={dialog}>
       <div className={`result${youWon ? ' result-won' : ''}${finished ? ' result-final' : ''}`}>
         <h2 id="result-title">{finished ? 'Game over' : `Deal ${record.dealIndex + 1} result`}</h2>
         {finished && view.setup.deals > 1 && (

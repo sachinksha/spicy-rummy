@@ -362,7 +362,7 @@ body:has(.overlay) { overflow: hidden; }
 
 /* Milestone 6: resume and records */
 .resume { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 12px 14px; border-radius: var(--radius); background: var(--panel); box-shadow: inset 4px 0 0 var(--accent); }
-.resume div { display: grid; gap: 2px; }
+.resume div { display: grid; gap: 2px; margin-right: auto; }
 .resume small { color: var(--felt-quiet); }
 .load-record { display: grid; gap: 8px; }
 .load-record summary { cursor: pointer; color: var(--felt-quiet); }
@@ -430,7 +430,7 @@ button.danger { border-color: var(--bad); color: #ffd7d7; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .play-online .online-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .online-or { color: var(--felt-quiet); }
-.room-code-input { width: 9ch; text-transform: uppercase; letter-spacing: 0.15em; font: inherit; padding: 6px 8px; border-radius: 8px; border: 1px solid rgb(255 255 255 / 0.3); background: rgb(0 0 0 / 0.2); color: inherit; }
+.room-code-input { width: 15ch; text-transform: uppercase; letter-spacing: 0.1em; font: inherit; padding: 6px 8px; border-radius: 8px; border: 1px solid rgb(255 255 255 / 0.3); background: rgb(0 0 0 / 0.2); color: inherit; }
 .room-code { font-family: ui-monospace, monospace; letter-spacing: 0.12em; color: var(--accent); }
 .lobby-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .lobby-head h1 { margin: 0; }
@@ -815,3 +815,23 @@ button:disabled .key-hint { opacity: 0.45; }
 .turn-banner.away { display: flex; align-items: center; height: 1lh; }
 .turn-away { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .turn-banner.away .skip { flex: none; }
+
+/* The page reaches the screen's edges (viewport-fit=cover): keep clear of status bars, notches and
+   the gesture bar. The pinned action bar and dialogs take their own share. */
+body { padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
+.overlay {
+  padding: calc(8px + env(safe-area-inset-top, 0px)) calc(8px + env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) calc(8px + env(safe-area-inset-left, 0px));
+}
+@media (max-width: 520px) {
+  .actions { padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
+  .result { max-height: calc(100dvh - 16px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); }
+}
+.open-app { display: grid; gap: 6px; text-align: center; }
+.open-app .button { border: 1px solid rgb(255 255 255 / 0.3); color: inherit; font-weight: 600; }
+.open-app small { color: var(--felt-quiet); }
+/* 360px phones: a wide word or table must not push a dialog's text past its edge, and titles stay on one line. */
+.rules { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 430px) {
+  .setup-head h1, .lobby-head h1 { font-size: 1.45rem; }
+  .setup-head h1 { gap: 8px; white-space: nowrap; }
+}

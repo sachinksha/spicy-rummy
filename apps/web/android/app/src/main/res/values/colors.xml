@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The page background in src/index.css, so the splash screen runs into the game without a flash. -->
+    <color name="page_background">#1f5f3f</color>
+</resources>

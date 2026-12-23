@@ -16,8 +16,10 @@ function gitCommit(): string {
   }
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [react()],
+  // The Android app's build (Capacitor copies it into android/) stays apart from the website's.
+  build: { outDir: mode === 'android' ? 'dist-android' : 'dist' },
   define: {
     'import.meta.env.APP_VERSION': JSON.stringify(appVersion),
     'import.meta.env.BUILD': JSON.stringify(gitCommit()),
@@ -32,4 +34,4 @@ export default defineConfig({
     },
   },
   test: { name: 'web', environment: 'jsdom' },
-});
+}));

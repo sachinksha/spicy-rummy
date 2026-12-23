@@ -10,7 +10,9 @@
     "suspicious": "warn"
   },
   "ignorePatterns": [
-    "**/dist/**"
+    "**/dist/**",
+    "**/dist-android/**",
+    "**/android/**"
   ],
   "rules": {
     "react/react-in-jsx-scope": "off"

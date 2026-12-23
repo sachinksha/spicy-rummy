@@ -5,6 +5,7 @@ import type { Seat } from '@spicy-rummy/engine';
 import type { ClientMessage, RoomInfo } from '@spicy-rummy/protocol';
 import { useEffect, useState } from 'react';
 import { lanAddresses, shareLink } from '../game/online.ts';
+import { canShare, share } from '../platform.ts';
 import { DealPlan } from './DealPlan.tsx';
 import { describeSetup, GameSettings } from './GameSettings.tsx';
 import { RulesButton } from './Rules.tsx';
@@ -53,6 +54,11 @@ export function Lobby({ room, seat, error, onSend, onLeave }: { room: RoomInfo; 
           <button type="button" onClick={copy}>
             {copied ? 'Copied' : 'Copy link'}
           </button>
+          {canShare() && (
+            <button type="button" onClick={() => void share({ title: 'Join my Spicy Rummy game', url: link })}>
+              Share
+            </button>
+          )}
         </div>
       </div>
 

@@ -7,6 +7,7 @@ It is free to play and always will be: no real money, no betting, no prizes, no 
 **Play it: [rummy.sachinkiranshah.com](https://rummy.sachinkiranshah.com)**. Play against bots, or press **Create a room** and share the link with friends. The old address spicy-rummy.vercel.app redirects there, room links included.
 
 - **[Rulebook](docs/rulebook.md)** (the spec: rules R1–R30, player aids P1–P5). The player-facing part is bundled in the game as `apps/web/src/content/rules.md`; update it when the rulebook changes.
+- **[Playing online](docs/online-play.md)**: who can do what, and what happens when someone drops or leaves.
 - **[Architecture](docs/architecture.md)**: the engine, hidden information, the action log, bots, UI and online play, with the milestone plan.
 - **[Code walkthrough](docs/walkthrough.md)**: one move from click to engine to server to every screen, plus interview angles and exercises.
 
@@ -33,7 +34,12 @@ npm run e2e        # browser tests (Playwright; first time: npx playwright insta
 npm run typecheck  # tsc -b across the workspace
 npm run lint       # oxlint
 npm run build      # build the web app into apps/web/dist
+npm run build:android  # build the Android app's pages (see Android app)
 ```
+
+## Playing with friends online
+
+Press **Create a room** and share the link or code. **[Who can do what online, and what happens when someone drops or leaves](docs/online-play.md)**: a short guide for hosts and guests.
 
 ## Playing with friends on your Wi-Fi
 
@@ -87,6 +93,26 @@ The free plan has daily limits that reset at 00:00 UTC. Past a limit, requests f
 - **Other limits:** each address can create 5 rooms a minute (a Workers rate-limit binding), and each player can send 10 messages a second (bursts of 40). Rooms nobody is in are deleted by an alarm after a day, or after a week for a game left halfway.
 - **Distance:** each room's object starts in a Cloudflare data centre near the player who created it, so there's no fixed region.
 - **Deploys:** a deploy restarts the room objects, and players reconnect within seconds. Rooms reload from storage.
+
+## Android app
+
+The Android app (`com.sachinkiranshah.spicyrummy`) is the same web build in a WebView, made with [Capacitor](https://capacitorjs.com); the project is in `apps/web/android/`. It isn't on Google Play yet.
+
+```sh
+npm run build:android      # builds the web app into apps/web/dist-android/ and copies it into android/
+cd apps/web/android
+export JAVA_HOME=/opt/android-studio/jbr ANDROID_HOME=~/Android/Sdk    # Android Studio's own Java, and the SDK
+./gradlew assembleDebug    # app/build/outputs/apk/debug/app-debug.apk
+```
+
+- **Settings** are in `apps/web/.env.android`, compiled in by that build. The app's page address is `https://localhost`, so `VITE_WEB_ORIGIN` points the game server and room links at the website, and `VITE_HIDE_SUPPORT` leaves out the links to pay (Google Play doesn't allow them).
+- **The server** lets `https://localhost` read `/api/*` (`APP_ORIGIN` in `apps/worker/src/worker.ts`). Deploy the Worker before giving anyone an app that needs a server change.
+- **What only the app does** is in `apps/web/src/platform.ts`: Back closes the open dialog, or puts the app in the background; the share menu; room links that open the app.
+- **Room links** open the website. On an Android phone its join page also offers **Open in the Spicy Rummy app**, and a link (or a whole message with one in it) can be pasted where the room code goes.
+- **Versions:** the app takes its version from the root package.json; 1.10.0 is version code 11000. Google Play needs a higher one for every upload.
+- **Icons:** `apps/web/public/` has the website's, and `android/app/src/main/res/` the app's, both drawn from `apps/web/public/favicon.svg`.
+
+**For Google Play**, `./gradlew bundleRelease` makes `app/build/outputs/bundle/release/app-release.aab`, signed with the upload key (the same one as Ludo's and Star Hop's) if `android/keystore.properties` exists. That file is ignored by git, like the key itself. Build it after the release commit, so the app reports the right commit.
 
 ## Conventions
 

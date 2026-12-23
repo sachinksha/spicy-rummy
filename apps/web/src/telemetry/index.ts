@@ -5,10 +5,13 @@
 // Off unless an endpoint is configured (VITE_TELEMETRY_URL, or the default below), and off in
 // tests, automated browsers, for players who opt out, and for browsers that ask not to be tracked.
 
+import { IS_APP } from '../platform.ts';
 import { createTelemetry, hash, type EventData, type Telemetry } from './telemetry.ts';
 
 export const APP_ID = 'spicy-rummy';
 export const APP_VERSION: string = import.meta.env.APP_VERSION ?? '0.0.0';
+/** Website or Android app. The app's address is https://localhost, so its host alone can't tell. */
+export const PLATFORM = IS_APP ? 'android' : 'web';
 export const BUILD: string = import.meta.env.BUILD ?? 'dev';
 /** Where players write for help, deletion requests, or when a report can't be sent. */
 export const SUPPORT_EMAIL = 'support@sachinkiranshah.com';
@@ -34,9 +37,9 @@ export function setReportContext(provide: (() => EventData) | null): void {
 
 export function currentReportContext(): EventData {
   try {
-    return { page, ...reportContext?.() };
+    return { platform: PLATFORM, page, ...reportContext?.() };
   } catch {
-    return { page };
+    return { platform: PLATFORM, page };
   }
 }
 
@@ -49,6 +52,7 @@ export function telemetry(): Telemetry {
     app: APP_ID,
     appVersion: APP_VERSION,
     build: BUILD,
+    sessionData: () => ({ platform: PLATFORM }),
     pageState: () => ({ ...page }),
   });
   return instance;

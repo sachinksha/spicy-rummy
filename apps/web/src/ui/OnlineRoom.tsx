@@ -2,13 +2,15 @@
 
 import { Logo } from './Logo.tsx';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { isOnlineSite, ONLINE_URL, savedName, savedToken, saveName, saveToken, socketUrl } from '../game/online.ts';
+import { isOnlineSite, ONLINE_URL, rememberRoom, savedName, savedToken, saveName, saveToken, socketUrl } from '../game/online.ts';
 import { useOnlineSupport } from '../game/useOnlineSupport.ts';
+import { useScreenAwake } from '../game/useScreenAwake.ts';
 import { RemoteGameService } from '../game/RemoteGameService.ts';
 import { GameScreen } from './GameScreen.tsx';
 import { Lobby } from './Lobby.tsx';
 import { useScrollToTopOnChange } from './scrollToTop.ts';
 import { absenceOf, AwayNotes, canCover, ConnectionBanner, Presence } from './Presence.tsx';
+import { appLink, canOpenApp } from '../platform.ts';
 import { gameIdFrom, setPageState } from '../telemetry/index.ts';
 import type { GameInfo } from '../telemetry/gameEvents.ts';
 import type { BotLevel } from '@spicy-rummy/bots';
@@ -16,7 +18,7 @@ import type { Seat } from '@spicy-rummy/engine';
 
 /** A room link opened where no game server answers (the Vercel build) points to the same room on the online site. */
 export function OnlineRoom({ code, onLeave, onPlaying }: { code: string; onLeave: () => void; /** Whether the game itself is on screen (not the join form or the lobby). */ onPlaying: (playing: boolean) => void }) {
-  const support = useOnlineSupport();
+  const [support, retry] = useOnlineSupport();
   if (support === null) {
     return (
       <div className="setup">
@@ -31,7 +33,12 @@ export function OnlineRoom({ code, onLeave, onPlaying }: { code: string; onLeave
       <div className="setup">
         <Brand />
         {isOnlineSite() ? (
-          <p role="alert">The game server isn’t answering. Reload in a minute to join room {code}.</p>
+          <>
+            <p role="alert">Can’t reach the game server to open room {code}. Check your connection.</p>
+            <button type="button" className="primary" onClick={retry}>
+              Try again
+            </button>
+          </>
         ) : (
           <>
             <p>Online rooms aren’t available on this site.</p>
@@ -138,6 +145,15 @@ function Connected({ client, onLeave, onPlaying, onBadToken, onNameTaken }: { cl
     if (room && !hasView) setPageState({ screen: 'lobby', mode: 'online' });
   }, [room, hasView]);
 
+  // So the start screen can offer the way back if this page or app is closed, until the game is over.
+  const finished = useSyncExternalStore(client.subscribe, () => client.hasView && client.getView().status === 'finished');
+  useEffect(() => {
+    if (roomCode) rememberRoom(finished ? null : roomCode);
+  }, [roomCode, finished]);
+
+  // A phone that sleeps loses its connection, and the others wait for it.
+  useScreenAwake(room !== null && !finished && !failed && status !== 'replaced');
+
   // A phone back from sleep, or a network that came back: reconnect now, not at the next retry.
   useEffect(() => {
     const wake = () => {
@@ -220,6 +236,14 @@ function NameForm({ code, error, onJoin, onLeave }: { code: string; error: strin
         if (trimmed) onJoin(trimmed);
       }}
     >
+      {canOpenApp() && (
+        <div className="open-app">
+          <a className="button" href={appLink(code, location.href)}>
+            Open in the Spicy Rummy app
+          </a>
+          <small>If nothing happens, the app isn’t installed. You can play here instead.</small>
+        </div>
+      )}
       <h1>
         Join room <span className="room-code">{code}</span>
       </h1>

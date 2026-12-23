@@ -1,26 +1,37 @@
 // Talking to the game server outside the WebSocket: create or check a room, and what this
 // browser remembers (your name, and your seat token per room so a reload puts you back).
 
+import { IS_APP, WEB_ORIGIN } from '../platform.ts';
 import { readStored, writeStored } from './localKeys.ts';
 
 export const ROOM_PATH = /^\/r\/([A-Za-z0-9]{4,8})\/?$/;
 
+/** The room in a link (the website's, or the one that opens the app), or in a whole chat message with the link in it. */
+export function findRoomLink(text: string): string | null {
+  const match = /\/r\/([a-z0-9]{4,8})(?![a-z0-9])/i.exec(text) ?? /[?&]room=([a-z0-9]{4,8})(?![a-z0-9])/i.exec(text);
+  return match ? match[1]!.toUpperCase() : null;
+}
+
 /** Where online play is hosted: linked from sites without a game server (the Vercel build). Set VITE_ONLINE_URL to change it. */
 export const ONLINE_URL: string = (import.meta.env.VITE_ONLINE_URL as string | undefined) || 'https://rummy.sachinkiranshah.com';
 
-/** Is this site running on the online-play server? */
-export const isOnlineSite = (): boolean => location.origin === new URL(ONLINE_URL).origin;
+/** Is this site (or app) meant to have online play? */
+export const isOnlineSite = (): boolean => IS_APP || location.origin === new URL(ONLINE_URL).origin;
 
 export type OnlineSupport = { readonly available: false } | { readonly available: true; /** The free hosted server, as opposed to someone's own on a home network. */ readonly hosted: boolean };
 
 let support: Promise<OnlineSupport> | null = null;
 
-/** Asks the server once per page load whether online play works here. A static site (Vercel) answers with HTML, or nothing. */
+/** Asks the server whether online play works here, once it has said yes. A static site (Vercel) answers with HTML, or nothing. */
 export function onlineSupport(): Promise<OnlineSupport> {
   support ??= call<{ hosted?: boolean }>('/api/info').then(
     ({ status, body }): OnlineSupport => (status === 200 && body ? { available: true, hosted: body.hosted === true } : { available: false }),
     (): OnlineSupport => ({ available: false }),
   );
+  // Only a yes is final: a phone that was offline when the game opened should find the server later.
+  void support.then((s) => {
+    if (!s.available) support = null;
+  });
   return support;
 }
 
@@ -30,7 +41,7 @@ export const resetOnlineSupport = (): void => {
 };
 
 /** The room is in the address so the hosted server (one Durable Object per room) can route the socket before hello. */
-export const socketUrl = (code: string): string => `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?room=${encodeURIComponent(code.toUpperCase())}`;
+export const socketUrl = (code: string): string => `${(WEB_ORIGIN || location.origin).replace(/^http/, 'ws')}/ws?room=${encodeURIComponent(code.toUpperCase())}`;
 
 export class ServerUnreachable extends Error {
   constructor() {
@@ -41,7 +52,7 @@ export class ServerUnreachable extends Error {
 async function call<T>(path: string, init?: RequestInit): Promise<{ status: number; body: T | null }> {
   let res: Response;
   try {
-    res = await fetch(path, init);
+    res = await fetch(WEB_ORIGIN + path, init);
   } catch {
     throw new ServerUnreachable();
   }
@@ -74,6 +85,7 @@ export async function lanAddresses(): Promise<string[]> {
 
 /** A link friends can open: this page's address, or the LAN address when you opened it as localhost. */
 export function shareLink(code: string, lan: readonly string[]): string {
+  if (WEB_ORIGIN) return `${WEB_ORIGIN}/r/${code}`;
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
   const host = local && lan[0] ? `${lan[0]}${location.port ? `:${location.port}` : ''}` : location.host;
   return `${location.protocol}//${host}/r/${code}`;
@@ -83,6 +95,7 @@ export function shareLink(code: string, lan: readonly string[]): string {
 
 const tokenKey = (code: string) => `seat:${code}`;
 const NAME_KEY = 'name';
+const LAST_ROOM_KEY = 'last-room';
 
 function read(key: string): string | null {
   try {
@@ -102,5 +115,12 @@ function write(key: string, value: string | null): void {
 
 export const savedToken = (code: string) => read(tokenKey(code));
 export const saveToken = (code: string, token: string | null) => write(tokenKey(code), token);
+/** The online room this device was last in, while its game isn't over (null forgets it). */
+export const rememberRoom = (code: string | null) => write(LAST_ROOM_KEY, code);
+/** A room to offer going back to: one this device still has a seat in. */
+export const lastRoom = (): string | null => {
+  const code = read(LAST_ROOM_KEY);
+  return code && savedToken(code) ? code : null;
+};
 export const savedName = () => read(NAME_KEY) ?? '';
 export const saveName = (name: string) => write(NAME_KEY, name);

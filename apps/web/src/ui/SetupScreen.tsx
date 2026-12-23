@@ -8,6 +8,7 @@ import { DealPlan } from './DealPlan.tsx';
 import { Logo } from './Logo.tsx';
 import { GameSettings } from './GameSettings.tsx';
 import { PlayOnline } from './PlayOnline.tsx';
+import { RejoinRoom } from './RejoinRoom.tsx';
 import { RulesButton } from './Rules.tsx';
 import { SettingsButton } from './Settings.tsx';
 import { IS_TOUCH, useShortcuts } from '../game/useShortcuts.ts';
@@ -91,6 +92,7 @@ export function SetupScreen({ onStart, saved: savedRecord = null, onResume, onOn
           <RulesButton />
         </div>
       </div>
+      {onOnline && <RejoinRoom onOnline={onOnline} />}
       {saved && onResume && (
         <div className="resume">
           <div>

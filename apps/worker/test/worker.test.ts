@@ -73,6 +73,12 @@ describe('the hosted server', () => {
     expect(await (await fetch(`${BASE}/api/info`)).json()).toEqual({ addresses: [], hosted: true });
   });
 
+  it('lets the Android app, and no other site, read its answers', async () => {
+    const from = async (origin: string) => (await fetch(`${BASE}/api/info`, { headers: { origin } })).headers.get('access-control-allow-origin');
+    expect(await from('https://localhost')).toBe('https://localhost');
+    expect(await from('https://example.com')).toBeNull();
+  });
+
   it('creates a room that the join screen can find, and not one it made up', async () => {
     const code = await createRoom();
     expect(code).toMatch(/^[A-Z2-9]{4}$/);

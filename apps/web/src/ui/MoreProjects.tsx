@@ -1,4 +1,5 @@
 import { APP_ID, TELEMETRY_URL, track, withRef } from '../telemetry/index.ts';
+import { SUPPORT_HIDDEN } from './support.ts';
 import { useProjectList } from './useProjectList.ts';
 
 export type Project = {
@@ -53,7 +54,8 @@ export function MoreProjects({
         ))}
       </ul>
       <p className="more-projects-all">
-        {page && (
+        {/* That page has a Support section, so builds without Support leave the link out. */}
+        {page && !SUPPORT_HIDDEN && (
           <a href={withRef(page)} target="_blank" rel="noopener noreferrer" onClick={() => track('link_click', { target: 'project-page', place })}>
             About this game
           </a>

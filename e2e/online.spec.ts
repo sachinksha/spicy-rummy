@@ -162,3 +162,22 @@ test('when the host leaves on their turn, the other player keeps the game going 
   await hostContext.close();
   await guestContext.close();
 });
+
+test('a player whose page was closed gets back to the table from the start screen', async ({ page, context }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Create a room' }).click();
+  await page.getByLabel('Your name').fill('Asha');
+  await page.getByRole('button', { name: 'Join', exact: true }).click();
+  await page.getByRole('group', { name: 'Seats (people plus bots)' }).getByLabel('2').click();
+  await page.locator('.lobby select').first().selectOption('easy');
+  await page.getByRole('button', { name: 'Start game' }).click();
+  await expect(handCards(page)).toHaveCount(13);
+  const room = new URL(page.url()).pathname;
+  await page.close();
+
+  const again = await context.newPage();
+  await again.goto('/');
+  await again.getByRole('button', { name: 'Rejoin' }).click();
+  await expect(again.locator('.hand [data-card-id]').first()).toBeVisible();
+  expect(new URL(again.url()).pathname).toBe(room);
+});

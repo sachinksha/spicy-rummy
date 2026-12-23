@@ -2,7 +2,7 @@
 // Only where a game server answers: a static build (Vercel) links to the online site instead.
 
 import { useState } from 'react';
-import { createRoom, isOnlineSite, ONLINE_URL, roomExists } from '../game/online.ts';
+import { createRoom, findRoomLink, isOnlineSite, ONLINE_URL, roomExists } from '../game/online.ts';
 import { useOnlineSupport } from '../game/useOnlineSupport.ts';
 
 /** The free server's limits, shown under the room controls when hosted. Matches ROOM_TTL in apps/server/src/rooms.ts. */
@@ -11,7 +11,7 @@ export const FREE_SERVER_NOTE = 'Free server: rooms nobody is in are cleared aft
 const onlineHost = new URL(ONLINE_URL).host;
 
 export function PlayOnline({ onOnline }: { onOnline: (code: string) => void }) {
-  const support = useOnlineSupport();
+  const [support, retry] = useOnlineSupport();
   if (support === null) {
     return (
       <fieldset className="play-online">
@@ -28,7 +28,10 @@ export function PlayOnline({ onOnline }: { onOnline: (code: string) => void }) {
         <legend>Play with friends</legend>
         {isOnlineSite() ? (
           <p className="online-note" role="alert">
-            The game server isn’t answering. Reload in a minute to play with friends.
+            Can’t reach the game server, which playing with friends needs. Check your connection.{' '}
+            <button type="button" onClick={retry}>
+              Try again
+            </button>
           </p>
         ) : (
           <p className="online-note">
@@ -77,18 +80,18 @@ function RoomControls({ onOnline, hosted }: { onOnline: (code: string) => void; 
         </button>
         <span className="online-or">or</span>
         <label className="sr-only" htmlFor="room-code">
-          Room code
+          Room code or link
         </label>
         <input
           id="room-code"
           className="room-code-input"
-          placeholder="Room code"
+          placeholder="Code or link"
           value={code}
-          maxLength={8}
           autoCapitalize="characters"
           autoComplete="off"
           spellCheck={false}
-          onChange={(e) => setCode(e.target.value.replace(/[^a-z0-9]/gi, '').toUpperCase())}
+          // A pasted link, or the whole message it came in, is as good as the code.
+          onChange={(e) => setCode(findRoomLink(e.target.value) ?? e.target.value.replace(/[^a-z0-9]/gi, '').slice(0, 8).toUpperCase())}
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
               e.preventDefault();

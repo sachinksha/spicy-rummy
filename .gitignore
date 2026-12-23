@@ -1,9 +1,11 @@
 node_modules
 dist
+dist-android
 *.tsbuildinfo
 .vite
 .env*
 !.env.example
+!apps/web/.env.android
 coverage
 apps/server/data
 test-results

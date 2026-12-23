@@ -328,7 +328,7 @@ export function GameScreen({ service, onNewGame, online, header, info }: GameScr
   const key = (label: string, k: string) => (IS_TOUCH ? {} : { title: `${label} (${k})`, 'aria-keyshortcuts': k });
 
   const leave = () => {
-    const question = online ? 'Leave the room? Your seat is kept: open the room link again to come back.' : 'Abandon this game and start a new one?';
+    const question = online ? 'Leave the room? Your seat is kept: come back from the start screen, or with the room link.' : 'Abandon this game and start a new one?';
     if (view.status !== 'finished' && !confirm(question)) return;
     trackLeave(service, info);
     onNewGame();
@@ -513,7 +513,7 @@ export function GameScreen({ service, onNewGame, online, header, info }: GameScr
             onKeys={() => setKeysOpen(true)}
             onLeave={leave}
             leaveLabel={online ? 'Leave room' : 'New game'}
-            leaveDetail={online ? 'Your seat is kept: open the room link again to come back.' : 'Ends this game and goes back to the start screen.'}
+            leaveDetail={online ? 'Your seat is kept: come back from the start screen, or with the room link.' : 'Ends this game and goes back to the start screen.'}
           />
         )}
         {menu === 'settings' && <SettingsDialog onClose={closeMenu} />}
