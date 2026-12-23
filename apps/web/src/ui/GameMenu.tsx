@@ -13,13 +13,15 @@ type GameMenuProps = {
   onRules: () => void;
   onSettings: () => void;
   onKeys: () => void;
+  /** Online, for the host: see who is here and remove someone. */
+  onPlayers?: (() => void) | undefined;
   onLeave: () => void;
   leaveLabel: string;
   /** What leaving keeps or throws away. */
   leaveDetail: string;
 };
 
-export function GameMenu({ onClose, onRules, onSettings, onKeys, onLeave, leaveLabel, leaveDetail }: GameMenuProps) {
+export function GameMenu({ onClose, onRules, onSettings, onKeys, onPlayers, onLeave, leaveLabel, leaveDetail }: GameMenuProps) {
   const openSite = useContext(OpenSiteDialog);
   // The menu goes away first, so the next dialog is never stacked on it.
   const go = (act: () => void) => () => {
@@ -39,6 +41,12 @@ export function GameMenu({ onClose, onRules, onSettings, onKeys, onLeave, leaveL
         {!IS_TOUCH && (
           <button type="button" onClick={go(onKeys)}>
             Keyboard shortcuts
+          </button>
+        )}
+        {onPlayers && (
+          <button type="button" onClick={go(onPlayers)}>
+            Players
+            <small>Remove someone from the game</small>
           </button>
         )}
         <button type="button" onClick={site('report')}>

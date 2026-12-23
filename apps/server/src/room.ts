@@ -20,6 +20,8 @@ export type SeatState = {
   readonly host: boolean;
   /** They left on purpose, and haven't come back. Missing means no (rooms stored before 1.9.0 don't have it). */
   readonly left?: boolean;
+  /** Removed by the host during the game: a bot's seat now, under the player's name (scores and the log keep making sense). */
+  readonly removed?: boolean;
 };
 
 /** Everything about a room except its moves; rewritten on each change. */
@@ -33,6 +35,8 @@ export type RoomMeta = {
   /** Made on the server when the game starts and never sent to a browser. */
   readonly seed: string | null;
   readonly startedAt: number | null;
+  /** Token hashes of people the host removed, so they are told so if they come back. Missing in rooms stored before 1.11.0. */
+  readonly removed?: readonly string[];
 };
 
 /** One accepted move, appended to the room's log on disk. */
@@ -46,6 +50,8 @@ export interface RoomStore {
 export interface Connection {
   send(message: ServerMessage): void;
   close(): void;
+  /** This person's seat number changed (the lobby shrank): whoever holds the socket must use the new one from now on. */
+  moved(seat: Seat): void;
 }
 
 export type RoomDeps = {
@@ -68,6 +74,8 @@ const hashToken = (token: string) => createHash('sha256').update(token).digest('
 const EMPTY: SeatState = { name: null, kind: 'empty', bot: null, tokenHash: null, host: false };
 /** How many answers to remember per seat for resends. A client only resends its unanswered moves. */
 const ANSWER_MEMORY = 64;
+/** How many removed players to remember in a room, so removing people over and over can't grow it without end. */
+const REMOVED_MEMORY = 20;
 
 export class Room {
   #meta: RoomMeta;
@@ -124,6 +132,7 @@ export class Room {
     let token = message.token;
     if (token !== undefined) {
       const hash = hashToken(token);
+      if (this.#meta.removed?.includes(hash)) return this.#tellRemoved(conn);
       const found = this.#meta.seats.findIndex((s) => s.tokenHash === hash);
       if (found < 0) return this.#refuse(conn, 'bad-token', 'That seat link is not valid for this room.');
       seat = found;
@@ -190,6 +199,8 @@ export class Room {
     const conn = this.#conns.get(seat);
     const fail = (code: Extract<ServerMessage, { type: 'error' }>['code'], text: string) => conn?.send({ type: 'error', code, message: text });
     const isHost = this.#meta.seats[seat]?.host === true;
+    // A last message from someone just removed, sent before their socket closed.
+    if (this.#meta.seats[seat]?.kind !== 'human') return;
 
     switch (message.type) {
       case 'act':
@@ -244,6 +255,30 @@ export class Room {
         return this.#scheduleBots();
       }
 
+      case 'remove': {
+        if (!isHost) return fail('not-host', 'Only the host can remove a player.');
+        const target = this.#meta.seats[message.seat];
+        if (!target || target.kind !== 'human' || target.host) return fail('bad-request', 'Only another person can be removed.');
+        const lobby = this.#meta.phase === 'lobby';
+        const level = target.bot ?? 'medium';
+        const taken = this.#meta.seats.map((s) => s.name).filter((n): n is string => Boolean(n));
+        // In the lobby it becomes an ordinary bot, which the host can clear again. During a game it keeps the name.
+        const bot: SeatState = lobby ? { ...EMPTY, kind: 'bot', bot: level, name: botNameFor(level, message.seat, taken, this.#meta.code) } : { ...EMPTY, kind: 'bot', bot: level, name: target.name, removed: true };
+        const removed = [...(this.#meta.removed ?? []), ...(target.tokenHash ? [target.tokenHash] : [])].slice(-REMOVED_MEMORY);
+        this.#saveMeta({ ...this.#meta, removed, seats: this.#meta.seats.map((s, i) => (i === message.seat ? bot : s)) });
+        const gone = this.#conns.get(message.seat);
+        this.#conns.delete(message.seat);
+        // Whoever takes this seat next in the lobby starts afresh.
+        this.#answers.delete(message.seat);
+        this.#lastClientSeq.delete(message.seat);
+        if (gone) {
+          this.#tellRemoved(gone);
+          gone.close();
+        }
+        this.#broadcastRoom();
+        return this.#scheduleBots();
+      }
+
       case 'leave': {
         // The socket closes right after this; saying so first lets the others see "left", not "lost connection".
         if (this.#meta.phase !== 'playing') return;
@@ -272,6 +307,7 @@ export class Room {
         connected: s.kind === 'bot' || (s.kind === 'human' && !this.#away(seat)),
         host: s.host,
         left: s.left === true,
+        ...(s.removed ? { removed: true } : {}),
       })),
     };
   }
@@ -418,7 +454,13 @@ export class Room {
     const next = new Map<Seat, Connection>();
     for (const [seat, conn] of this.#conns) next.set(moved.get(seat) ?? seat, conn);
     this.#conns = next;
+    for (const to of moved.values()) next.get(to)?.moved(to);
     // Each 'room' message carries the recipient's seat, so a person who moved learns it there.
+  }
+
+  #tellRemoved(conn: Connection): null {
+    conn.send({ type: 'error', code: 'bad-token', message: 'The host removed you from this game.', removed: true });
+    return null;
   }
 
   #refuse(conn: Connection, code: Extract<ServerMessage, { type: 'error' }>['code'], message: string): null {

@@ -2,7 +2,7 @@
 
 import type { BotLevel } from '@spicy-rummy/bots';
 import type { Seat } from '@spicy-rummy/engine';
-import type { ClientMessage, RoomInfo } from '@spicy-rummy/protocol';
+import type { ClientMessage, RoomInfo, SeatInfo } from '@spicy-rummy/protocol';
 import { useEffect, useState } from 'react';
 import { lanAddresses, shareLink } from '../game/online.ts';
 import { canShare, share } from '../platform.ts';
@@ -31,6 +31,10 @@ export function Lobby({ room, seat, error, onSend, onLeave }: { room: RoomInfo; 
     } catch {
       // No clipboard (plain http on another device): the link is on screen to type or select.
     }
+  };
+
+  const remove = (s: SeatInfo) => {
+    if (confirm(`Remove ${s.name}? A bot takes the seat. To let someone else in, set that seat to “Waiting for a friend”.`)) onSend({ type: 'remove', seat: s.seat });
   };
 
   return (
@@ -84,6 +88,10 @@ export function Lobby({ room, seat, error, onSend, onLeave }: { room: RoomInfo; 
                   <option value="medium">Medium bot</option>
                   <option value="hard">Hard bot</option>
                 </select>
+              ) : isHost && !s.host ? (
+                <button type="button" className="lobby-remove" aria-label={`Remove ${s.name}`} onClick={() => remove(s)}>
+                  Remove
+                </button>
               ) : (
                 s.kind === 'bot' && <span className="tag level">{s.bot}</span>
               )}

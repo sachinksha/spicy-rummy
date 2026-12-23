@@ -41,6 +41,21 @@ describe('Lobby', () => {
     expect(onSend).toHaveBeenLastCalledWith({ type: 'start' });
   });
 
+  it('lets the host remove a person, after asking', () => {
+    const onSend = vi.fn<(m: Exclude<ClientMessage, { type: 'hello' | 'act' }>) => void>();
+    const ask = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+    render(<Lobby room={room} seat={0} error={null} onSend={onSend} onLeave={() => {}} />);
+    expect(screen.getAllByRole('button', { name: /^Remove/ })).toHaveLength(1); // not the host themselves
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Ravi' }));
+    expect(onSend).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Ravi' }));
+    expect(onSend).toHaveBeenLastCalledWith({ type: 'remove', seat: 1 });
+    ask.mockRestore();
+    cleanup();
+    render(<Lobby room={room} seat={1} error={null} onSend={onSend} onLeave={() => {}} />);
+    expect(screen.queryByRole('button', { name: /^Remove/ })).toBeNull();
+  });
+
   it('shows everyone else the settings without controls', () => {
     render(<Lobby room={room} seat={1} error={null} onSend={() => {}} onLeave={() => {}} />);
     expect(screen.getByText('3 players · 3 deals')).toBeTruthy();

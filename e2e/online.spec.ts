@@ -181,3 +181,51 @@ test('a player whose page was closed gets back to the table from the start scree
   await expect(again.locator('.hand [data-card-id]').first()).toBeVisible();
   expect(new URL(again.url()).pathname).toBe(room);
 });
+
+test('the host removes a player: a bot plays on, and the player is told and can’t come back', async ({ browser }) => {
+  const phone = { viewport: { width: 360, height: 740 } };
+  const hostContext = await browser.newContext(phone);
+  const guestContext = await browser.newContext(phone);
+  const host = await hostContext.newPage();
+  const guest = await guestContext.newPage();
+  for (const page of [host, guest]) page.on('dialog', (d) => void d.accept());
+  await host.goto('/');
+  await host.getByRole('button', { name: 'Create a room' }).click();
+  await expect(host).toHaveURL(/\/r\/[A-Z0-9]+$/);
+  const room = host.url();
+  await join(host, 'Asha');
+
+  // In the lobby: out, and back in only once the host opens the seat.
+  await guest.goto(room);
+  await join(guest, 'Ben');
+  await host.getByRole('button', { name: 'Remove Ben' }).click();
+  await expect(guest.getByRole('alert')).toHaveText('The host removed you from this game.');
+  await expect(host.getByLabel('Seat 2')).toHaveValue('medium');
+  await host.getByLabel('Seat 2').selectOption('');
+  await expect(host.getByLabel('Seat 2')).toHaveValue('');
+  await guest.goto(room);
+  await join(guest, 'Ben');
+  await host.getByLabel('Seat 3').selectOption('easy');
+  await host.getByRole('button', { name: 'Start game' }).click();
+  await expect(handCards(guest)).toHaveCount(13);
+
+  // During the game: for good. Only the host has the button.
+  await guest.getByRole('button', { name: 'Menu' }).click();
+  await expect(guest.getByRole('button', { name: 'Rules' })).toBeVisible();
+  await expect(guest.getByRole('button', { name: /^Players/ })).toHaveCount(0);
+  await host.getByRole('button', { name: 'Menu' }).click();
+  await host.getByRole('button', { name: /^Players/ }).click();
+  await host.getByRole('button', { name: 'Remove Ben' }).click();
+  await expect(guest.getByRole('alert')).toHaveText('The host removed you from this game.');
+  await expect(host.getByText('The host removed Ben. A bot plays the rest of the game.')).toBeVisible();
+  await expect(banner(host)).toHaveText(/Your turn: draw/, { timeout: 20_000 });
+
+  await guest.getByRole('button', { name: 'Back to the start' }).click();
+  await expect(guest.getByRole('button', { name: 'Create a room' })).toBeVisible();
+  await expect(guest.getByRole('button', { name: 'Rejoin' })).toHaveCount(0);
+  await guest.goto(room);
+  await join(guest, 'Ben');
+  await expect(guest.getByRole('alert')).toHaveText('This game has already started.');
+  await hostContext.close();
+  await guestContext.close();
+});

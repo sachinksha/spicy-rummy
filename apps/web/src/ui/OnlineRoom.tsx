@@ -1,13 +1,14 @@
 // /r/CODE: join (or rejoin) a room, then the lobby, then the game: all over one RemoteGameService.
 
 import { Logo } from './Logo.tsx';
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { isOnlineSite, ONLINE_URL, rememberRoom, savedName, savedToken, saveName, saveToken, socketUrl } from '../game/online.ts';
 import { useOnlineSupport } from '../game/useOnlineSupport.ts';
 import { useScreenAwake } from '../game/useScreenAwake.ts';
 import { RemoteGameService } from '../game/RemoteGameService.ts';
 import { GameScreen } from './GameScreen.tsx';
 import { Lobby } from './Lobby.tsx';
+import { PlayersDialog } from './PlayersDialog.tsx';
 import { useScrollToTopOnChange } from './scrollToTop.ts';
 import { absenceOf, AwayNotes, canCover, ConnectionBanner, Presence } from './Presence.tsx';
 import { appLink, canOpenApp } from '../platform.ts';
@@ -71,6 +72,10 @@ function Room({ code, onLeave, onPlaying }: { code: string; onLeave: () => void;
     const token = savedToken(code);
     return token ? connect(code, { token }) : null;
   });
+  const forgetSeat = useCallback(() => {
+    saveToken(code, null);
+    rememberRoom(null);
+  }, [code]);
   const [nameError, setNameError] = useState<string | null>(null);
   // The socket follows this screen: open while it's shown, closed when you leave. (StrictMode's
   // extra mount/unmount in development just closes and reopens it.)
@@ -98,6 +103,7 @@ function Room({ code, onLeave, onPlaying }: { code: string; onLeave: () => void;
       client={client}
       onLeave={onLeave}
       onPlaying={onPlaying}
+      forgetSeat={forgetSeat}
       onBadToken={() => {
         // The room was reset or the link belongs to someone else's browser: join fresh.
         saveToken(code, null);
@@ -115,12 +121,13 @@ function connect(code: string, as: { token: string } | { name: string }): Remote
   return new RemoteGameService({ url: socketUrl(code), room: code, ...as, onToken: (token) => saveToken(code, token) });
 }
 
-function Connected({ client, onLeave, onPlaying, onBadToken, onNameTaken }: { client: RemoteGameService; onLeave: () => void; onPlaying: (playing: boolean) => void; onBadToken: () => void; onNameTaken: (message: string) => void }) {
+function Connected({ client, onLeave, onPlaying, forgetSeat, onBadToken, onNameTaken }: { client: RemoteGameService; onLeave: () => void; onPlaying: (playing: boolean) => void; forgetSeat: () => void; onBadToken: () => void; onNameTaken: (message: string) => void }) {
   const status = useSyncExternalStore(client.subscribe, client.getStatus);
   const room = useSyncExternalStore(client.subscribe, client.getRoom);
   const error = useSyncExternalStore(client.subscribe, client.getError);
   const errorCode = useSyncExternalStore(client.subscribe, client.getErrorCode);
   const hasView = useSyncExternalStore(client.subscribe, () => client.hasView);
+  const removed = useSyncExternalStore(client.subscribe, client.wasRemoved);
   const failed = status === 'failed';
   const inGame = hasView && !failed && room !== null;
   useEffect(() => {
@@ -130,9 +137,9 @@ function Connected({ client, onLeave, onPlaying, onBadToken, onNameTaken }: { cl
   // From the lobby into the game and back: start at the top of the page.
   useScrollToTopOnChange(hasView);
 
-  // Analytics: one id per room and start, and which seats bots play (people covered by a bot count as people).
+  // Analytics: one id per room and start, and which seats bots play (people covered by a bot, or removed, count as people).
   const roomCode = room?.code;
-  const botsKey = room?.seats.map((s) => (s.kind === 'bot' ? s.bot : '')).join(',') ?? '';
+  const botsKey = room?.seats.map((s) => (s.kind === 'bot' && !s.removed ? s.bot : '')).join(',') ?? '';
   const startedAt = hasView ? client.startedAt : 0;
   const info = useMemo<GameInfo | undefined>(
     () =>
@@ -170,9 +177,14 @@ function Connected({ client, onLeave, onPlaying, onBadToken, onNameTaken }: { cl
   }, [client]);
 
   useEffect(() => {
+    if (removed) {
+      // Say why, instead of asking for a name again; and the start screen has nothing to rejoin.
+      forgetSeat();
+      return;
+    }
     if (failed && errorCode === 'bad-token') onBadToken();
     if (failed && errorCode === 'name-taken') onNameTaken(error ?? 'That name is taken.');
-  }, [failed, errorCode, error, onBadToken, onNameTaken]);
+  }, [failed, removed, errorCode, error, onBadToken, onNameTaken, forgetSeat]);
 
   if (failed || !room) {
     return (
@@ -201,6 +213,7 @@ function Connected({ client, onLeave, onPlaying, onBadToken, onNameTaken }: { cl
   }
 
   const handToBot = (seat: Seat, level: BotLevel | null) => client.sendRoomMessage({ type: 'handToBot', seat, level });
+  const isHost = room.seats[client.seat]?.host === true;
   return (
     <GameScreen
       key={client.startedAt}
@@ -214,6 +227,7 @@ function Connected({ client, onLeave, onPlaying, onBadToken, onNameTaken }: { cl
         absence: (seat) => absenceOf(room.seats[seat]),
         ...(canCover(room, client.seat) ? { onCover: (seat: Seat) => handToBot(seat, 'medium') } : {}),
         renderNotes: (except) => <AwayNotes room={room} seat={client.seat} except={except} onHandToBot={handToBot} />,
+        ...(isHost && room.seats.some((s) => s.kind === 'human' && !s.host) ? { renderPlayers: (onClose: () => void) => <PlayersDialog room={room} onRemove={(seat) => client.sendRoomMessage({ type: 'remove', seat })} onClose={onClose} /> } : {}),
       }}
       header={
         <>

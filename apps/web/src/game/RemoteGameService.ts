@@ -62,6 +62,7 @@ export class RemoteGameService implements GameClient {
   #status: ConnectionStatus = 'connecting';
   #error: string | null = null;
   #errorCode: ErrorCode | null = null;
+  #removed = false;
   #seat: Seat = 0;
   #token: string | undefined;
   #room: RoomInfo | null = null;
@@ -207,7 +208,10 @@ export class RemoteGameService implements GameClient {
   /** Why the last error happened, e.g. 'bad-token' when this browser's seat link no longer works. */
   getErrorCode = (): ErrorCode | null => this.#errorCode;
 
-  /** Lobby and table messages: configure, setBot, start, handToBot. */
+  /** The host removed you from this room: your seat is gone for good. */
+  wasRemoved = (): boolean => this.#removed;
+
+  /** Lobby and table messages: configure, setBot, start, handToBot, remove. */
   sendRoomMessage(message: Exclude<ClientMessage, { type: 'hello' | 'act' | 'ping' | 'leave' }>): void {
     this.#send(message);
   }
@@ -356,6 +360,7 @@ export class RemoteGameService implements GameClient {
       case 'error':
         this.#error = message.message;
         this.#errorCode = message.code;
+        this.#removed = message.removed === true;
         // These won't fix themselves by retrying.
         if (message.code === 'no-room' || message.code === 'room-full' || message.code === 'version' || message.code === 'bad-token' || message.code === 'name-taken') {
           this.#setStatus('failed');

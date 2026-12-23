@@ -13,6 +13,11 @@ const hello = (extra: Partial<Hello>): Hello => ({ type: 'hello', version: PROTO
 class FakeConn implements Connection {
   got: ServerMessage[] = [];
   closed = false;
+  /** The seat it was last told it moved to. */
+  seat: number | null = null;
+  moved(seat: number) {
+    this.seat = seat;
+  }
   send(m: ServerMessage) {
     this.got.push(structuredClone(m));
   }
@@ -109,6 +114,33 @@ describe('Room lobby', () => {
     room.handle(0, { type: 'setBot', seat: 0, level: 'easy' });
     expect(host.got.filter((m) => m.type === 'error')).toHaveLength(2);
     expect(room.meta.phase).toBe('lobby');
+  });
+
+  it('lets the host remove someone: a bot takes the seat, which only the host can open again', () => {
+    const { room, store, deps } = makeRoom();
+    const host = new FakeConn();
+    const ravi = new FakeConn();
+    room.hello(host, hello({ name: 'Asha' }));
+    room.hello(ravi, hello({ name: 'Ravi' }));
+    room.handle(1, { type: 'remove', seat: 0 });
+    expect(ravi.last('error')?.code).toBe('not-host');
+    room.handle(0, { type: 'remove', seat: 0 });
+    expect(host.last('error')?.code).toBe('bad-request');
+
+    room.handle(0, { type: 'remove', seat: 1 });
+    expect(ravi.last('error')).toMatchObject({ code: 'bad-token', removed: true });
+    expect(ravi.closed).toBe(true);
+    const seat = host.last('room')!.room.seats[1]!;
+    expect(seat).toMatchObject({ kind: 'bot', bot: 'medium' });
+    expect(seat.name).not.toBe('Ravi');
+
+    // Their token is refused, with the reason, also after a restart.
+    const back = new FakeConn();
+    expect(new Room(store.loadAll()[0]!.meta, [], deps).hello(back, hello({ token: 'token-2' }))).toBeNull();
+    expect(back.last('error')).toMatchObject({ code: 'bad-token', removed: true });
+
+    room.handle(0, { type: 'setBot', seat: 1, level: null });
+    expect(room.hello(new FakeConn(), hello({ name: 'Meena' }))).toBe(1);
   });
 
   it('refuses newcomers once every seat is taken or the game has started', () => {
@@ -359,6 +391,37 @@ describe('Room game', () => {
     room.close();
     const { meta, moves } = store.loadAll()[0]!;
     expect(new Room(meta, moves, deps).info().seats[1]).toMatchObject({ connected: false, left: true });
+  });
+
+  it('removes a player for good: a bot has the seat, and neither the token nor the name gets it back', () => {
+    const { room, store, deps, host, friend, runBots } = startedRoom();
+    room.handle(0, { type: 'remove', seat: 1 });
+    expect(friend.last('error')).toMatchObject({ code: 'bad-token', removed: true });
+    expect(friend.closed).toBe(true);
+    expect(host.last('room')!.room.seats[1]).toMatchObject({ name: 'Ravi', kind: 'bot', bot: 'medium', connected: true, removed: true });
+
+    // A last message still on its way does nothing.
+    friend.got = [];
+    room.handle(1, { type: 'leave' });
+    room.handle(1, { type: 'act', clientSeq: 1, action: { type: 'drop', player: 1 } });
+    room.disconnect(1, friend);
+    expect(room.info().seats[1]).toMatchObject({ connected: true, left: false });
+
+    // The game goes on without waiting for them, and the host can't hand the seat back.
+    playSome(room, [host], runBots, 8);
+    expect(host.got.some((m) => m.type === 'update' && 'player' in m.entry.action && m.entry.action.player === 1)).toBe(true);
+    expect(friend.got).toEqual([]);
+    room.handle(0, { type: 'handToBot', seat: 1, level: null });
+    expect(room.info().seats[1]!.kind).toBe('bot');
+
+    room.close();
+    const { meta, moves } = store.loadAll()[0]!;
+    const restored = new Room(meta, moves, deps);
+    const back = new FakeConn();
+    expect(restored.hello(back, hello({ token: 'token-2' }))).toBeNull();
+    expect(back.last('error')?.removed).toBe(true);
+    expect(restored.hello(back, hello({ name: 'Ravi' }))).toBeNull();
+    expect(back.last('error')?.code).toBe('room-full');
   });
 
   it('keeps the bot on a seat whose player never left', () => {

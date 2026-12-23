@@ -20,6 +20,7 @@ For players, and for anyone building the next game. How it works inside is in [a
 | Press **Next deal** | Yes | Yes |
 | Let a bot play for someone who is away | Yes | Only while the host is away |
 | Give a seat back from a bot by hand | Yes | No |
+| Remove a player for good | Yes | No |
 | Leave and come back | Yes | Yes |
 | Pause | No | No |
 
@@ -45,6 +46,16 @@ For players, and for anyone building the next game. How it works inside is in [a
 | Coming back on **another device**, or with cleared data, after the start | **Can't get back in** (see below) | The seat stays away; a bot can play it |
 
 **A bot can step in.** **Let a bot play** is offered for anyone who is away. When they return they get the seat back, with the cards where the bot left them.
+
+**The host can remove a player,** in the lobby or from **Menu > Players** during the game. This is not the same as letting a bot play for them:
+
+| | Let a bot play | Remove |
+|---|---|---|
+| For | Someone who lost their connection or left | Someone who shouldn't be in the game, or won't play |
+| Their seat | Theirs again when they return | A bot has it until the game ends |
+| They see | Their cards, where the bot left them | "The host removed you from this game." |
+
+Removed in the lobby, the seat becomes a bot. The host can open it again for someone else, but there are no accounts, so anyone with the link can take it, under any name. After the start nobody can. The host can't be removed.
 
 **The host is away?** The game goes on, and any player may let a bot play, for the host too. Only the host can start a game, so before the start you wait for them.
 

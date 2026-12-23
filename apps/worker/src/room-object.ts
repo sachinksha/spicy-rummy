@@ -204,10 +204,11 @@ export class RoomObject extends DurableObject<Env> {
           }
         },
         close: () => {
-          // Replaced by a newer connection for the same seat: this socket no longer holds it.
+          // Replaced by a newer connection for the same seat, or removed by the host: this socket no longer holds it.
           ws.serializeAttachment({ seat: null } satisfies Attachment);
           ws.close(CLOSE_REPLACED, 'replaced by a newer connection');
         },
+        moved: (seat) => ws.serializeAttachment({ ...this.#attachment(ws), seat } satisfies Attachment),
       };
       this.#conns.set(ws, conn);
     }

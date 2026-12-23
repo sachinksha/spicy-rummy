@@ -82,6 +82,9 @@ export function createGameServer({
         if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(message));
       },
       close: () => socket.close(CLOSE_REPLACED, 'replaced by a newer connection'),
+      moved: (seat) => {
+        if (joined) joined = { ...joined, seat };
+      },
     };
     let joined: { code: string; seat: number } | null = null;
     const bucket = new TokenBucket(messageLimit.capacity, messageLimit.perSecond);

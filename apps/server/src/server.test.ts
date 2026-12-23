@@ -182,6 +182,31 @@ describe('game server over real sockets', () => {
     await playUntil([again], (v) => v.status !== 'playing' || v.dealIndex > 0);
   }, 60_000);
 
+  it('lets someone play after the lobby shrank and moved them to another seat', async () => {
+    const { port, base } = await startServer();
+    const { code } = (await (await fetch(`${base}/api/rooms`, { method: 'POST' })).json()) as { code: string };
+    const host = new Client(port);
+    const guest = new Client(port);
+    await Promise.all([host.opened, guest.opened]);
+    const isRoom = (test: (m: Extract<ServerMessage, { type: 'room' }>) => boolean) => (m: ServerMessage): m is Extract<ServerMessage, { type: 'room' }> => m.type === 'room' && test(m);
+    host.send({ type: 'hello', version: PROTOCOL_VERSION, room: code, name: 'Asha', lastSeq: 0 });
+    await host.waitFor(isRoom(() => true));
+    host.send({ type: 'setBot', seat: 1, level: 'easy' });
+    await host.waitFor(isRoom((m) => m.room.seats[1]!.kind === 'bot'));
+    guest.send({ type: 'hello', version: PROTOCOL_VERSION, room: code, name: 'Ravi', lastSeq: 0 });
+    const lobby = await guest.waitFor(isRoom((m) => m.seat === 2));
+    host.send({ type: 'configure', setup: { ...lobby.room.setup, players: 2 } });
+    await guest.waitFor(isRoom((m) => m.seat === 1));
+    host.send({ type: 'start' });
+    await guest.waitFor((m): m is Extract<ServerMessage, { type: 'started' }> => m.type === 'started');
+    // Any answer will do (it may not be their turn): before, a moved player got none at all.
+    guest.send({ type: 'act', clientSeq: 1, action: { type: 'draw', player: 1, from: 'stock' } });
+    const answer = await guest.waitFor((m): m is Extract<ServerMessage, { type: 'ack' | 'reject' }> => m.type === 'ack' || m.type === 'reject');
+    expect(answer.type === 'reject' ? answer.error.message : '').not.toMatch(/not your seat/);
+    guest.socket.close();
+    await host.waitFor(isRoom((m) => m.room.seats.length === 2 && !m.room.seats[1]!.connected));
+  });
+
   it('picks up mid-turn after a drop: a move lost with the socket is resent and applied exactly once', async () => {
     const { port, base } = await startServer();
     const code = await createRoom(base);

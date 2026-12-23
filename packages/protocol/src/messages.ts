@@ -68,6 +68,11 @@ export const clientMessageSchema = z.discriminatedUnion('type', [
    * host is away, any player may let a bot play for someone who is away (the host included).
    */
   z.object({ type: z.literal('handToBot'), seat, level: z.enum(['easy', 'medium', 'hard']).nullable() }),
+  /**
+   * Host only: put a person out of the room for good. A bot takes the seat, and their token stops
+   * working. In the lobby the host can open the seat again; once the game has started nobody can take it.
+   */
+  z.object({ type: z.literal('remove'), seat }),
   /** During a game: you are leaving on purpose, not dropping out. Your seat is kept; hello with your token takes it again. */
   z.object({ type: z.literal('leave') }),
   /** Heartbeat: "are you still there?" Answered with a pong, before or after hello. */
@@ -100,6 +105,8 @@ export type SeatInfo = {
   readonly host: boolean;
   /** Not connected because they chose to leave (a dropped connection is just `connected: false`). Missing from older servers. */
   readonly left?: boolean;
+  /** The host removed this player during the game: the seat keeps their name and score, and a bot plays it to the end. Missing from older servers. */
+  readonly removed?: boolean;
 };
 
 export type RoomInfo = {
@@ -125,7 +132,7 @@ export type ServerMessage =
   /** The answer to a ping. */
   | { readonly type: 'pong' }
   /** Something about the request was wrong (bad message, unknown room, not the host). */
-  | { readonly type: 'error'; readonly code: 'bad-message' | 'bad-request' | 'no-room' | 'room-full' | 'not-host' | 'not-in-lobby' | 'bad-token' | 'version' | 'rate-limit' | 'name-taken'; readonly message: string };
+  | { readonly type: 'error'; readonly code: 'bad-message' | 'bad-request' | 'no-room' | 'room-full' | 'not-host' | 'not-in-lobby' | 'bad-token' | 'version' | 'rate-limit' | 'name-taken'; readonly message: string; /** With 'bad-token': the host removed you. (A flag, not a code of its own, so pages from before 1.11.0 also stop reconnecting.) */ readonly removed?: true };
 
 export type { DealCount, GameAction };
 

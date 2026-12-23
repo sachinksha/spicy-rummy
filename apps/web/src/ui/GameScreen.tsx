@@ -41,6 +41,8 @@ type GameScreenProps = {
     onCover?: (seat: Seat) => void;
     /** Notes for below the hand, except about the player the turn line already covers. */
     renderNotes: (except: Seat | null) => ReactNode;
+    /** The host's dialog for removing players; missing for everyone else. */
+    renderPlayers?: (onClose: () => void) => ReactNode;
   };
   /** Shown under the header (online: connection banner and who's connected). */
   header?: ReactNode;
@@ -70,7 +72,7 @@ export function GameScreen({ service, onNewGame, online, header, info }: GameScr
   const closeRules = useCallback(() => setRulesAt(false), []);
   const [keysOpen, setKeysOpen] = useState(false);
   const closeKeys = useCallback(() => setKeysOpen(false), []);
-  const [menu, setMenu] = useState<'menu' | 'settings' | null>(null);
+  const [menu, setMenu] = useState<'menu' | 'settings' | 'players' | null>(null);
   const closeMenu = useCallback(() => setMenu(null), []);
   const sound = useSyncExternalStore(onSoundSetting, soundEnabled);
   useHandCursor();
@@ -511,11 +513,13 @@ export function GameScreen({ service, onNewGame, online, header, info }: GameScr
             onRules={() => setRulesAt(null)}
             onSettings={() => setMenu('settings')}
             onKeys={() => setKeysOpen(true)}
+            onPlayers={online?.renderPlayers && view.status !== 'finished' ? () => setMenu('players') : undefined}
             onLeave={leave}
             leaveLabel={online ? 'Leave room' : 'New game'}
             leaveDetail={online ? 'Your seat is kept: come back from the start screen, or with the room link.' : 'Ends this game and goes back to the start screen.'}
           />
         )}
+        {menu === 'players' && online?.renderPlayers?.(closeMenu)}
         {menu === 'settings' && <SettingsDialog onClose={closeMenu} />}
         {rulesAt !== false && <RulesDialog rule={rulesAt} onClose={closeRules} />}
         {keysOpen && <ShortcutsDialog onClose={closeKeys} />}

@@ -47,7 +47,7 @@ export function Presence({ room, seat }: { room: RoomInfo; seat: Seat }) {
     <ul className="presence" aria-label="Players">
       {room.seats.map((s) => {
         const absence = absenceOf(s);
-        const state = absence ?? (s.kind === 'human' && s.bot ? 'bot' : null);
+        const state = absence ?? ((s.kind === 'human' && s.bot) || s.removed ? 'bot' : null);
         return (
           <li key={s.seat} className={state ? 'away' : undefined}>
             <span className={`dot ${s.connected ? 'on' : 'off'}`} aria-hidden="true" />
@@ -72,6 +72,7 @@ export function AwayNotes({ room, seat, except, onHandToBot }: {
   return (
     <div className="away-notes" aria-live="polite">
       {room.seats.map((s) => {
+        if (s.removed) return <p key={s.seat}>The host removed {s.name}. A bot plays the rest of the game.</p>;
         if (s.kind !== 'human' || s.seat === seat || s.seat === except) return null;
         const absence = absenceOf(s);
         if (absence) {

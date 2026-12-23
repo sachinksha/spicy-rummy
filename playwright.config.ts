@@ -15,6 +15,8 @@ export default defineConfig({
   use: {
     baseURL: `http://127.0.0.1:${PORT}`,
     trace: 'retain-on-failure',
+    // The server lets one address make 5 rooms in a burst. Each test process (a retry starts a new one) counts as its own.
+    extraHTTPHeaders: { 'x-forwarded-for': `10.0.0.${process.env.TEST_WORKER_INDEX ?? 0}` },
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   // E2E_SERVER=worker: the same tests against the hosted server (Cloudflare Worker, run by wrangler dev).
@@ -28,6 +30,6 @@ export default defineConfig({
     url: `http://127.0.0.1:${PORT}/api/info`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
-    env: { PORT: String(PORT), HOST: '127.0.0.1', DATA_DIR: join(import.meta.dirname, 'e2e', '.data') },
+    env: { PORT: String(PORT), HOST: '127.0.0.1', TRUST_PROXY: '1', DATA_DIR: join(import.meta.dirname, 'e2e', '.data') },
   },
 });
