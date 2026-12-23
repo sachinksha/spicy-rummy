@@ -114,6 +114,10 @@ export JAVA_HOME=/opt/android-studio/jbr ANDROID_HOME=~/Android/Sdk    # Android
 
 **For Google Play**, `./gradlew bundleRelease` makes `app/build/outputs/bundle/release/app-release.aab`, signed with the upload key (the same one as Ludo's and Star Hop's) if `android/keystore.properties` exists. That file is ignored by git, like the key itself. Build it after the release commit, so the app reports the right commit.
 
+## Browser support
+
+Works on Android phones whose WebView or browser was last updated in 2021 (Chrome 90), and anything newer: `apps/web/src/oldBrowsers.ts` fills in functions those lack, and `cssTarget` in `apps/web/vite.config.ts` keeps the CSS readable to them. Online play hasn't been tried on one that old. Anything older is untested.
+
 ## Conventions
 
 - Every rule in the rulebook has an ID. Code comments and test names cite it (`describe('R19 discard', …)`), so a failing test points at the rule.
