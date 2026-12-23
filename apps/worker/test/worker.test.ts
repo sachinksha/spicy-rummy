@@ -8,12 +8,14 @@ import type { ServerMessage } from '@spicy-rummy/protocol';
 
 const PORT = 8798;
 const BASE = `http://127.0.0.1:${PORT}`;
+/** Shorter than the real one, but longer than the 10 s of quiet after which a room goes to sleep. */
+const AWAY_AFTER_MS = 30_000;
 let server: ChildProcess;
 
 beforeAll(async () => {
   // wrangler wants the assets folder to exist; CI's unit-test job doesn't build the web app.
   mkdirSync(join(import.meta.dirname, '..', '..', 'web', 'dist'), { recursive: true });
-  server = spawn('npx', ['wrangler', 'dev', '--port', String(PORT), '--ip', '127.0.0.1', '--persist-to', join(import.meta.dirname, '.wrangler-test')], {
+  server = spawn('npx', ['wrangler', 'dev', '--port', String(PORT), '--ip', '127.0.0.1', '--var', `AWAY_AFTER_MS:${AWAY_AFTER_MS}`, '--persist-to', join(import.meta.dirname, '.wrangler-test')], {
     cwd: join(import.meta.dirname, '..'),
     stdio: 'ignore',
     detached: true,
@@ -111,6 +113,53 @@ describe('the hosted server', () => {
     expect(again.seat).toBe(0);
     expect(again.room.phase).toBe('playing');
     b.close();
+  });
+
+  /** Ravi's seat is taken (not still empty, as in the first lobby messages) but he isn't here. */
+  const guestAway = (m: Extract<ServerMessage, { type: 'room' }>) => m.room.seats[1]!.kind === 'human' && !m.room.seats[1]!.connected;
+
+  /** Two people in a started game. The host's pings flow, as from an open page; the guest's don't. */
+  async function twoPlayers() {
+    const code = await createRoom();
+    const host = await connect(`/ws?room=${code}`);
+    host.send({ type: 'hello', version: 1, room: code, name: 'Asha', lastSeq: 0 });
+    await host.next('welcome');
+    const guest = await connect(`/ws?room=${code}`);
+    guest.send({ type: 'hello', version: 1, room: code, name: 'Ravi', lastSeq: 0 });
+    const { token } = await guest.next('welcome');
+    host.send({ type: 'setBot', seat: 2, level: 'easy' });
+    await host.next('room', (m) => m.room.seats.every((s) => s.kind !== 'empty'));
+    host.send({ type: 'start' });
+    await host.next('started');
+    const beat = setInterval(() => host.raw('{"type":"ping"}'), 1000);
+    const done = () => {
+      clearInterval(beat);
+      host.close();
+    };
+    return { code, host, guest, token, done };
+  }
+
+  it.concurrent('tells the others when someone drops out while the room is asleep', { timeout: 60_000 }, async () => {
+    const { host, guest, done } = await twoPlayers();
+    await new Promise((r) => setTimeout(r, 25_000));
+    guest.close();
+    const { room } = await host.next('room', guestAway, 4000);
+    expect(room.seats[0]!.connected).toBe(true);
+    done();
+  });
+
+  it.concurrent('counts a player as away when their phone goes silent without closing the connection', { timeout: 60_000 }, async () => {
+    const { code, host, guest, token, done } = await twoPlayers();
+    const away = await host.next('room', guestAway, AWAY_AFTER_MS + 8000);
+    expect(away.room.seats[0]!.connected).toBe(true);
+    await guest.closed;
+    // The phone wakes up: the same seat again.
+    const back = await connect(`/ws?room=${code}`);
+    back.send({ type: 'hello', version: 1, room: code, token, lastSeq: 0 });
+    expect((await back.next('welcome')).seat).toBe(1);
+    await host.next('room', (m) => m.room.seats[1]!.connected);
+    back.close();
+    done();
   });
 
   it('answers on the socket for a room that does not exist, or an old page with no room in the address', async () => {

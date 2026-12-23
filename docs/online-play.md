@@ -37,7 +37,7 @@ For players, and for anyone building the next game. How it works inside is in [a
 
 | Situation | What they see | What the others see |
 |---|---|---|
-| Connection lost, phone asleep, app in the background | "Reconnecting… your seat is kept", for as long as it takes | Shown as offline. The game carries on until it is their turn, then waits for them |
+| Connection lost, phone asleep, app in the background | "Reconnecting… your seat is kept", for as long as it takes | Shown as offline, usually at once, or after a minute or so if their phone just went silent. The game carries on until it is their turn, then waits for them |
 | Page reloaded, or the link opened again | Straight back at the table with their cards | Nothing, or a short wait |
 | Page or app closed | **Rejoin** on the first screen, while the room exists | As for a lost connection |
 | Same game opened in a second tab | The new tab plays; the old one offers **Play here instead** | Nothing |

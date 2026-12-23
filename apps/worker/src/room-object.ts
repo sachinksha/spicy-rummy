@@ -11,7 +11,9 @@
 // loses its memory, so on waking it rebuilds the Room by replaying the moves (ADR 0003) and puts
 // back the open sockets from their attachments. Bot timers keep it awake while bots are playing.
 //
-// Cleanup (8d): an alarm goes off ROOM_TTL after the room went quiet and deletes everything.
+// The room's one alarm does two jobs. While someone is connected it looks for sockets that have gone
+// silent (a phone that froze the app never closes its socket) and counts those players as away.
+// Cleanup (8d): once nobody is connected, it goes off ROOM_TTL later and deletes everything.
 
 import { DurableObject } from 'cloudflare:workers';
 import { randomBytes } from 'node:crypto';
@@ -21,8 +23,8 @@ import { Room, type Connection, type RoomDeps, type RoomMeta, type StoredMove } 
 import { DEFAULT_SETUP, ROOM_TTL } from '../../server/src/rooms.ts';
 import type { Env } from './env.ts';
 
-/** What each socket carries through hibernation: its seat once hello succeeds. */
-type Attachment = { readonly seat: number | null };
+/** What each socket carries through hibernation: its seat once hello succeeds, and when that was. */
+type Attachment = { readonly seat: number | null; readonly helloAt?: number };
 
 const PING = '{"type":"ping"}';
 const PONG = '{"type":"pong"}';
@@ -30,8 +32,13 @@ const MAX_MESSAGE_BYTES = 16 * 1024;
 /** Messages dropped for going too fast before the socket is closed. */
 const MAX_DROPPED = 50;
 const HELLO_TIMEOUT_MS = 10_000;
-/** While someone is connected, the alarm just checks back this often. */
-const RECHECK_MS = 60 * 60 * 1000;
+/**
+ * A socket with no ping for this long is dead. Pages ping every 5 s, but a browser slows a tab
+ * that has been hidden for a while to one timer a minute, and that tab is still connected.
+ */
+const AWAY_AFTER_MS = 70_000;
+/** Close code for a silent socket. Not CLOSE_REPLACED: a page that wakes up should reconnect. */
+const CLOSE_SILENT = 4002;
 
 export class RoomObject extends DurableObject<Env> {
   /** undefined: not loaded since waking; null: there is no room here. */
@@ -39,9 +46,11 @@ export class RoomObject extends DurableObject<Env> {
   readonly #conns = new WeakMap<WebSocket, Connection>();
   readonly #limits = new WeakMap<WebSocket, { bucket: TokenBucket; dropped: number }>();
   readonly #deps: RoomDeps;
+  readonly #awayAfter: number;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
+    this.#awayAfter = Number(env.AWAY_AFTER_MS ?? AWAY_AFTER_MS);
     this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair(PING, PONG));
     const sql = this.ctx.storage.sql;
     this.#deps = {
@@ -112,7 +121,10 @@ export class RoomObject extends DurableObject<Env> {
       const room = this.#load();
       if (!room || room.code !== message.room) return conn.send({ type: 'error', code: 'no-room', message: `There is no room ${message.room}.` });
       const seat = room.hello(conn, message);
-      if (seat !== null) ws.serializeAttachment({ seat } satisfies Attachment);
+      if (seat !== null) {
+        ws.serializeAttachment({ seat, helloAt: Date.now() } satisfies Attachment);
+        await this.ctx.storage.setAlarm(this.#nextCheck());
+      }
       return;
     }
     const { seat } = this.#attachment(ws);
@@ -133,13 +145,20 @@ export class RoomObject extends DurableObject<Env> {
     this.#left(ws);
   }
 
-  // ---- cleanup ----
+  // ---- silent sockets and cleanup ----
 
   override async alarm(): Promise<void> {
+    for (const ws of this.#seated()) {
+      if (Date.now() - this.#heardAt(ws) < this.#awayAfter) continue;
+      // Not left to webSocketClose: a dead phone never answers the close.
+      this.#left(ws);
+      ws.close(CLOSE_SILENT, 'silent');
+    }
+    // Someone is here: look again later, without rebuilding a sleeping room.
+    if (this.#seated().length > 0) return void (await this.ctx.storage.setAlarm(this.#nextCheck()));
     const room = this.#load();
     if (!room) return this.#deleteAll();
-    const idle = room.idleSince();
-    if (idle === null) return void (await this.ctx.storage.setAlarm(Date.now() + RECHECK_MS));
+    const idle = room.idleSince() ?? Date.now();
     const since = Math.max(idle, this.#lastActive());
     const due = since + this.#ttl(room);
     if (Date.now() < due) return void (await this.ctx.storage.setAlarm(due));
@@ -199,11 +218,30 @@ export class RoomObject extends DurableObject<Env> {
     return (ws.deserializeAttachment() as Attachment | null) ?? { seat: null };
   }
 
+  /** The sockets that hold a seat. */
+  #seated(): WebSocket[] {
+    return this.ctx.getWebSockets().filter((ws) => this.#attachment(ws).seat !== null);
+  }
+
+  /** When this socket last said hello or pinged (the auto-response keeps the time, even while the room sleeps). */
+  #heardAt(ws: WebSocket): number {
+    return Math.max(this.#attachment(ws).helloAt ?? 0, this.ctx.getWebSocketAutoResponseTimestamp(ws)?.getTime() ?? 0);
+  }
+
+  /** When the first of the connected players would count as silent. */
+  #nextCheck(): number {
+    return Math.max(Date.now() + 1000, Math.min(...this.#seated().map((ws) => this.#heardAt(ws))) + this.#awayAfter);
+  }
+
   #left(ws: WebSocket): void {
     const { seat } = this.#attachment(ws);
     if (seat === null) return;
-    ws.serializeAttachment({ seat: null } satisfies Attachment);
+    // If this woke a sleeping room, the rebuilt room must know the player was here, or it sees no
+    // change and tells nobody. A socket that is closing may not be among the ones #load puts back.
+    const asleep = this.#room === undefined;
     const room = this.#load();
+    if (asleep) room?.reattach(seat, this.#conn(ws));
+    ws.serializeAttachment({ seat: null } satisfies Attachment);
     if (!room) return;
     room.disconnect(seat, this.#conn(ws));
     if (room.idleSince() !== null) {
