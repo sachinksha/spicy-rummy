@@ -18,9 +18,16 @@ export async function startBotGame(page: Page, players: 2 | 3 = 2): Promise<void
   await expect(handCards(page)).toHaveCount(13);
 }
 
-/** Waits until it is our turn to draw (the bot may go first). */
+/**
+ * Waits until it is our turn to draw (the bot may go first). A bot dealt three doubles asks for a
+ * redeal (R16), which ends the deal before our turn: then deal again.
+ */
 export async function waitForDraw(page: Page): Promise<void> {
-  await expect(page.locator('.turn-banner')).toHaveText(/Your turn: draw/, { timeout: 15_000 });
+  const nextDeal = page.getByRole('button', { name: 'Next deal' });
+  await expect(async () => {
+    if (await nextDeal.isVisible()) await nextDeal.click({ timeout: 1000 });
+    await expect(page.locator('.turn-banner')).toHaveText(/Your turn: draw/, { timeout: 500 });
+  }).toPass({ timeout: 20_000 });
 }
 
 /** The card id shown at a point on the page: whichever card is on top there. */
